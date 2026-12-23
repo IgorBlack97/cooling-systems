@@ -1,0 +1,17 @@
+{
+  "slug": "_scaffold",
+  "tasks": [
+    { "id": "S1", "title": "Create the Next.js + TypeScript project, module folders and entry point", "layer": "scaffold", "deps": [],
+      "acs": [], "dod": "project builds (empty): npm run build succeeds", "files_hint": ["package.json", "tsconfig.json", "src/app/", "src/modules/"] },
+    { "id": "S2", "title": "Wire Vitest and Playwright with a smoke test", "layer": "scaffold", "deps": ["S1"],
+      "acs": [], "dod": "empty test suite runs green; the app boots and the smoke test passes", "files_hint": ["vitest.config.ts", "playwright.config.ts", "tests/"] },
+    { "id": "S3", "title": "Set up SQLite, Drizzle and drizzle-kit with an initial empty migration", "layer": "scaffold", "deps": ["S1"],
+      "acs": [], "dod": "the migration tool applies the initial migration to a temporary SQLite file and reverts or recreates it cleanly", "files_hint": ["drizzle.config.ts", "migrations/", "src/shared/db/"] },
+    { "id": "S4", "title": "Add ESLint and the GitHub Actions workflow (build, test, lint)", "layer": "scaffold", "deps": ["S2"],
+      "acs": [], "dod": "npm run lint passes; CI config is valid and its commands match the package scripts", "files_hint": [".github/workflows/", "eslint.config.mjs"] },
+    { "id": "S5", "title": "Add the Dockerfile and a container run for the app", "layer": "scaffold", "deps": ["S1", "S3"],
+      "acs": [], "dod": "the image builds and the container boots with a mounted SQLite data directory", "files_hint": ["Dockerfile", ".dockerignore"] },
+    { "id": "S6", "title": "Write CLAUDE.md from the chosen conventions", "layer": "scaffold", "deps": ["S1"],
+      "acs": [], "dod": "conventions doc reflects docs/architecture-map.md", "files_hint": ["CLAUDE.md"] }
+  ]
+}
