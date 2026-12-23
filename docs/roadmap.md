@@ -20,15 +20,15 @@ updated_at: "2026-12-23"
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Каркас проєкту: застосунок збирається, запускається, тести й міграції працюють | `docs/architecture-map.md` "## Stack" | S | idea |
-| 2 | Вхід двома акаунтами з однаковими правами | `docs/idea-brief.md` "## 3. Users" | S | idea |
-| 3 | Склад по партіях: додати компоненти й закупівельні партії, бачити залишок і суму вкладень | `docs/idea-brief.md` "## 2. Problem" | M | idea |
-| 4 | Замовлення зі складу: вибір партій (лише з залишком), FIFO з розбиттям між партіями, номер замовлення, ТТН, статуси, прибуток (× 0,93) | `docs/idea-brief.md` "## 2. Problem" | L | idea |
-| 5 | Пресети комплектів і вага друку: заповнити замовлення з набору та підкоригувати | `docs/idea-brief.md` "## 2. Problem" | S | idea |
-| 6 | Виплати татові: прибуток після комісій − 100 грн, статус «віддано / не віддано» | `docs/idea-brief.md` "## 2. Problem" | S | idea |
-| 7 | Розділ «Повернено»: повернений комплект іде в нове замовлення з новим ТТН | `docs/idea-brief.md` "## 2. Problem" | M | idea |
-| 8 | Панель керування: залишки, скільки комплектів можна зібрати, закуплено/продано на, що закінчується | `docs/idea-brief.md` "## 7. Recommendation" | M | idea |
-| 9 | Перенесення історії та залишків із Excel замороженими як є | `docs/idea-brief.md` "## 2. Problem" | L | idea |
-| 10 | Деплой на сервер Home Assistant: контейнер, Cloudflare, захищений доступ, бекап поза сервером | `docs/idea-brief.md` "## 6. Risks" | M | idea |
+| 2 | Вхід двома акаунтами з однаковими правами | `docs/idea-brief.md` "## 3. Users" | S | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 3 | Склад по партіях: додати компоненти й закупівельні партії, бачити залишок і суму вкладень | `docs/idea-brief.md` "## 2. Problem" | M | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 4 | Замовлення зі складу: вибір партій (лише з залишком), FIFO з розбиттям між партіями, номер замовлення, ТТН, статуси, прибуток (× 0,93) | `docs/idea-brief.md` "## 2. Problem" | L | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 5 | Пресети комплектів і вага друку: заповнити замовлення з набору та підкоригувати | `docs/idea-brief.md` "## 2. Problem" | S | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 6 | Виплати татові: прибуток після комісій − 100 грн, статус «віддано / не віддано» | `docs/idea-brief.md` "## 2. Problem" | S | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 7 | Розділ «Повернено»: повернений комплект іде в нове замовлення з новим ТТН | `docs/idea-brief.md` "## 2. Problem" | M | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 8 | Панель керування: залишки, скільки комплектів можна зібрати, закуплено/продано на, що закінчується | `docs/idea-brief.md` "## 7. Recommendation" | M | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 9 | Перенесення історії та залишків із Excel замороженими як є | `docs/idea-brief.md` "## 2. Problem" | L | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
+| 10 | Деплой на сервер Home Assistant: контейнер, Cloudflare, захищений доступ, бекап поза сервером | `docs/idea-brief.md` "## 6. Risks" | M | spec'd → [cooling-systems](features/cooling-systems/spec.md) |
 | 11 | Перехід з Excel: паралельна робота, звірка, відмова від таблиці → see [Not yet specified](#not-yet-specified) | `docs/idea-brief.md` "## 8. Open questions" | fog | idea |
 
 ## Not yet specified
