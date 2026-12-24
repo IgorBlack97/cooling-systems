@@ -1,0 +1,111 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { Db } from "../../../shared/db/client";
+import { AppError, validationError } from "../../../shared/errors";
+import { uuidv7 } from "../../../shared/ids";
+import { findAccountByLogin, insertAccount, updatePasswordHash } from "../infra/accounts-repo";
+import { deleteFailuresBefore, failuresSince, insertFailure } from "../infra/failures-repo";
+import {
+  deleteSession,
+  deleteSessionsOfAccount,
+  findSessionByTokenHash,
+  insertSession,
+  touchSession,
+} from "../infra/sessions-repo";
+import { hashPassword, verifyPassword } from "./password";
+
+export const LOCKOUT_FAILURES = 10;
+export const LOCKOUT_WINDOW_MS = 15 * 60_000;
+/** Session lifetime counted from the last activity; change it here. */
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60_000;
+const MIN_PASSWORD_LENGTH = 8;
+
+const normalizeLogin = (login: string) => login.trim().toLowerCase();
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+
+export type AuthDeps = { db: Db; now?: () => Date };
+
+// Verified for unknown logins so that they cost the same time as a wrong password.
+// One per process: `auth()` builds a service per call, the hash must not be recomputed each time.
+let dummyHash: Promise<string> | undefined;
+const getDummyHash = () => (dummyHash ??= hashPassword(randomBytes(16).toString("hex")));
+
+export function createAuthService({ db, now = () => new Date() }: AuthDeps) {
+  function assertPassword(password: string): void {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      throw validationError("password", `Пароль має містити щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    }
+  }
+
+  return {
+    async createAccount(input: { login: string; password: string }): Promise<{ accountId: string }> {
+      const login = normalizeLogin(input.login);
+      if (login === "") throw validationError("login", "Вкажіть логін");
+      assertPassword(input.password);
+      if (findAccountByLogin(db, login)) throw validationError("login", "Такий логін уже існує");
+      const passwordHash = await hashPassword(input.password);
+      const stamp = now().toISOString();
+      const id = uuidv7();
+      insertAccount(db, { id, login, passwordHash, createdAt: stamp, updatedAt: stamp });
+      return { accountId: id };
+    },
+
+    async login(input: { login: string; password: string }): Promise<{ token: string }> {
+      const login = normalizeLogin(input.login);
+      const at = now();
+      const windowStart = new Date(at.getTime() - LOCKOUT_WINDOW_MS).toISOString();
+      deleteFailuresBefore(db, windowStart);
+
+      const recent = failuresSince(db, login, windowStart);
+      if (recent.length >= LOCKOUT_FAILURES) {
+        throw new AppError("auth.locked", "Вхід заблоковано на 15 хвилин. Спробуйте пізніше");
+      }
+
+      const account = findAccountByLogin(db, login);
+      const dummy = await getDummyHash(); // awaited for known logins as well: same work either way
+      const ok = await verifyPassword(input.password, account ? account.passwordHash : dummy);
+      if (!account || !ok) {
+        insertFailure(db, { id: uuidv7(), login, failedAt: at.toISOString() });
+        throw new AppError("auth.invalid_credentials", "Невірний логін або пароль");
+      }
+
+      const token = randomBytes(32).toString("base64url");
+      const stamp = at.toISOString();
+      insertSession(db, {
+        id: uuidv7(),
+        accountId: account.id,
+        tokenHash: sha256(token),
+        lastActiveAt: stamp,
+        createdAt: stamp,
+      });
+      return { token };
+    },
+
+    async getSession(token: string | null | undefined): Promise<{ accountId: string } | null> {
+      if (!token) return null;
+      const session = findSessionByTokenHash(db, sha256(token));
+      if (!session) return null;
+      const at = now();
+      if (at.getTime() - Date.parse(session.lastActiveAt) > SESSION_TTL_MS) {
+        deleteSession(db, session.id);
+        return null;
+      }
+      touchSession(db, session.id, at.toISOString());
+      return { accountId: session.accountId };
+    },
+
+    async logout(token: string | null | undefined): Promise<void> {
+      if (!token) return;
+      const session = findSessionByTokenHash(db, sha256(token));
+      if (session) deleteSession(db, session.id);
+    },
+
+    async changePassword(accountId: string, newPassword: string): Promise<void> {
+      assertPassword(newPassword);
+      const passwordHash = await hashPassword(newPassword);
+      updatePasswordHash(db, accountId, passwordHash, now().toISOString());
+      deleteSessionsOfAccount(db, accountId);
+    },
+  };
+}
+
+export type AuthService = ReturnType<typeof createAuthService>;

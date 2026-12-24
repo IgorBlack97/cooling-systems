@@ -9,8 +9,8 @@ files_hint: ["src/modules/auth/app/login.ts", "src/modules/auth/app/session.ts",
 owner: "Igor Black"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Реалізувати вхід, серверні сесії, блокування за логіном і створення акаунтів

@@ -273,7 +273,7 @@
         "src/cli/accounts.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t12-auth-login-sessions-lockout.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T13",
