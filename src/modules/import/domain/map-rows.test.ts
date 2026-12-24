@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+import { type BatchSourceRow, type ColorRules, mapRows, type OrderSourceRow } from "./map-rows";
+
+const order = (over: Partial<OrderSourceRow> = {}): OrderSourceRow => ({
+  kind: "order",
+  rowNo: 10,
+  orderNumber: 7,
+  title: "Білий комплект",
+  sourceName: "ОЛХ",
+  customerName: null,
+  trackingNumber: null,
+  saleKop: 170000,
+  costKop: 80000,
+  taxCoeffHundredths: 93,
+  netProfitKop: 78100,
+  payoutKop: 68100,
+  color: "FF00FF00",
+  ...over,
+});
+
+const batch = (over: Partial<BatchSourceRow> = {}): BatchSourceRow => ({
+  kind: "batch",
+  rowNo: 20,
+  category: "cooler",
+  name: "Кулер",
+  store: "Prom",
+  purchaseDate: "2026-03-01",
+  quantity: 10,
+  remaining: 4,
+  unitPriceKop: 8500,
+  color: "FFFFFF00",
+  ...over,
+});
+
+const rules: ColorRules = {
+  FF00FF00: { payment: "paid", delivery: "received", payoutGiven: true },
+  FFFFFF00: { payment: "unpaid", delivery: "shipped", payoutGiven: false },
+};
+
+describe("mapRows — orders", () => {
+  it("AC-40: keeps the stored coefficient, cost, profit and payout without recalculating", () => {
+    const row = order({ taxCoeffHundredths: 91, costKop: 123456, netProfitKop: 5, payoutKop: 0 });
+    const { orders } = mapRows([row], { colorRules: rules });
+    expect(orders[0]).toMatchObject({ taxCoeffHundredths: 91, costKop: 123456, netProfitKop: 5, payoutKop: 0, saleKop: 170000 });
+  });
+
+  it("keeps the order numbers of the sheet", () => {
+    const { orders } = mapRows([order({ rowNo: 1, orderNumber: 107 }), order({ rowNo: 2, orderNumber: 3 })], { colorRules: rules });
+    expect(orders.map((o) => o.orderNumber)).toEqual([107, 3]);
+  });
+
+  it("maps the colour to statuses and the payout to due/given", () => {
+    const m = mapRows([order({ color: "FF00FF00" }), order({ rowNo: 11, orderNumber: 8, color: "FFFFFF00" })], { colorRules: rules });
+    expect(m.orders.map((o) => [o.paymentStatus, o.deliveryStatus])).toEqual([["paid", "received"], ["unpaid", "shipped"]]);
+    expect(m.payouts).toEqual([
+      { orderNumber: 7, dueKop: 68100, givenKop: 68100, isGiven: true },
+      { orderNumber: 8, dueKop: 0, givenKop: 0, isGiven: false },
+    ]);
+  });
+
+  it("paid but not given: due is the stored payout, nothing given", () => {
+    const m = mapRows([order({ color: "PAIDNOTGIVEN" })], { colorRules: { PAIDNOTGIVEN: { payment: "paid", delivery: "shipped", payoutGiven: false } } });
+    expect(m.payouts[0]).toEqual({ orderNumber: 7, dueKop: 68100, givenKop: 0, isGiven: false });
+  });
+
+  describe("AC-41 unclear rows are never guessed or dropped", () => {
+    it("a colour without a rule goes to pending", () => {
+      const m = mapRows([order({ color: "FF123456" })], { colorRules: rules });
+      expect(m.orders).toEqual([]);
+      expect(m.pending).toEqual([expect.objectContaining({ rowNo: 10, reason: "unknown_color" })]);
+    });
+
+    it("with no rules at all every coloured order waits for the owner", () => {
+      const m = mapRows([order(), order({ rowNo: 11, orderNumber: 8, color: "FFFFFF00" })]);
+      expect(m.orders).toEqual([]);
+      expect(m.pending.map((p) => p.rowNo)).toEqual([10, 11]);
+    });
+
+    it("a row without a colour waits too, unless a rule for 'no colour' exists", () => {
+      expect(mapRows([order({ color: null })], { colorRules: rules }).pending[0]).toMatchObject({ reason: "unknown_color" });
+      const m = mapRows([order({ color: null })], { colorRules: { ...rules, none: { payment: "unpaid", delivery: "not_shipped", payoutGiven: false } } });
+      expect(m.pending).toEqual([]);
+      expect(m.orders).toHaveLength(1);
+    });
+
+    it("a decision of the owner resolves exactly that row and keeps its number", () => {
+      const m = mapRows([order({ color: "FF123456", orderNumber: 55 })], {
+        colorRules: rules,
+        decisions: { 10: { payment: "paid", delivery: "shipped", payoutGiven: false } },
+      });
+      expect(m.pending).toEqual([]);
+      expect(m.orders[0]).toMatchObject({ orderNumber: 55, paymentStatus: "paid", deliveryStatus: "shipped" });
+    });
+
+    it("a pending row still carries its sheet row and order number for the report", () => {
+      const m = mapRows([order({ color: "FF123456", orderNumber: 55 })], { colorRules: rules });
+      expect(m.pending[0]).toMatchObject({ rowNo: 10, orderNumber: 55, color: "FF123456" });
+    });
+
+    it("rows that are fine are still mapped next to pending ones", () => {
+      const m = mapRows([order(), order({ rowNo: 11, orderNumber: 8, color: "FF123456" })], { colorRules: rules });
+      expect(m.orders.map((o) => o.orderNumber)).toEqual([7]);
+      expect(m.pending.map((p) => p.orderNumber)).toEqual([8]);
+    });
+
+    it("an invalid number is pending, not a crash or a silent zero", () => {
+      const m = mapRows([order({ saleKop: -5 }), order({ rowNo: 11, orderNumber: 0 }), order({ rowNo: 12, orderNumber: 9, taxCoeffHundredths: 0 })], { colorRules: rules });
+      expect(m.orders).toEqual([]);
+      expect(m.pending.map((p) => p.reason)).toEqual(["invalid_value", "invalid_value", "invalid_value"]);
+    });
+
+    it("a duplicate order number is pending for the second row", () => {
+      const m = mapRows([order(), order({ rowNo: 11 })], { colorRules: rules });
+      expect(m.orders).toHaveLength(1);
+      expect(m.pending).toEqual([expect.objectContaining({ rowNo: 11, reason: "duplicate_number" })]);
+    });
+  });
+});
+
+describe("mapRows — batches", () => {
+  it("transfers quantity, remainder and price as written; consumed = initial − remaining", () => {
+    const { batches } = mapRows([batch()], { colorRules: rules });
+    expect(batches[0]).toMatchObject({ category: "cooler", initialQuantity: 10, remaining: 4, consumedBeforeImport: 6, unitPriceKop: 8500, store: "Prom" });
+  });
+
+  it("without an initial quantity it equals the remainder, and the report is told", () => {
+    const m = mapRows([batch({ quantity: null, remaining: 3 })]);
+    expect(m.batches[0]).toMatchObject({ initialQuantity: 3, remaining: 3, consumedBeforeImport: 0, initialQuantityAssumed: true });
+  });
+
+  it("green means used up, yellow means something is left", () => {
+    const m = mapRows([batch({ color: "FF00FF00", remaining: 0 }), batch({ rowNo: 21, color: "FFFFFF00", remaining: 2 })]);
+    expect(m.pending).toEqual([]);
+    expect(m.batches.map((b) => b.remaining)).toEqual([0, 2]);
+  });
+
+  it("a colour that contradicts the number goes to pending", () => {
+    const m = mapRows([batch({ color: "FF00FF00", remaining: 2 }), batch({ rowNo: 21, color: "FFFFFF00", remaining: 0 })]);
+    expect(m.batches).toEqual([]);
+    expect(m.pending.map((p) => p.reason)).toEqual(["ambiguous_state", "ambiguous_state"]);
+  });
+
+  it("an unknown colour on a batch goes to pending", () => {
+    expect(mapRows([batch({ color: "FF123456" })]).pending[0]).toMatchObject({ reason: "unknown_color" });
+  });
+
+  it("no colour is fine: the numbers decide", () => {
+    expect(mapRows([batch({ color: null })]).batches).toHaveLength(1);
+  });
+
+  it("a remainder above the initial quantity is invalid", () => {
+    expect(mapRows([batch({ quantity: 2, remaining: 5, color: null })]).pending[0]).toMatchObject({ reason: "invalid_value" });
+  });
+
+  it("batches without a date keep the order of the rows, oldest first", () => {
+    const m = mapRows([batch({ rowNo: 30, purchaseDate: null, color: null }), batch({ rowNo: 31, purchaseDate: null, color: null }), batch({ rowNo: 32, purchaseDate: "2026-01-01", color: null })]);
+    expect(m.batches.map((b) => [b.rowNo, b.position, b.purchaseDate])).toEqual([[30, 0, null], [31, 1, null], [32, 2, "2026-01-01"]]);
+  });
+});

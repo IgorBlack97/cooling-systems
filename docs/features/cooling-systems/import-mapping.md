@@ -1,0 +1,76 @@
+# Import mapping: `Deye fan frame.xlsx` → cooling-systems
+
+Read-only survey of the workbook structure (sheet names, header cells, fill colours). No customer names, phone numbers, addresses or tracking numbers are copied here. The pure rules live in `src/modules/import/domain/` (`map-rows.ts`, `report.ts`); reading the file and writing to the database belong to T23.
+
+## Sheets
+
+| Sheet | Content | Used by the import |
+|---|---|---|
+| `Замовлення` | Component blocks side by side (rows 5–6 are headers) and the order list | Yes: batches and orders |
+| `Аналіз` | Summary figures, e.g. a "sold in total" cell reading "61 комплект" | No; used only to compare totals (see Open questions) |
+| `Черга` | A queue sheet with a few rows | No (open question) |
+
+## `Замовлення`: component blocks (batches)
+
+Header row 6, block titles in row 5. Every block has the same columns: `#`, `Назва`, `Магазин`, `Кількість`, `Ціна за шт`, `Ціна`, `Залишок`.
+
+| Block title (row 5) | Columns | `BatchCategory` |
+|---|---|---|
+| Кулери | C–I | `cooler` |
+| Плати керування | O–U | `controller` |
+| Блоки живлення | AA–AG | `psu` |
+| Додатки | AM–AS | `extra` |
+
+| Sheet column | Field of `BatchSourceRow` | Note |
+|---|---|---|
+| `Назва` | `name` | |
+| `Магазин` | `store` | store name as written; the import reuses or creates the store |
+| `Кількість` | `quantity` | may be empty → initial quantity = remainder, flagged in the report |
+| `Ціна за шт` | `unitPriceKop` | converted to integer kopecks, no floats |
+| `Залишок` | `remaining` | |
+| row colour | `color` | green `FF00FF00` = used up, yellow `FFFFFF00` = something left; a colour that contradicts the remainder, or any other colour, goes to `pending` |
+| none | `purchaseDate` | the sheet has no date column; batches are ordered by row, oldest first (`position`) |
+
+## `Замовлення`: order list
+
+Block title `Замовлення` at `AY5`, header row 6.
+
+| Sheet column | Header | Field of `OrderSourceRow` |
+|---|---|---|
+| AY | `#` | `orderNumber` (kept as written, never renumbered) |
+| AZ | `Назва` | `title` |
+| BA | `Джерело` | `sourceName` |
+| BC | `3д Друк` | part of cost, not stored separately for imported orders |
+| BH | `Собівартість` | `costKop` as written |
+| BI | `Продано` | `saleKop` |
+| BJ, BK | `Націнка`, `Націнка %` | not imported; profit is carried as written |
+| BL | `Клієнт` | `customerName` (optional) |
+| BO | `ТТН` | `trackingNumber` (optional, not unique) |
+| row colour | | state of payment, delivery and payout, see below |
+
+Not imported: phone (`BM`), postal operator (`BN`), address (`BP`) and the totals block (`BS`): the system keeps no phone or address (spec §6.1).
+
+`AZ1`/`BA1` hold the print price per gram (0.6 UAH). It is used only as the current setting, never to recalculate transferred orders.
+
+## Colours → states of orders
+
+The workbook does not document what the order colours mean (palette used: `FF00FF00`, `FFFFFF00`, `FFFF0000`, `FF00FFFF`). Following AC-41 nothing is guessed:
+
+- `mapRows` takes the rules as a parameter (`colorRules`: colour → payment, delivery, payout given). **The default is empty**, so every order row waits in `pending` until the owner supplies the rules or a per-row decision.
+- The key `none` stands for a row without any colour.
+- A decision for a single row (`decisions[rowNo]`) overrides the rules. All rows are then transferred in one run with their order numbers.
+- The payout stays "as transferred": `unpaid` → due 0; `paid` and given → due = given = stored payout; `paid` and not given → due = stored payout, given 0 (AC-51).
+
+## Defaults accepted for the open questions (spec §8)
+
+| Question | Accepted default |
+|---|---|
+| Initial quantity of each batch | Transferred as written; if the sheet has none, it equals the remainder and the report counts such batches (`assumedInitialQuantityCount`). Orders are never linked to batches (AC-52). |
+| Colours → payment and delivery states, the "Тато" column, whether "− 100" always applied | Rows with an unclear state wait for the owner (AC-41). |
+| Sheet `Черга` | Not imported. |
+| Batches "б/в і нові" without a purchase date | Ordered by row, from older to newer (`position`). |
+| "61 комплект" on `Аналіз` against ≈106 orders | The report shows its own totals; `reconcile` shows both values for every figure that differs. The write in T23 is blocked while they differ. |
+
+## Report (AC-39)
+
+`buildReport` returns: number of orders, total sale, total cost, the part of the transferred payouts still owed to the father, number of batches, number of batches with an assumed initial quantity, and the pending rows. `assertResolved` throws `import.unresolved_rows` while any row is pending.

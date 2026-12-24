@@ -9,8 +9,8 @@ files_hint: ["src/modules/import/domain/map-rows.ts", "src/modules/import/domain
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T22 — Реалізувати правила зіставлення рядків Excel і звіт перенесення
