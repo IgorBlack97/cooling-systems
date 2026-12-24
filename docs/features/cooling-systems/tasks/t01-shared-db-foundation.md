@@ -9,8 +9,8 @@ files_hint: ["src/shared/db/client.ts", "src/shared/db/unit-of-work.ts", "src/sh
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Налаштувати спільну основу БД: FK, UnitOfWork, UUIDv7, цілочисельне округлення

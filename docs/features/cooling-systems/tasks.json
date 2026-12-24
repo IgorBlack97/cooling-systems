@@ -17,7 +17,7 @@
         "tests/helpers/test-db.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t01-shared-db-foundation.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T2",
