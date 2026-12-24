@@ -333,7 +333,7 @@
         "src/modules/inventory/infra/presets-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t14-inventory-catalogs-and-presets.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T15",

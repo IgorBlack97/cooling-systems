@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/app/catalog.ts", "src/modules/inventory/app/
 owner: "Igor Black"
 estimate: "M"
 context_budget: "L"   # justified: шість AC довідників плюс діаграма потоку 12 із шістьма гілками (створити, перейменувати, архівувати, видалити, блокування); гілки і є специфікацією сценарію
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T14 — Реалізувати сценарії довідників складу: компоненти, магазини, пресети, поріг

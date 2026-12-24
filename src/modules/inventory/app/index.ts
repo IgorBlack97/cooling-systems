@@ -1,6 +1,8 @@
 import { getDb } from "../../../shared/db/instance";
+import { type CatalogService, createCatalogService } from "./catalog";
 import { createInventoryService, type InventoryService } from "./service";
 
+export type { CatalogService, PresetItemInput, PresetView } from "./catalog";
 export type {
   AddBatchInput,
   AllocationItem,
@@ -13,7 +15,8 @@ export type {
   UpdateBatchInput,
 } from "./service";
 
-/** The public surface of the inventory module, bound to the process database. */
-export function inventory(): InventoryService {
-  return createInventoryService({ db: getDb() });
+/** The public surface of the inventory module (stock and catalogs), bound to the process database. */
+export function inventory(): InventoryService & CatalogService {
+  const db = getDb();
+  return { ...createInventoryService({ db }), ...createCatalogService({ db }) };
 }
