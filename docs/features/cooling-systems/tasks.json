@@ -860,7 +860,7 @@
         "tests/e2e/settings.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t34-screen-settings.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T35",

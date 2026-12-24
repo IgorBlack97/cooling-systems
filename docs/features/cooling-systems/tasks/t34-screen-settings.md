@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/settings/page.tsx", "src/app/(app)/settings/actions.
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T34 — Збудувати екран налаштувань SCR-09: коефіцієнт податку й ціна грама
