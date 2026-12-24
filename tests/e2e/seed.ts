@@ -5,11 +5,12 @@ import { createOrderStatusService } from "../../src/modules/orders/app/change-st
 import { createOrderSourcesService } from "../../src/modules/orders/app/sources";
 import { createSettingsService } from "../../src/modules/orders/app/settings";
 import { createOrdersWriteService } from "../../src/modules/orders/app/write";
+import { runInTransaction } from "../../src/shared/db/unit-of-work";
 
 const now = () => new Date("2026-12-24T12:00:00.000Z");
 
 /** Orders the seed creates; anything numbered above it was made by a test and is cancelled again afterwards. */
-export const SEED_ORDER_COUNT = 4;
+export const SEED_ORDER_COUNT = 5;
 
 /**
  * The data of AC-34/35/36/66 for the dashboard:
@@ -63,4 +64,22 @@ export function seedDashboardData(db: Db) {
   cancel.cancelOrder(cancelled);
   cancel.setLoss(cancelled, "150");
   create(radiator, 2, "0"); // order №4 takes both pieces of the oldest radiator batch: exhausted
+  // Order №5 is an imported one (AC-51, AC-52): amounts as transferred, no kit, 0,00 ₴ so the totals do not move.
+  runInTransaction(db, (uow) =>
+    orders.importOrders(uow, [
+      {
+        orderNumber: 5,
+        sourceName: "ОЛХ",
+        customerName: "Імпорт Клієнт",
+        trackingNumber: null,
+        paymentStatus: "unpaid",
+        deliveryStatus: "not_shipped",
+        saleKop: 0,
+        costKop: 0,
+        taxCoeffHundredths: 93,
+        netProfitKop: 0,
+        payoutKop: 0,
+      },
+    ]),
+  );
 }

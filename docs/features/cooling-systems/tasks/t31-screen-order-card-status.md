@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/orders/[id]/page.tsx", "src/app/(app)/orders/[id]/st
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T31 — Збудувати картку замовлення SCR-07: статуси оплати й доставки, перенесені, скасовані, збиток

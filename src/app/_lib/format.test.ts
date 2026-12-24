@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatKop } from "./format";
+import { formatDate, formatKop, formatWeightDg, kopToInput } from "./format";
 
 const NBSP = "\u00a0";
 
@@ -28,5 +28,20 @@ describe("formatDate", () => {
   });
   it("leaves anything else as it is rather than inventing a date", () => {
     expect(formatDate("soon")).toBe("soon");
+  });
+});
+
+describe("kopToInput", () => {
+  it("writes kopecks as the text a money field takes", () => {
+    expect(kopToInput(15000)).toBe("150,00");
+    expect(kopToInput(8505)).toBe("85,05");
+    expect(kopToInput(0)).toBe("0,00");
+  });
+});
+
+describe("formatWeightDg", () => {
+  it("shows tenths of a gram with one decimal", () => {
+    expect(formatWeightDg(1200)).toBe("120,0\u00a0г");
+    expect(formatWeightDg(5)).toBe("0,5\u00a0г");
   });
 });

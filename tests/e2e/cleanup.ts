@@ -13,7 +13,7 @@ export function cancelOrdersMadeByTests(): number {
   try {
     const read = createOrdersReadService({ db });
     const cancel = createCancelOrderService({ db });
-    const made = read.listOrders().filter((o) => o.orderNumber > SEED_ORDER_COUNT && !o.cancelled);
+    const made = read.listOrders().filter((o) => o.orderNumber > SEED_ORDER_COUNT && !o.cancelled && o.origin === "system");
     for (const order of made) cancel.cancelOrder(order.id);
     return made.length;
   } finally {
