@@ -52,7 +52,7 @@
         "docker-entrypoint.sh"
       ],
       "file": "docs/features/cooling-systems/tasks/t03-harden-container-and-cli.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",

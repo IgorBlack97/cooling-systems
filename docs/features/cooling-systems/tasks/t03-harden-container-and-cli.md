@@ -9,8 +9,8 @@ files_hint: ["Dockerfile", ".dockerignore", "package.json", "src/cli/migrate.ts"
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Захистити контейнер і додати запуск міграцій та CLI-команд при старті
