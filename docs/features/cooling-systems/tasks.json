@@ -362,7 +362,7 @@
         "src/modules/payouts/infra/payouts-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t15-payouts-use-cases.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T16",

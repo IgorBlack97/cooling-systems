@@ -9,8 +9,8 @@ files_hint: ["src/modules/payouts/app/payouts.ts", "src/modules/payouts/app/bala
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T15 — Реалізувати сценарії виплат: створення й синхронізація належного, відмітка «віддано», баланс Батька
