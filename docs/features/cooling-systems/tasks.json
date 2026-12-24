@@ -196,7 +196,7 @@
         "src/modules/orders/domain/parse.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t09-order-money-rules.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",

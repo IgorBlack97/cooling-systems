@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/domain/money.ts", "src/modules/orders/domain/mo
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T9 — Реалізувати в domain замовлень розрахунок друку, собівартості, прибутку й виплати та валідацію сум
