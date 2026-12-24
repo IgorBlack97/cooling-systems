@@ -9,8 +9,8 @@ files_hint: ["deploy/docker-compose.yml", "deploy/README.md"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T38 — Описати розгортання: compose із cloudflared, чекліст Cloudflare Access, створення акаунтів, перевірка доступності

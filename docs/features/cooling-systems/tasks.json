@@ -958,7 +958,7 @@
         "deploy/README.md"
       ],
       "file": "docs/features/cooling-systems/tasks/t38-deploy-runbook-and-compose.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }

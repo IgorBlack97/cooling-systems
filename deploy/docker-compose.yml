@@ -1,0 +1,68 @@
+# Home-server deployment (ADR-0002, sad §7): the app and a Cloudflare tunnel, nothing else.
+#
+#   TUNNEL_TOKEN=... docker compose -f deploy/docker-compose.yml up -d --build
+#
+# The tunnel token is a secret: it comes from the environment or from a git-ignored deploy/.env file, never from the repository.
+# The app has no published ports. It is reachable only through the tunnel, over the internal network below.
+
+name: cooling-systems
+
+services:
+  app:
+    build:
+      context: ..
+    image: cooling-systems:latest
+    restart: unless-stopped
+    # The image already runs as `node`; stated here so a changed image cannot silently run as root.
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      DATABASE_URL: /data/app.db
+    volumes:
+      # The only writable place. The entrypoint refuses to start without a mounted volume here.
+      - cooling-data:/data
+      # Files for the one-time import (the workbook and its config), read-only. Put them in deploy/import/.
+      - ./import:/import:ro
+    networks:
+      - inner
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    # The tunnel is managed in the Cloudflare dashboard (public hostname -> http://app:3000); this container only dials out.
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN (the tunnel token from the Cloudflare dashboard) in the environment or in deploy/.env}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - inner
+      - edge
+
+volumes:
+  cooling-data:
+
+networks:
+  # Only the two containers above. `internal` means no route out: the app cannot reach the internet or the home network.
+  inner:
+    internal: true
+  # Gives cloudflared its outbound connection to Cloudflare. The app is not on it; Home Assistant is on neither network.
+  edge:
