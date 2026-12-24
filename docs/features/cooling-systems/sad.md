@@ -281,6 +281,453 @@ sequenceDiagram
     end
 ```
 
+### Flow 4: додати й змінити партію (US-02, AC-05, AC-06, AC-07, AC-58, AC-59)
+
+```mermaid
+sequenceDiagram
+    actor User as Користувач
+    participant web as Застосунок Next.js
+    participant inventory as Модуль inventory
+    participant db as SQLite-файл
+
+    Note over User,web: Передумова: користувач відкрив склад
+    User->>web: вносить партію: компонент, кількість, ціна, магазин, дата
+    web->>inventory: додати партію
+    alt кількість не ціле число більше нуля або ціна від'ємна
+        inventory-->>web: помилка валідації з назвою поля
+        web-->>User: пояснення біля поля, партію не збережено
+    else дані правильні
+        inventory->>db: пише партію з початковою кількістю й датою закупівлі
+        Note over inventory,db: persists batch (component, store, date, quantity, price), informs index by component and date for FIFO
+        db-->>inventory: підтвердження
+        inventory-->>web: партію додано
+        web-->>User: оновлені залишок компонента й сума закуплено
+    end
+    User->>web: змінює або видаляє наявну партію
+    web->>inventory: змінити партію
+    inventory->>db: читає розподіли партії
+    db-->>inventory: скільки вже списано й чи були розподіли
+    alt нова початкова кількість менша за вже списане
+        inventory-->>web: помилка, залишок партії не може бути від'ємним
+        web-->>User: пояснення, партію не змінено
+    else партія вже використана, змінюють ціну чи дату або видаляють
+        inventory-->>web: помилка, ціну й дату використаної партії змінити не можна, видалити теж
+        web-->>User: пояснення, партію не змінено
+    else партія не використана
+        inventory->>db: пише нову ціну чи дату або видаляє партію
+        Note over inventory,db: persists batch change, sum purchased and FIFO order are derived on read
+        inventory-->>web: збережено
+        web-->>User: перераховані сума закуплено й порядок партій за FIFO
+    end
+    Note over User,db: Постумова: залишок партії не від'ємний, використана партія зберігає ціну й дату
+```
+
+### Flow 5: збірка комплекту з пресета, вага друку й прибуток (US-03, US-04, US-05, AC-09, AC-11, AC-12, AC-14 до AC-19, AC-26, AC-60, AC-61, AC-75)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    participant web as Застосунок Next.js
+    participant orders as Модуль orders
+    participant inventory as Модуль inventory
+    participant db as SQLite-файл
+
+    Note over Owner,web: Передумова: відкрита форма нового замовлення SCR-06
+    Owner->>web: обирає пресет
+    web->>inventory: прочитати склад пресета й запропонувати партії за FIFO
+    inventory->>db: читає пресет і партії із залишком
+    db-->>inventory: склад пресета, партії без вичерпаних
+    inventory-->>web: комплект із першою пропозицією від найстаршої партії
+    web-->>Owner: поля комплекту заповнені з пресета
+    opt Власник змінює кількість або обирає не найстаршу партію
+        Owner->>web: змінює кількість компонента чи вибирає партію
+        web->>inventory: перевірити вибір партії
+        alt у вибраній партії менше, ніж треба
+            inventory-->>web: пропозиція добрати бракуючу кількість з іншої партії із залишком
+            web-->>Owner: підказка, скільки добрати й звідки
+        else залишку досить
+            inventory-->>web: вибір прийнято, собівартість за обраною партією
+            web-->>Owner: оновлена собівартість
+        end
+    end
+    Owner->>web: вносить вагу друку, суму продажу, джерело, позначку без податку
+    web->>orders: порахувати вартість друку, прибуток і виплату
+    orders->>db: читає коефіцієнт податку й ціну грама
+    db-->>orders: поточні налаштування
+    orders->>orders: рахує друк, прибуток і виплату, округлення половини копійки вгору
+    orders-->>web: вартість друку, чистий прибуток, виплата
+    Note over orders,web: якщо прибуток менший за 100 грн, виплата дорівнює нулю й показано попередження
+    web-->>Owner: розрахунок у формі
+    Owner->>web: зберігає замовлення
+    web->>orders: створити замовлення
+    alt немає джерела, суми продажу чи складу комплекту
+        orders-->>web: помилка з назвою поля
+        web-->>Owner: форма лишається відкритою
+    else вага друку або сума продажу невалідні
+        orders-->>web: помилка, вага число не менше нуля з точністю до 0,1 г, сума з точністю до копійки
+        web-->>Owner: пояснення біля поля
+    else дані правильні
+        Note over orders,inventory: далі як у потоці 1, одна транзакція розподіляє склад і пише замовлення
+        orders->>db: пише замовлення з копією складу комплекту й знімком грошей
+        Note over orders,db: persists order with kit composition copy, later changes to the preset do not touch it
+        orders-->>web: замовлення створено
+        web-->>Owner: картка замовлення з прибутком
+    end
+    Note over Owner,db: Постумова: замовлення зберігає склад, з яким його створено
+```
+
+### Flow 6: редагування замовлення до відправлення (US-06, AC-21, AC-22, AC-52, AC-57, AC-67, AC-68)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    participant web as Застосунок Next.js
+    participant orders as Модуль orders
+    participant inventory as Модуль inventory
+    participant payouts as Модуль payouts
+    participant db as SQLite-файл
+
+    Note over Owner,web: Передумова: замовлення існує й не скасоване
+    Owner->>web: змінює склад комплекту, вагу друку або поля замовлення
+    web->>orders: змінити замовлення
+    orders->>db: відкриває транзакцію на запис і читає замовлення
+    alt перенесене замовлення і змінюють склад
+        orders-->>web: помилка, компоненти не прив'язані до партій системи
+        web-->>Owner: пояснення, змінити склад неможливо
+    else замовлення відправлене і змінюють склад чи вагу друку
+        orders-->>web: помилка, після відправлення склад і вага не змінюються
+        web-->>Owner: пояснення, лишається скасування замовлення
+    else зміна дозволена
+        alt змінився склад комплекту
+            orders->>inventory: повернути старі розподіли й розподілити новий склад за FIFO заново
+            inventory->>db: звільняє старі розподіли й пише нові
+            Note over inventory,db: persists released and new allocations, manual batch choice is reset
+            orders->>orders: перераховує собівартість
+        end
+        orders->>orders: перераховує прибуток і виплату, склад і собівартість не чіпає, якщо змінилась лише сума чи поля
+        orders->>payouts: оновити виплату замовлення
+        payouts->>db: пише нову суму належного, віддана сума лишається
+        Note over payouts,db: persists payout due, the difference stays as a separate line in father balance
+        orders->>db: пише замовлення й підтверджує транзакцію
+        Note over orders,db: persists order snapshot
+        orders-->>web: замовлення змінено
+        web-->>Owner: картка з новими прибутком і виплатою
+    end
+    Note over Owner,db: Постумова: компоненти повернені в ті самі партії, різниця виплати не зникла мовчки
+```
+
+### Flow 7: статуси оплати й доставки (US-06, AC-20, AC-23, AC-24, AC-51, AC-54, AC-55, AC-56, AC-71, AC-72)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    participant web as Застосунок Next.js
+    participant orders as Модуль orders
+    participant payouts as Модуль payouts
+    participant db as SQLite-файл
+
+    Note over Owner,web: Передумова: замовлення не скасоване
+    Owner->>web: змінює відмітку оплати чи доставки
+    web->>orders: змінити статус
+    orders->>db: відкриває транзакцію на запис і читає замовлення
+    alt доставку відмічають отриманою без відправлення
+        orders-->>web: помилка, спершу замовлення має бути відправлене
+        web-->>Owner: пояснення, статус не змінено
+    else знімають відправлено чи оплачено в отриманого замовлення
+        orders-->>web: помилка, для отриманого замовлення відмітки не знімаються
+        web-->>Owner: пояснення, статус не змінено
+    else відмічають відправлено, ТТН за бажанням
+        orders->>db: пише доставку й ТТН, оплата не змінюється
+        Note over orders,db: persists delivery status and tracking number, a repeated tracking number is allowed
+        orders-->>web: доставка оновлена
+    else відправлено повертають у не відправлено
+        orders->>db: пише доставку, ТТН зберігається
+        orders-->>web: замовлення знову можна редагувати й скасовувати
+    else відмічають оплачено, уперше чи знову
+        orders->>payouts: виплата належить
+        payouts->>db: ставить належне, віддана раніше сума лишається й зараховується
+        Note over payouts,db: persists payout due, amount still owed is due minus given
+        orders->>db: пише оплату
+        orders-->>web: оплату відмічено
+    else знімають оплачено
+        orders->>payouts: виплата перестає належати
+        payouts->>db: обнуляє належне, віддану суму лишає окремим рядком у балансі
+        Note over payouts,db: persists payout not due and given status back to not given
+        orders->>db: пише оплату
+        orders-->>web: оплату знято
+    end
+    Note over orders,db: перенесене замовлення міняє статуси так само, суми й собівартість не перераховуються
+    web-->>Owner: оновлена картка замовлення
+    Note over Owner,db: Постумова: статуси відповідають відмітці, баланс Батька не втрачає віддану суму
+```
+
+### Flow 8: виплата віддано й баланс Батька (US-07, US-13, AC-25, AC-27, AC-28, AC-50, AC-53, AC-69, AC-70)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    actor Father as Батько
+    participant web as Застосунок Next.js
+    participant payouts as Модуль payouts
+    participant db as SQLite-файл
+
+    Note over Owner,web: Передумова: Власник відкрив виплати
+    Owner->>web: відмічає виплату за замовленням віддано
+    web->>payouts: відмітити виплату віддано
+    payouts->>db: читає виплату й факт оплати
+    db-->>payouts: виплата, оплачено чи ні
+    alt замовлення не оплачене
+        payouts-->>web: помилка, виплата належить лише коли замовлення оплачено
+        web-->>Owner: пояснення, статус не змінено
+    else замовлення оплачене
+        payouts->>db: ставить віддану суму рівною виплаті
+        Note over payouts,db: persists payout given, debt of the father is offset automatically when balance is derived
+        payouts-->>web: виплату відмічено
+        web-->>Owner: статус віддано, сума що належить зменшена
+    end
+    opt Власник знімає відмітку віддано
+        Owner->>web: знімає відмітку віддано
+        web->>payouts: зняти відмітку
+        payouts->>db: обнуляє віддану суму
+        payouts-->>web: виплата не віддано й знову належить
+    end
+    Father->>web: відкриває виплати
+    web->>payouts: прочитати виплати й баланс
+    payouts->>db: читає виплати всіх замовлень, зокрема перенесених
+    db-->>payouts: належне й віддане за кожною виплатою
+    payouts->>payouts: баланс дорівнює сумі належного мінус сума віддано, від'ємний означає борг
+    payouts-->>web: баланс, виплати, окремо очікувані за неоплаченими замовленнями
+    web-->>Father: ті самі суми й статуси, що бачить Власник
+    Note over Owner,Father: перенесені виплати входять у баланс як збережено, без перерахунку
+    Note over Father,db: Постумова: обидва акаунти бачать однаковий баланс
+```
+
+### Flow 9: збиток скасованого замовлення (US-08, AC-33)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    participant web as Застосунок Next.js
+    participant orders as Модуль orders
+    participant db as SQLite-файл
+
+    Note over Owner,web: Передумова: замовлення скасоване, відкрита його картка
+    Owner->>web: вносить або змінює збиток замовлення
+    web->>orders: записати збиток
+    orders->>db: пише збиток на замовленні
+    Note over orders,db: persists loss amount on the cancelled order
+    db-->>orders: підтвердження
+    orders-->>web: збиток збережено
+    web-->>Owner: збиток видно на картці скасованого замовлення
+    Note over Owner,db: Постумова: виплата й баланс Батька не змінені, збиток не входить у суму продано
+```
+
+### Flow 10: панель керування й поріг залишку (US-09, AC-34, AC-35, AC-36, AC-37, AC-38, AC-66)
+
+```mermaid
+sequenceDiagram
+    actor User as Користувач
+    participant web as Застосунок Next.js
+    participant dashboard as Модуль dashboard
+    participant inventory as Модуль inventory
+    participant orders as Модуль orders
+    participant db as SQLite-файл
+
+    Note over User,web: Передумова: користувач увійшов
+    User->>web: відкриває панель
+    web->>dashboard: зібрати панель
+    dashboard->>inventory: прочитати залишки, партії, пресети й пороги
+    inventory->>db: читає партії з розподілами, пресети, пороги
+    db-->>inventory: дані складу
+    inventory-->>dashboard: залишки, закуплено, пресети, пороги
+    dashboard->>orders: прочитати суми продажу
+    orders->>db: читає суми замовлень, крім скасованих
+    db-->>orders: суми продажу
+    orders-->>dashboard: продано без скасованих, збиток не повертається
+    dashboard->>dashboard: рахує комплекти за пресетом і компонент, що обмежує, і список закінчується
+    Note over dashboard: компонент без порога до списку закінчується не потрапляє
+    dashboard-->>web: панель
+    web-->>User: залишки, комплекти, закуплено, продано, закінчується
+    User->>web: задає поріг залишку компонента
+    web->>inventory: зберегти поріг
+    alt значення не ціле число не менше нуля
+        inventory-->>web: помилка, поріг має бути цілим числом не менше нуля
+        web-->>User: пояснення біля поля
+    else значення правильне
+        inventory->>db: пише поріг компонента
+        Note over inventory,db: persists component low stock threshold
+        inventory-->>web: поріг збережено
+    end
+    Note over User,db: Постумова: панель лише читає дані, скасоване замовлення в сумі продано не враховано
+```
+
+### Flow 11: налаштування коефіцієнта й ціни грама (US-12, AC-47, AC-48, AC-49, AC-76)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    participant web as Застосунок Next.js
+    participant orders as Модуль orders
+    participant db as SQLite-файл
+
+    Note over Owner,web: Передумова: Власник відкрив налаштування
+    Owner->>web: змінює коефіцієнт податку або ціну грама
+    web->>orders: зберегти налаштування
+    alt коефіцієнт не більший за нуль, більший за одиницю або понад два знаки після коми
+        orders-->>web: помилка, коефіцієнт більший за нуль, не більший за одиницю, до двох знаків
+        web-->>Owner: пояснення біля поля
+    else ціна грама не число, менша за нуль або понад два знаки після коми
+        orders-->>web: помилка, ціна грама число не менше нуля з точністю до копійки
+        web-->>Owner: пояснення біля поля
+    else значення правильні
+        orders->>db: пише нові налаштування
+        Note over orders,db: persists settings (tax coefficient, price per gram), existing orders keep their own snapshots
+        orders-->>web: налаштування збережені
+        web-->>Owner: нові значення діють для нових замовлень
+    end
+    Note over Owner,db: Постумова: раніше створені замовлення не перераховані
+```
+
+### Flow 12: довідники, створення, перейменування, архівування (US-14, AC-62, AC-63, AC-64, AC-73, AC-74)
+
+```mermaid
+sequenceDiagram
+    actor User as Користувач
+    participant web as Застосунок Next.js
+    participant inventory as Модуль inventory
+    participant db as SQLite-файл
+
+    Note over User,web: Передумова: відкритий довідник компонентів, пресетів чи магазинів, джерела замовлень той самий сценарій у orders
+    User->>web: створює, перейменовує, архівує або видаляє запис
+    web->>inventory: змінити довідник
+    inventory->>db: читає запис і місця його використання
+    db-->>inventory: активні назви, залишок, пресети, історія використання
+    alt назва порожня або збігається з активним записом довідника
+        inventory-->>web: помилка, назва непорожня й унікальна
+        web-->>User: пояснення біля поля
+    else архівують компонент із ненульовим залишком чи у неархівованому пресеті
+        inventory-->>web: помилка, спершу залишок нуль і прибрати з усіх пресетів
+        web-->>User: пояснення, запис не змінено
+    else видаляють запис, що вже використаний
+        inventory-->>web: помилка, його можна лише архівувати
+        web-->>User: пояснення, запис не змінено
+    else архівують запис
+        inventory->>db: позначає запис архівним
+        Note over inventory,db: persists archived flag, history keeps the name
+        inventory-->>web: запис архівовано
+        web-->>User: у нових замовленнях і партіях запису немає
+    else перейменовують запис
+        inventory->>db: оновлює назву
+        Note over inventory,db: persists new name, shown everywhere including old records
+        inventory-->>web: назву виправлено
+    else створюють запис
+        inventory->>db: пише новий запис
+        Note over inventory,db: persists reference record
+        inventory-->>web: запис створено й доступний у виборі
+    end
+    Note over User,db: Постумова: стара історія не ламається
+```
+
+### Flow 13: одноразове перенесення з Excel (US-10, AC-39, AC-40, AC-41, AC-51, AC-52, AC-53)
+
+```mermaid
+sequenceDiagram
+    actor Owner as Власник
+    participant importer as Команда перенесення
+    participant excel as Excel-таблиця
+    participant inventory as Модуль inventory
+    participant orders as Модуль orders
+    participant payouts as Модуль payouts
+    participant db as SQLite-файл
+
+    Note over Owner,importer: Передумова: база порожня, нових замовлень ще немає
+    Owner->>importer: запускає команду без параметрів, пробний прогін
+    importer->>excel: читає аркуші замовлень, складу й виплат
+    excel-->>importer: рядки таблиці
+    importer->>importer: зіставляє рядки й рахує звіт
+    importer-->>Owner: звіт, кількість замовлень, суми продажу й собівартості, невіддане Батькові, рядки що чекають рішення
+    Note over Owner,importer: пробний прогін нічого не пише в базу
+    Owner->>importer: запускає команду з параметром запису
+    importer->>db: перевіряє, що база порожня
+    alt база не порожня
+        importer-->>Owner: відмова, перенесення лише на порожній базі
+    else лишились рядки без рішення Власника
+        importer-->>Owner: відмова, спершу вирішити кожен рядок зі списку
+    else усе вирішено
+        importer->>db: відкриває одну транзакцію на запис
+        importer->>inventory: перенести партії й залишки
+        inventory->>db: пише партії, початкова кількість з таблиці
+        importer->>orders: перенести замовлення як є, зі збереженням номерів
+        orders->>db: пише замовлення з позначкою перенесене, без перерахунку
+        importer->>payouts: перенести виплати як є
+        payouts->>db: пише виплати зі збереженими сумами
+        Note over importer,db: persists imported batches, orders and payouts in one transaction
+        alt будь-який крок завершився помилкою
+            importer->>db: скасовує транзакцію, нічого не записано
+            importer-->>Owner: помилка зі звітом
+        else всі кроки успішні
+            importer->>db: підтверджує транзакцію
+            importer-->>Owner: перенесено, звіт збігається з таблицею
+        end
+    end
+    Note over Owner,db: Постумова: перенесені замовлення не перераховуються, їх не можна скасувати чи змінити їм склад, статуси й виплату змінювати можна
+```
+
+### Cross-cutting: сесія в кожній дії застосунку (US-01, AC-02, AC-04)
+
+```mermaid
+sequenceDiagram
+    actor User as Користувач
+    participant web as Застосунок Next.js
+    participant auth as Модуль auth
+    participant app as Модуль orders, inventory чи payouts
+    participant db as SQLite-файл
+
+    Note over User,web: Передумова: користувач відкриває сторінку або викликає дію з форми
+    User->>web: відкриває сторінку чи надсилає форму
+    web->>auth: перевірити сесію
+    auth->>db: читає сесію за хешем токена
+    db-->>auth: сесія або порожньо
+    alt чинної сесії немає
+        auth-->>web: відмова
+        web-->>User: перенаправлення на вхід, жодних даних і підказок про акаунт
+    else сесія чинна
+        auth-->>web: користувач, без ролі
+        web->>app: викликати сценарій модуля
+        app->>app: перевіряє вхід на межі app
+        app-->>web: результат
+        web-->>User: сторінка чи результат дії
+    end
+    Note over User,db: Постумова: Власник і Батько виконують дії однаково, рівнів прав немає
+```
+
+### Покриття US і AC потоками та примітки для наступних етапів
+
+| US | Потоки | AC |
+|---|---|---|
+| US-01 | 3, 14 | AC-01, 02, 03, 04 |
+| US-02 | 4 | AC-05, 06, 07, 58, 59 |
+| US-03 | 1, 5 | AC-08, 09, 10, 11, 12, 60, 65, 75 (AC-42 покрито потоком 1: перенесені партії є звичайними рядками партій) |
+| US-04 | 5 | AC-14, 15, 16, 61 |
+| US-05 | 5 | AC-17, 18, 19 |
+| US-06 | 6, 7 | AC-20, 21, 22, 23, 24, 54, 55, 56, 57, 67, 68, 71, 72 |
+| US-07 | 8, 5 | AC-25, 26, 27, 69, 70 |
+| US-08 | 2, 9, 8 | AC-29, 32, 33, 50 |
+| US-09 | 10 | AC-34, 35, 36, 37, 38, 66 |
+| US-10 | 13, 6, 7, 8 | AC-39, 40, 41, 51, 52, 53 |
+| US-12 | 11 | AC-47, 48, 49, 76 |
+| US-13 | 8 | AC-28, 53 |
+| US-14 | 12 | AC-62, 63, 64, 73, 74 |
+
+Не runtime (N/A): AC-13, 30, 31, 43 вилучені рішенням Власника, AC-44, 45, 46 і US-11 відкладені (резервна копія, spec §3).
+
+**Примітки для `data-model` (з persist-нотаток):** індекс партій за компонентом і датою закупівлі (порядок FIFO, потоки 1, 4, 5); розподіли за партією й за замовленням (потоки 1, 2, 4, 6); унікальний номер замовлення; виплата за замовленням (потоки 6, 7, 8); сесія за хешем токена й лічильник невдалих входів за логіном (потоки 3, 14); унікальність назви серед активних записів довідника (потік 12); поле `origin` замовлення (потік 13).
+
+**Позначки для `design` і `clarify`:**
+- Нових учасників, яких не було в §5, немає. Потік 12 відносить джерела замовлень до `orders`, а решту довідників до `inventory`, як у §5.
+- Потік 8 відмічає «віддано» на всю виплату замовлення (за замовчуванням зі spec §8, питання про часткове покриття боргом Батька лишається відкритим). Зняття «віддано» обнуляє віддану суму, це той самий невизначений випадок, що в ризику §11 про AC-70 після AC-54 і AC-71.
+- Потоки 5 і 6 передбачають, що вхід замовлення перевіряє `orders`, а склад перевіряє `inventory` в одній транзакції (ADR-0008). Нового ADR не потрібно.
+
 ## 7. Deployment view
 
 Застосунок працює на домашньому сервері Home Assistant у двох Docker-контейнерах на одному хості: образ застосунку (один екземпляр, SQLite-файл на локальному томі `/data`) і `cloudflared` (тунель). Порти на роутері закриті: тунель сам відкриває з'єднання назовні (ADR-0002). Масштабування вшир не передбачене: один письменник SQLite й один оператор (ціль 3), а рівень навантаження визначають лише два числа зі spec §6: створення замовлення p95 ≤ 1 000 мс і панель p95 ≤ 2 000 мс на 2 000 замовленнях і 500 партіях; якщо їх перевищено, розглядається ADR про зміну сховища, а не додаткові екземпляри.
