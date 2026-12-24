@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/app/create-order.ts", "src/modules/orders/app/p
 owner: "Igor Black"
 estimate: "L"
 context_budget: "L"   # justified: дев'ять AC одного сценарію «створити замовлення» з однією транзакцією; його не можна розрізати, не розірвавши атомарність складу, замовлення й виплати
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T17 — Реалізувати створення замовлення в одній транзакції: розподіл за FIFO, знімок грошей, виплата, номер

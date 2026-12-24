@@ -2,13 +2,20 @@ import { getDb } from "../../../shared/db/instance";
 import { createOrdersReadService, type OrdersReadService } from "./read";
 import { createSettingsService, type SettingsService } from "./settings";
 import { createOrderSourcesService, type OrderSourcesService } from "./sources";
+import { createOrdersWriteService, type OrdersWriteService } from "./write";
 
 export type { OrderDetails, OrdersReadService, OrderSummary } from "./read";
 export type { Settings, SettingsService } from "./settings";
 export type { OrderSourcesService } from "./sources";
+export type { OrderInput, OrderItemInput, OrderPreview, OrdersWriteService, PreviewItem } from "./write";
 
 /** The public surface of the orders module, bound to the process database. */
-export function orders(): OrdersReadService & SettingsService & OrderSourcesService {
+export function orders(): OrdersReadService & SettingsService & OrderSourcesService & OrdersWriteService {
   const db = getDb();
-  return { ...createOrdersReadService({ db }), ...createSettingsService({ db }), ...createOrderSourcesService({ db }) };
+  return {
+    ...createOrdersReadService({ db }),
+    ...createSettingsService({ db }),
+    ...createOrderSourcesService({ db }),
+    ...createOrdersWriteService({ db }),
+  };
 }

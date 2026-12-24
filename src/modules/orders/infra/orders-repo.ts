@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import type { Db } from "../../../shared/db/client";
 import { orderItems, orders, orderSources } from "../../../shared/db/schema";
 
@@ -51,4 +51,21 @@ export function salesTotals(db: Db): { soldKop: number; paidKop: number } {
     .where(and(live))
     .get();
   return { soldKop: row?.soldKop ?? 0, paidKop: row?.paidKop ?? 0 };
+}
+
+/** Largest order number ever issued (cancelled and imported orders included); 0 when there are none. */
+export function maxOrderNumber(db: Db): number {
+  return db.select({ n: max(orders.orderNumber) }).from(orders).get()?.n ?? 0;
+}
+
+export function insertOrderRow(db: Db, row: OrderRecord): void {
+  db.insert(orders).values(row).run();
+}
+
+export function insertOrderItemRows(
+  db: Db,
+  orderId: string,
+  rows: { id: string; componentId: string; quantity: number }[],
+): void {
+  for (const row of rows) db.insert(orderItems).values({ ...row, orderId }).run();
 }

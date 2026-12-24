@@ -6,6 +6,7 @@ import { createInventoryService, type InventoryService } from "./service";
 export { createCatalogService } from "./catalog";
 export { createInventoryService } from "./service";
 
+export type { AllocationLine, AllocationPick } from "../domain/allocation";
 export type { CatalogService, PresetItemInput, PresetView } from "./catalog";
 export type {
   AddBatchInput,

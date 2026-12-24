@@ -427,7 +427,7 @@
         "src/modules/orders/infra/order-items-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t17-orders-create.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T18",
