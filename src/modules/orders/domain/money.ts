@@ -20,18 +20,36 @@ export type OrderMoney = {
   payoutBelowThreshold: boolean;
 };
 
+export type OrderProfit = Pick<OrderMoney, "netProfitKop" | "payoutKop" | "payoutBelowThreshold">;
+
+/** Profit and payout for an order whose cost is already known (imported orders, edits of sale amount or flags). */
+export function computeProfit(input: {
+  saleAmountKop: number;
+  taxCoeffHundredths: number;
+  taxExempt: boolean;
+  costKop: number;
+}): OrderProfit {
+  const coeff = input.taxExempt ? 100 : input.taxCoeffHundredths;
+  const netProfitKop = divRoundHalfUp(input.saleAmountKop * coeff, 100) - input.costKop;
+  return {
+    netProfitKop,
+    payoutKop: Math.max(0, netProfitKop - PAYOUT_DEDUCTION_KOP),
+    payoutBelowThreshold: netProfitKop < PAYOUT_DEDUCTION_KOP,
+  };
+}
+
 /** All order money in integer kopecks; every division rounds a half up (ADR-0005). */
 export function computeOrderMoney(input: OrderMoneyInput): OrderMoney {
   const printCostKop = divRoundHalfUp(input.printWeightDg * input.pricePerGramKop, 10);
   const costKop = input.allocationsCostKop + printCostKop;
-  const coeff = input.taxExempt ? 100 : input.taxCoeffHundredths;
-  const taxedKop = divRoundHalfUp(input.saleAmountKop * coeff, 100);
-  const netProfitKop = taxedKop - costKop;
   return {
     printCostKop,
     costKop,
-    netProfitKop,
-    payoutKop: Math.max(0, netProfitKop - PAYOUT_DEDUCTION_KOP),
-    payoutBelowThreshold: netProfitKop < PAYOUT_DEDUCTION_KOP,
+    ...computeProfit({
+      saleAmountKop: input.saleAmountKop,
+      taxCoeffHundredths: input.taxCoeffHundredths,
+      taxExempt: input.taxExempt,
+      costKop,
+    }),
   };
 }

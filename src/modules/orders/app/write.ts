@@ -9,12 +9,22 @@ import {
   createInventoryService,
 } from "../../inventory/app";
 import { createPayoutsService } from "../../payouts/app";
-import { nextOrderNumber } from "../domain/lifecycle";
-import { computeOrderMoney, type OrderMoney } from "../domain/money";
+import { assertCanEditComposition, assertCanEditFields, nextOrderNumber, type OrderState } from "../domain/lifecycle";
+import { computeOrderMoney, computeProfit, type OrderMoney } from "../domain/money";
+import { divRoundHalfUp } from "../../../shared/money";
 import { parseKopecks, parseWeightDg } from "../domain/parse";
-import { insertOrderItemRows, insertOrderRow, maxOrderNumber } from "../infra/orders-repo";
+import {
+  deleteOrderItemRows,
+  findOrderRow,
+  insertOrderItemRows,
+  insertOrderRow,
+  maxOrderNumber,
+  orderItemRows,
+  updateOrderRow,
+} from "../infra/orders-repo";
 import { getSettingsRow } from "../infra/settings-repo";
 import { findSourceRow } from "../infra/sources-repo";
+import { createOrdersReadService, type OrderDetails } from "./read";
 
 export type OrderItemInput = { componentId: string; quantity: number; picks?: AllocationPick[] };
 export type OrderInput = {
@@ -24,6 +34,16 @@ export type OrderInput = {
   items: OrderItemInput[];
   printWeight: string | number;
   saleAmount: string | number;
+  taxExempt?: boolean;
+};
+
+export type OrderPatch = {
+  items?: OrderItemInput[];
+  printWeight?: string | number;
+  saleAmount?: string | number;
+  trackingNumber?: string | null;
+  customerName?: string | null;
+  sourceId?: string;
   taxExempt?: boolean;
 };
 
@@ -44,19 +64,26 @@ const clean = (value: string | null | undefined) => {
   return text ? text : null;
 };
 
-/** The parts of validation that need no database. */
-function parseInput(input: OrderInput): Parsed {
-  if (!input.sourceId) throw validationError("source", "Оберіть джерело замовлення");
-  const saleAmountKop = parseKopecks(input.saleAmount ?? "", "sale_amount");
-  if (!input.items || input.items.length === 0) throw validationError("items", "Додайте до замовлення склад комплекту");
+function checkItems(items: readonly OrderItemInput[] | undefined): void {
+  if (!items || items.length === 0) throw validationError("items", "Додайте до замовлення склад комплекту");
   const seen = new Set<string>();
-  for (const item of input.items) {
+  for (const item of items) {
     if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
       throw validationError("quantity", "Кількість має бути цілим числом більше нуля");
     }
     if (seen.has(item.componentId)) throw validationError("items", "Кожен компонент може бути в замовленні лише один раз");
     seen.add(item.componentId);
   }
+}
+
+const sameKit = (a: readonly { componentId: string; quantity: number }[], b: readonly { componentId: string; quantity: number }[]) =>
+  a.length === b.length && a.every((x) => b.some((y) => y.componentId === x.componentId && y.quantity === x.quantity));
+
+/** The parts of validation that need no database. */
+function parseInput(input: OrderInput): Parsed {
+  if (!input.sourceId) throw validationError("source", "Оберіть джерело замовлення");
+  const saleAmountKop = parseKopecks(input.saleAmount ?? "", "sale_amount");
+  checkItems(input.items);
   const printWeightDg = parseWeightDg(input.printWeight ?? "");
   return { saleAmountKop, printWeightDg, taxExempt: input.taxExempt === true, items: [...input.items] };
 }
@@ -67,6 +94,7 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
   const inventory = createInventoryService({ db, now });
   const catalog = createCatalogService({ db, now });
   const payouts = createPayoutsService({ db, now });
+  const reader = createOrdersReadService({ db });
 
   /** The checks that need the database; run inside the transaction. */
   function checkReferences(tx: Db, sourceId: string, items: readonly OrderItemInput[]): void {
@@ -174,6 +202,79 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         payouts.createPayout(uow, { orderId, payoutKop: money.payoutKop, paid: false, cancelled: false });
         return { orderId, orderNumber };
       });
+    },
+
+    /**
+     * Before shipping everything may change (kit, weight, fields); after shipping only sale amount, tracking
+     * number, customer, source and the tax-exempt flag. A new kit is allocated FIFO from scratch after the
+     * old allocations are released, and a manual batch choice does not survive (AC-68). The payout `due`
+     * follows the new profit, `given` is never touched (AC-57). Money uses the order's own snapshots.
+     */
+    updateOrder(orderId: string, patch: OrderPatch): OrderDetails {
+      const saleAmountKop = patch.saleAmount !== undefined ? parseKopecks(patch.saleAmount, "sale_amount") : undefined;
+      const newWeightDg = patch.printWeight !== undefined ? parseWeightDg(patch.printWeight) : undefined;
+      if (patch.items !== undefined) checkItems(patch.items);
+
+      runInTransaction(db, (uow) => {
+        const tx = uowDb(uow);
+        const row = findOrderRow(tx, orderId);
+        if (!row) throw new AppError("order.not_found", "Замовлення не знайдено");
+        const state: OrderState = {
+          origin: row.origin as OrderState["origin"],
+          paymentStatus: row.paymentStatus as OrderState["paymentStatus"],
+          deliveryStatus: row.deliveryStatus as OrderState["deliveryStatus"],
+          cancelledAt: row.cancelledAt,
+        };
+        assertCanEditFields(state);
+
+        const itemsChanged =
+          patch.items !== undefined &&
+          (patch.items.some((i) => (i.picks?.length ?? 0) > 0) || !sameKit(patch.items, orderItemRows(tx, orderId)));
+        const weightChanged = newWeightDg !== undefined && newWeightDg !== row.printWeightDg;
+        if (itemsChanged || weightChanged) assertCanEditComposition(state);
+
+        if (patch.sourceId !== undefined) {
+          const source = findSourceRow(tx, patch.sourceId);
+          if (!source || source.archivedAt) throw validationError("source", "Оберіть джерело замовлення");
+        }
+
+        let costKop = row.costKop;
+        let printCostKop = row.printCostKop;
+        let allocationsCostKop = row.costKop - row.printCostKop;
+        if (itemsChanged) {
+          const items = patch.items as OrderItemInput[];
+          checkReferences(tx, patch.sourceId ?? row.sourceId, items);
+          inventory.releaseAllocations(uow, orderId);
+          allocationsCostKop = inventory.allocate(uow, orderId, items).costKop;
+          deleteOrderItemRows(tx, orderId);
+          insertOrderItemRows(tx, orderId, items.map((i) => ({ id: uuidv7(), componentId: i.componentId, quantity: i.quantity })));
+        }
+        if (weightChanged) printCostKop = divRoundHalfUp((newWeightDg as number) * row.pricePerGramKop, 10);
+        if (itemsChanged || weightChanged) costKop = allocationsCostKop + printCostKop;
+
+        const taxExempt = patch.taxExempt ?? row.taxExempt === 1;
+        const profit = computeProfit({
+          saleAmountKop: saleAmountKop ?? row.saleAmountKop,
+          taxCoeffHundredths: row.taxCoeffHundredths,
+          taxExempt,
+          costKop,
+        });
+        updateOrderRow(tx, orderId, {
+          ...(patch.sourceId !== undefined && { sourceId: patch.sourceId }),
+          ...(patch.customerName !== undefined && { customerName: clean(patch.customerName) }),
+          ...(patch.trackingNumber !== undefined && { trackingNumber: clean(patch.trackingNumber) }),
+          ...(weightChanged && { printWeightDg: newWeightDg }),
+          saleAmountKop: saleAmountKop ?? row.saleAmountKop,
+          taxExempt: taxExempt ? 1 : 0,
+          printCostKop,
+          costKop,
+          netProfitKop: profit.netProfitKop,
+          payoutKop: profit.payoutKop,
+          updatedAt: now().toISOString(),
+        });
+        payouts.syncDue(uow, { orderId, payoutKop: profit.payoutKop, paid: state.paymentStatus === "paid", cancelled: false });
+      });
+      return reader.getOrder(orderId);
     },
   };
 }

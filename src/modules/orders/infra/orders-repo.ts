@@ -69,3 +69,28 @@ export function insertOrderItemRows(
 ): void {
   for (const row of rows) db.insert(orderItems).values({ ...row, orderId }).run();
 }
+
+export type OrderPatchRow = Partial<
+  Pick<
+    OrderRecord,
+    | "sourceId"
+    | "customerName"
+    | "trackingNumber"
+    | "saleAmountKop"
+    | "taxExempt"
+    | "printWeightDg"
+    | "printCostKop"
+    | "costKop"
+    | "netProfitKop"
+    | "payoutKop"
+  >
+> & { updatedAt: string };
+
+export function updateOrderRow(db: Db, id: string, patch: OrderPatchRow): void {
+  db.update(orders).set(patch).where(eq(orders.id, id)).run();
+}
+
+/** The kit copy is rewritten as a whole when the composition changes. */
+export function deleteOrderItemRows(db: Db, orderId: string): void {
+  db.delete(orderItems).where(eq(orderItems.orderId, orderId)).run();
+}

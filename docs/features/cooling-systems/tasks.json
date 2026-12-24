@@ -452,7 +452,7 @@
         "src/modules/orders/infra/order-items-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t18-orders-edit.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T19",

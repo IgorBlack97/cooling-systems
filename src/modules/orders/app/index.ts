@@ -7,7 +7,7 @@ import { createOrdersWriteService, type OrdersWriteService } from "./write";
 export type { OrderDetails, OrdersReadService, OrderSummary } from "./read";
 export type { Settings, SettingsService } from "./settings";
 export type { OrderSourcesService } from "./sources";
-export type { OrderInput, OrderItemInput, OrderPreview, OrdersWriteService, PreviewItem } from "./write";
+export type { OrderInput, OrderItemInput, OrderPatch, OrderPreview, OrdersWriteService, PreviewItem } from "./write";
 
 /** The public surface of the orders module, bound to the process database. */
 export function orders(): OrdersReadService & SettingsService & OrderSourcesService & OrdersWriteService {

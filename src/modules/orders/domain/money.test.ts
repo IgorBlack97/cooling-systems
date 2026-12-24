@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeOrderMoney } from "./money";
+import { computeOrderMoney, computeProfit } from "./money";
 
 const base = {
   saleAmountKop: 0,
@@ -83,5 +83,33 @@ describe("computeOrderMoney", () => {
   it("returns integers only", () => {
     const m = computeOrderMoney({ ...base, saleAmountKop: 99999, printWeightDg: 777, pricePerGramKop: 33, allocationsCostKop: 1234 });
     for (const v of [m.printCostKop, m.costKop, m.netProfitKop, m.payoutKop]) expect(Number.isInteger(v)).toBe(true);
+  });
+});
+
+describe("computeProfit (cost already known)", () => {
+  it("recomputes profit and payout from a stored cost: 1 500 UAH at 0,93 with cost 800 → 595 / 495 (AC-57, AC-67)", () => {
+    const p = computeProfit({ saleAmountKop: 150000, taxCoeffHundredths: 93, taxExempt: false, costKop: 80000 });
+    expect(p).toEqual({ netProfitKop: 59500, payoutKop: 49500, payoutBelowThreshold: false });
+  });
+
+  it("uses coefficient 1 when tax-exempt, and the stored coefficient again when the flag is cleared (AC-67)", () => {
+    const base = { saleAmountKop: 150000, taxCoeffHundredths: 93, costKop: 80000 };
+    expect(computeProfit({ ...base, taxExempt: true }).netProfitKop).toBe(70000);
+    expect(computeProfit({ ...base, taxExempt: false }).netProfitKop).toBe(59500);
+  });
+
+  it("agrees with computeOrderMoney for the same facts", () => {
+    const full = computeOrderMoney({ ...base, saleAmountKop: 123456, allocationsCostKop: 5000, printWeightDg: 1205, pricePerGramKop: 65 });
+    const part = computeProfit({ saleAmountKop: 123456, taxCoeffHundredths: 93, taxExempt: false, costKop: full.costKop });
+    expect(part.netProfitKop).toBe(full.netProfitKop);
+    expect(part.payoutKop).toBe(full.payoutKop);
+  });
+
+  it("flags a profit under 100 UAH and pays nothing", () => {
+    expect(computeProfit({ saleAmountKop: 1000, taxCoeffHundredths: 93, taxExempt: false, costKop: 5000 })).toEqual({
+      netProfitKop: -4070,
+      payoutKop: 0,
+      payoutBelowThreshold: true,
+    });
   });
 });

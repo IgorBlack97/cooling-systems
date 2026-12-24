@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/app/update-order.ts", "src/modules/orders/app/i
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T18 — Реалізувати редагування замовлення: повне до відправлення, часткове після, перерахунок грошей і виплати
