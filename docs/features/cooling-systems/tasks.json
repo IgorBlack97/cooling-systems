@@ -478,7 +478,7 @@
         "src/modules/orders/infra/orders-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t19-orders-status-changes.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T20",

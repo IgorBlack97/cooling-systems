@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/app/change-status.ts", "src/modules/orders/app/
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T19 — Реалізувати зміну статусів оплати й доставки з синхронізацією виплати
