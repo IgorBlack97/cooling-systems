@@ -73,7 +73,7 @@
         "tests/migrations.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t04-promote-auth-migration.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T5",

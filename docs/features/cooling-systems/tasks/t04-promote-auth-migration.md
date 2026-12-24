@@ -9,8 +9,8 @@ files_hint: ["docs/features/cooling-systems/migrations/01_create_auth.*", "migra
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Перенести міграцію 01 (акаунти, сесії, невдалі входи) у живий каталог і описати схему Drizzle
