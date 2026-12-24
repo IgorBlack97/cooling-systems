@@ -26,6 +26,7 @@ updated_at: "2026-12-23"
 
 ## Token source
 
+- **Styling approach:** Tailwind CSS + власні компоненти (рішення design 2026-12-24, [ADR-0007](features/cooling-systems/adr/0007-style-the-ui-with-tailwind-css-and-own-components.md)); значення токенів з'являться з першим екраном.
 - **Colors:** none yet — з'являться з першим екраном (очікувано `src/app/globals.css`).
 - **Spacing / sizing:** none yet — там само.
 - **Typography:** none yet — там само.
