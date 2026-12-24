@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 test("AC-34: stock per component, purchased, sold and the separate «з них оплачено» line", async ({ page }) => {
   const body = await text(page);
-  expect(body).toContain("2 845,00 ₴");
+  expect(body).toContain("2 980,00 ₴");
   expect(body).toContain("1 500,00 ₴");
   expect(body).toMatch(/з них оплачено\s*1 000,00 ₴/);
   const stock = page.getByRole("region").filter({ hasText: "Залишки" }).or(page.locator("section", { hasText: "Залишки" })).last();

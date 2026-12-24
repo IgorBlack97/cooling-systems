@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/orders/new/page.tsx", "src/app/(app)/orders/new/orde
 owner: "Igor Black"
 estimate: "L"
 context_budget: "L"   # justified: дев'ять AC одного екрана-форми; розрахунок і вибір партій не можна розділити без втрати цілісної форми
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T30 — Збудувати форму замовлення SCR-06 із BatchPicker і живим розрахунком
