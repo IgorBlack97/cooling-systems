@@ -9,8 +9,8 @@ files_hint: ["playwright.config.ts", "tests/e2e/journey.spec.ts", "tests/e2e/aut
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T36 — Додати наскрізні тести на двох розмірах екрана й перевірку затримок на тестових обсягах

@@ -917,7 +917,7 @@
         "package.json"
       ],
       "file": "docs/features/cooling-systems/tasks/t36-e2e-responsive-and-latency.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T37",
