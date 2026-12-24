@@ -120,6 +120,41 @@ describe("inventory catalogs", () => {
     });
   });
 
+  describe("updateComponent: name and threshold in one go (SCR-11)", () => {
+    const get = (id: string) => cat().listComponents({ includeArchived: true }).find((c) => c.id === id)!;
+
+    it("saves both", () => {
+      const id = cat().createComponent({ name: "Кулер", lowStockThreshold: 2 }).id;
+      cat().updateComponent(id, { name: "Кулер 120", lowStockThreshold: "5" });
+      expect(get(id)).toMatchObject({ name: "Кулер 120", lowStockThreshold: 5 });
+    });
+
+    it("an empty threshold means none", () => {
+      const id = cat().createComponent({ name: "Кулер", lowStockThreshold: 2 }).id;
+      cat().updateComponent(id, { name: "Кулер", lowStockThreshold: "" });
+      expect(get(id).lowStockThreshold).toBeNull();
+    });
+
+    it("a bad threshold changes nothing, not even the name (AC-38)", () => {
+      const id = cat().createComponent({ name: "Кулер", lowStockThreshold: 2 }).id;
+      expect(errorOf(() => cat().updateComponent(id, { name: "Інший", lowStockThreshold: "1,5" })).code).toBe("validation.threshold");
+      expect(get(id)).toMatchObject({ name: "Кулер", lowStockThreshold: 2 });
+    });
+
+    it("a duplicate name changes nothing, not even the threshold (AC-63)", () => {
+      cat().createComponent({ name: "Контролер" });
+      const id = cat().createComponent({ name: "Кулер", lowStockThreshold: 2 }).id;
+      expect(errorOf(() => cat().updateComponent(id, { name: "Контролер", lowStockThreshold: "9" })).code).toBe("validation.name");
+      expect(get(id)).toMatchObject({ name: "Кулер", lowStockThreshold: 2 });
+    });
+
+    it("keeping its own name is not a duplicate; an unknown id is refused", () => {
+      const id = cat().createComponent({ name: "Кулер" }).id;
+      expect(() => cat().updateComponent(id, { name: "Кулер", lowStockThreshold: "1" })).not.toThrow();
+      expect(errorOf(() => cat().updateComponent("nope", { name: "X" })).code).toBe("catalog.not_found");
+    });
+  });
+
   describe("AC-73 archiving a component", () => {
     it("is blocked while stock remains", () => {
       const c = cat().createComponent({ name: "Кулер" }).id;

@@ -889,7 +889,7 @@
         "tests/e2e/reference.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t35-screens-reference-data.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T36",

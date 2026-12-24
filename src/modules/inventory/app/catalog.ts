@@ -88,6 +88,21 @@ export function createCatalogService({ db, now = () => new Date() }: CatalogDeps
       });
     },
 
+    /** Name and threshold of one record in one transaction: a refused field leaves the other one unchanged too. */
+    updateComponent(id: string, changes: { name?: string; lowStockThreshold?: string | number | null }): void {
+      runInTransaction(db, (uow) => {
+        const tx = uowDb(uow);
+        if (!findComponentRow(tx, id)) throw notFound();
+        const name = changes.name !== undefined ? validateName(changes.name, listComponentRows(tx, false), id) : undefined;
+        const threshold = changes.lowStockThreshold !== undefined ? validateThreshold(changes.lowStockThreshold) : undefined;
+        updateComponentRow(tx, id, {
+          ...(name !== undefined && { name }),
+          ...(threshold !== undefined && { lowStockThreshold: threshold }),
+          updatedAt: stamp(),
+        });
+      });
+    },
+
     setThreshold(id: string, raw: string | number | null | undefined): void {
       const threshold = validateThreshold(raw);
       runInTransaction(db, (uow) => {

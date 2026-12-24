@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/reference/page.tsx", "src/app/(app)/reference/[kind]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "L"   # justified: два екрани (SCR-10 і SCR-11) із двадцятьма станами, що ділять одні й ті самі сценарії довідників; розділення дублювало б контекст
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T35 — Збудувати екрани довідників SCR-10 і запису довідника SCR-11

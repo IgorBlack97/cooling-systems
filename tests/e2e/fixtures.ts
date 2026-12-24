@@ -18,6 +18,8 @@ export type OrderFixture = {
   component?: string;
   quantity?: number;
   saleAmount?: string;
+  /** Name of an order source; default: the first one. */
+  source?: string;
 };
 
 /**
@@ -27,7 +29,8 @@ export type OrderFixture = {
 export function makeOrder(fixture: OrderFixture = {}): string {
   const db = createDb(E2E_DB_URL);
   try {
-    const source = createOrderSourcesService({ db }).listSources()[0].id;
+    const sources = createOrderSourcesService({ db }).listSources();
+    const source = (fixture.source ? sources.find((x) => x.name === fixture.source)! : sources[0]).id;
     const component = createCatalogService({ db }).listComponents().find((c) => c.name === (fixture.component ?? "Контролер"))!.id;
     const orders = createOrdersWriteService({ db });
     const status = createOrderStatusService({ db });

@@ -1,3 +1,5 @@
+import { createCatalogService } from "../../src/modules/inventory/app";
+import { createOrderSourcesService } from "../../src/modules/orders/app/sources";
 import { createPayoutsService } from "../../src/modules/payouts/app";
 import { createCancelOrderService } from "../../src/modules/orders/app/cancel-order";
 import { createOrdersReadService } from "../../src/modules/orders/app/read";
@@ -23,6 +25,38 @@ export function cancelOrdersMadeByTests(): number {
       if (!order.cancelled) cancel.cancelOrder(order.id);
     }
     return made.length;
+  } finally {
+    db.$client.close();
+  }
+}
+
+const CATALOG_NAMES = {
+  components: ["E2E Компонент"],
+  presets: ["4 кулери й контролер"],
+  stores: ["E2E Магазин"],
+  sources: ["E2E Джерело", "E2E Джерело 2"],
+};
+
+/**
+ * Records that the catalog specs created. A record that an order already uses cannot be deleted (that is the point of
+ * AC-64); it stays archived and its name is free again, so the next run can create it anew.
+ */
+export function removeCatalogRecordsMadeByTests(): void {
+  const db = createDb(E2E_DB_URL);
+  try {
+    const catalog = createCatalogService({ db });
+    const sources = createOrderSourcesService({ db });
+    const attempt = (remove: () => void) => {
+      try {
+        remove();
+      } catch {
+        /* used: stays archived */
+      }
+    };
+    for (const row of catalog.listComponents({ includeArchived: true })) if (CATALOG_NAMES.components.includes(row.name)) attempt(() => catalog.deleteComponent(row.id));
+    for (const row of catalog.listPresets({ includeArchived: true })) if (CATALOG_NAMES.presets.includes(row.name)) attempt(() => catalog.deletePreset(row.id));
+    for (const row of catalog.listStores({ includeArchived: true })) if (CATALOG_NAMES.stores.includes(row.name)) attempt(() => catalog.deleteStore(row.id));
+    for (const row of sources.listSources({ includeArchived: true })) if (CATALOG_NAMES.sources.includes(row.name)) attempt(() => sources.deleteSource(row.id));
   } finally {
     db.$client.close();
   }
