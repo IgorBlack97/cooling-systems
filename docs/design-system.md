@@ -38,7 +38,7 @@ updated_at: "2026-12-24"
 
 | Component | Source (`file:line` / node / URL) | States it supports | Notes |
 |---|---|---|---|
-| AppShell | `src/app/_components/ui/app-shell.tsx:54` | розділ поточний (`aria-current`); «Ще» відкрито/закрито; 360 px / 1 280 px | нижня панель (чотири розділи + «Ще» з Довідниками, Налаштуваннями, «Вийти») нижче `xl`, бічне меню з шістьма розділами й «Вийти» від `xl`; однаково для обох акаунтів (AC-04); «Ще» — нативний `<details>`, без скрипта |
+| AppShell | `src/app/_components/ui/app-shell.tsx:57` | розділ поточний (`aria-current`); «Ще» відкрито/закрито; 360 px / 1 280 px | нижня панель (чотири розділи + «Ще» з Довідниками, Налаштуваннями, «Вийти») нижче `xl`, бічне меню з шістьма розділами й «Вийти» від `xl`; однаково для обох акаунтів (AC-04); «Ще» — нативний `<details>`; клієнтський компонент (`usePathname` для підсвічування поточного розділу, бо layout не перерендерюється при навігації), `signOut` — адреса або Server Action |
 | Button | `src/app/_components/ui/button.tsx:16` | default, pending («Зберігаю…», `aria-busy`), disabled; варіанти primary / secondary / danger | `type="button"` за замовчуванням; висота ≥ 44 px |
 | TextField | `src/app/_components/ui/text-field.tsx:11` | default, error (`aria-invalid`, `aria-describedby`), disabled | логін, пароль (`type="password"`), назва, ТТН, дата |
 | NumberField | `src/app/_components/ui/number-field.tsx:15` | default, error, disabled | текстове поле з числовою клавіатурою (`inputMode`): цілі й десяті грама (`step="0.1"`); значення розбирає `domain` |

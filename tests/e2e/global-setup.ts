@@ -1,0 +1,17 @@
+import { mkdirSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { createAuthService } from "../../src/modules/auth/app/service";
+import { createDb } from "../../src/shared/db/client";
+import { ACCOUNTS, E2E_DB_URL, PASSWORD } from "./db";
+
+/** A fresh migrated database with the test accounts; runs before the first request reaches the server. */
+export default async function globalSetup() {
+  mkdirSync(dirname(E2E_DB_URL), { recursive: true });
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(`${E2E_DB_URL}${suffix}`, { force: true });
+  const db = createDb(E2E_DB_URL);
+  migrate(db, { migrationsFolder: "./migrations" });
+  const auth = createAuthService({ db });
+  for (const login of ACCOUNTS) await auth.createAccount({ login, password: PASSWORD });
+  db.$client.close();
+}

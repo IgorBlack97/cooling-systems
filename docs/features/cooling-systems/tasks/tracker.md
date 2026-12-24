@@ -33,7 +33,7 @@
 | T23 | Реалізувати команду разового перенесення з Excel: пробний прогін, звіт, запис в одній транзакції | app | Igor Black | L | T3, T10, T13, T15, T17, T22 | done | COMMIT |
 | T24 | Підключити Tailwind CSS і створити оболонку AppShell та примітиви форм | ui | Igor Black | M | — | done | COMMIT |
 | T25 | Створити компоненти відображення: StatusBadge, DataList, Card, StatCard, Money, Skeleton, EmptyState, ConfirmPanel, Tabs | ui | Igor Black | M | T24 | done | COMMIT |
-| T26 | Збудувати екран входу SCR-01, захист усіх сторінок і дій та /healthz | ui | Igor Black | M | T12, T24 | todo | — |
+| T26 | Збудувати екран входу SCR-01, захист усіх сторінок і дій та /healthz | ui | Igor Black | M | T12, T24 | done | COMMIT |
 | T27 | Збудувати панель керування SCR-02 | ui | Igor Black | M | T21, T25, T26 | todo | — |
 | T28 | Збудувати екрани складу SCR-03 і партії SCR-04 | ui | Igor Black | M | T13, T25, T26 | todo | — |
 | T29 | Збудувати список замовлень SCR-05 з пошуком за ТТН | ui | Igor Black | S | T16, T25, T26 | todo | — |

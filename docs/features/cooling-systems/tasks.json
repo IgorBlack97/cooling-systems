@@ -643,7 +643,7 @@
         "tests/e2e/login.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t26-screen-login-guard-healthz.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T27",

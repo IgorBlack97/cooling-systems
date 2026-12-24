@@ -7,7 +7,7 @@ Stock by purchase batches, orders, payouts to the father. Source of truth for de
 
 - `npm run build` — Next.js production build
 - `npm test` — Vitest (unit + integration on a temporary SQLite file)
-- `npm run test:e2e` — Playwright (needs `npm run build` first; starts `npm run start`)
+- `npm run test:e2e` — Playwright (needs `npm run build` first; starts the standalone server (`next start` does not work with `output: "standalone"`))
 - `npm run lint` — ESLint
 - `npm run db:generate` / `npm run db:migrate` — drizzle-kit (`DATABASE_URL`, default `./data/app.db`)
 

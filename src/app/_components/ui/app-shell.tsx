@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 export const NAV_ITEMS = [
@@ -14,10 +17,10 @@ const PRIMARY = NAV_ITEMS.slice(0, 4);
 const MORE = NAV_ITEMS.slice(4);
 
 type Props = {
-  /** Path of the current section, for the highlight. */
-  current: string;
-  /** Where the «Вийти» form posts (the sign-out route or action). */
-  signOut: string;
+  /** Path of the current section; by default the address of the page (the layout does not re-render on navigation). */
+  current?: string;
+  /** Where the «Вийти» form posts: a route or a Server Action. */
+  signOut: string | (() => void | Promise<void>);
   children: ReactNode;
 };
 
@@ -36,7 +39,7 @@ function NavLink({ href, label, current }: { href: string; label: string; curren
   );
 }
 
-function SignOut({ action }: { action: string }) {
+function SignOut({ action }: { action: Props["signOut"] }) {
   return (
     <form method="post" action={action}>
       <button type="submit" className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm font-medium text-ink hover:bg-canvas">
@@ -51,7 +54,9 @@ function SignOut({ action }: { action: string }) {
  * a bottom bar with four sections and «Ще» (Довідники, Налаштування, Вийти) — the 360 px layout.
  * From 1 280 px: a side menu with all six sections and «Вийти». «Ще» is a native `<details>`, so no script is needed.
  */
-export function AppShell({ current, signOut, children }: Props) {
+export function AppShell({ current: currentProp, signOut, children }: Props) {
+  const pathname = usePathname();
+  const current = currentProp ?? pathname ?? "/";
   return (
     <div className="min-h-dvh xl:pl-nav-side">
       <aside

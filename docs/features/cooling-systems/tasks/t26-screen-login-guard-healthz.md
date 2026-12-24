@@ -9,8 +9,8 @@ files_hint: ["src/app/login/page.tsx", "src/app/login/actions.ts", "src/app/_lib
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T26 — Збудувати екран входу SCR-01, захист усіх сторінок і дій та /healthz
