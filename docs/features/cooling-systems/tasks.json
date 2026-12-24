@@ -1,0 +1,964 @@
+{
+  "slug": "cooling-systems",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Налаштувати спільну основу БД: FK, UnitOfWork, UUIDv7, цілочисельне округлення",
+      "layer": "infra",
+      "deps": [],
+      "acs": [],
+      "dod": "Усі спільні примітиви (`PRAGMA foreign_keys = ON`, `UnitOfWork` із відкотом, монотонний UUIDv7, `divRoundHalfUp`, `validationError`) мають юніт-тести, що проходять на тимчасовому SQLite.",
+      "files_hint": [
+        "src/shared/db/client.ts",
+        "src/shared/db/unit-of-work.ts",
+        "src/shared/ids.ts",
+        "src/shared/money.ts",
+        "src/shared/errors.ts",
+        "tests/helpers/test-db.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t01-shared-db-foundation.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Привести CLAUDE.md і карту архітектури до рішень design",
+      "layer": "docs",
+      "deps": [],
+      "acs": [],
+      "dod": "`CLAUDE.md` і `docs/architecture-map.md` не згадують `returns`, контейнер резервної копії та «стилі не обрано», перелік модулів збігається з ADR-0009, а папки `src/modules/returns` немає.",
+      "files_hint": [
+        "CLAUDE.md",
+        "docs/architecture-map.md",
+        "src/modules/returns/"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t02-align-project-docs.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Захистити контейнер і додати запуск міграцій та CLI-команд при старті",
+      "layer": "wiring",
+      "deps": [
+        "T4"
+      ],
+      "acs": [],
+      "dod": "Образ збирається, контейнер від непривілейованого користувача з read-only файловою системою й томом `/data` стартує, застосовує міграції повторно без помилок і віддає застосунок.",
+      "files_hint": [
+        "Dockerfile",
+        ".dockerignore",
+        "package.json",
+        "src/cli/migrate.ts",
+        "src/cli/",
+        "docker-entrypoint.sh"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t03-harden-container-and-cli.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Перенести міграцію 01 (акаунти, сесії, невдалі входи) у живий каталог і описати схему Drizzle",
+      "layer": "migration",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "Міграція 01 застосовується до чистої бази, відкочується парним `.down.sql`, повторний запуск безпечний, а `npm run db:generate` не пропонує нових змін схеми.",
+      "files_hint": [
+        "docs/features/cooling-systems/migrations/01_create_auth.*",
+        "migrations/",
+        "src/shared/db/schema.ts",
+        "src/shared/db/schema/auth.ts",
+        "tests/migrations.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t04-promote-auth-migration.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Перенести міграції 02 (склад) і 03 (замовлення) у живий каталог і описати схему Drizzle",
+      "layer": "migration",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-23",
+        "AC-63",
+        "AC-65"
+      ],
+      "dod": "Міграції 02 і 03 застосовуються по черзі й відкочуються у зворотному порядку, `settings` має рядок за замовчуванням, а часткові унікальні індекси відхиляють дубль активної назви.",
+      "files_hint": [
+        "docs/features/cooling-systems/migrations/02_create_inventory.*",
+        "docs/features/cooling-systems/migrations/03_create_orders.*",
+        "migrations/",
+        "src/shared/db/schema.ts",
+        "src/shared/db/schema/inventory.ts",
+        "src/shared/db/schema/orders.ts",
+        "tests/migrations.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t05-promote-inventory-and-orders-migrations.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Перенести міграції 04 (розподіли) і 05 (виплати) у живий каталог і описати схему Drizzle",
+      "layer": "migration",
+      "deps": [
+        "T5"
+      ],
+      "acs": [
+        "AC-29",
+        "AC-58"
+      ],
+      "dod": "Міграції 04 і 05 застосовуються й відкочуються, розподіл із `released_at` лишається в таблиці, а `payouts` має не більше одного рядка на замовлення.",
+      "files_hint": [
+        "docs/features/cooling-systems/migrations/04_create_allocations.*",
+        "docs/features/cooling-systems/migrations/05_create_payouts.*",
+        "migrations/",
+        "src/shared/db/schema.ts",
+        "src/shared/db/schema/inventory.ts",
+        "src/shared/db/schema/payouts.ts",
+        "tests/migrations.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t06-promote-allocations-and-payouts-migrations.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Реалізувати в domain складу правила партій, залишку й розподілу за FIFO",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-10",
+        "AC-11",
+        "AC-12",
+        "AC-58",
+        "AC-59",
+        "AC-60"
+      ],
+      "dod": "Чисті функції `remaining`, `fifoOrder`, `validateNewBatch`, `validateBatchChange`, `planAllocation` покривають усі дев'ять AC юніт-тестами без бази.",
+      "files_hint": [
+        "src/modules/inventory/domain/batches.ts",
+        "src/modules/inventory/domain/allocation.ts",
+        "src/modules/inventory/domain/batches.test.ts",
+        "src/modules/inventory/domain/allocation.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t07-inventory-batch-and-fifo-rules.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Реалізувати в domain складу правила довідників: назви, архівування, поріг",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-38",
+        "AC-63",
+        "AC-64",
+        "AC-73",
+        "AC-74"
+      ],
+      "dod": "Чисті функції `validateName`, `validateThreshold`, `canArchiveComponent`, `canDelete`, `canRename` мають юніт-тести на кожен із п'яти AC.",
+      "files_hint": [
+        "src/modules/inventory/domain/catalog.ts",
+        "src/modules/inventory/domain/catalog.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t08-inventory-catalog-rules.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Реалізувати в domain замовлень розрахунок друку, собівартості, прибутку й виплати та валідацію сум",
+      "layer": "domain",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-15",
+        "AC-17",
+        "AC-18",
+        "AC-19",
+        "AC-26",
+        "AC-48",
+        "AC-61",
+        "AC-75",
+        "AC-76"
+      ],
+      "dod": "`computeOrderMoney` і парсери сум/ваги/коефіцієнта/ціни грама проходять юніт-тести на всі дев'ять AC, без чисел із плаваючою комою.",
+      "files_hint": [
+        "src/modules/orders/domain/money.ts",
+        "src/modules/orders/domain/money.test.ts",
+        "src/modules/orders/domain/parse.ts",
+        "src/modules/orders/domain/parse.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t09-order-money-rules.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Реалізувати в domain замовлень стани оплати й доставки, дозволи редагування та номер замовлення",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-20",
+        "AC-22",
+        "AC-24",
+        "AC-52",
+        "AC-55",
+        "AC-56",
+        "AC-65",
+        "AC-72"
+      ],
+      "dod": "Чисті функції станів і дозволів проходять юніт-тести на вісім AC: дозволені й заблоковані переходи, перенесені та скасовані замовлення.",
+      "files_hint": [
+        "src/modules/orders/domain/lifecycle.ts",
+        "src/modules/orders/domain/lifecycle.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t10-order-lifecycle-rules.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Реалізувати в domain виплат формули due/given, борг і баланс Батька",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-25",
+        "AC-27",
+        "AC-32",
+        "AC-50",
+        "AC-54",
+        "AC-69",
+        "AC-70",
+        "AC-71"
+      ],
+      "dod": "Чисті функції `dueFor`, `markGiven`, `unmarkGiven`, `onUnpaid`, `balanceOf` проходять юніт-тести на вісім AC, включно з погашенням боргу Батька.",
+      "files_hint": [
+        "src/modules/payouts/domain/payout.ts",
+        "src/modules/payouts/domain/balance.ts",
+        "src/modules/payouts/domain/payout.test.ts",
+        "src/modules/payouts/domain/balance.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t11-payout-balance-rules.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Реалізувати вхід, серверні сесії, блокування за логіном і створення акаунтів",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T3",
+        "T4"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04"
+      ],
+      "dod": "Сценарії `login`, `getSession`, `logout`, `createAccount`, `changePassword` проходять інтеграційні тести на тимчасовому SQLite для AC-01…AC-04, включно з однаковою відмовою для відомого й невідомого логіна.",
+      "files_hint": [
+        "src/modules/auth/app/login.ts",
+        "src/modules/auth/app/session.ts",
+        "src/modules/auth/app/accounts.ts",
+        "src/modules/auth/app/index.ts",
+        "src/modules/auth/infra/accounts-repo.ts",
+        "src/modules/auth/infra/sessions-repo.ts",
+        "src/modules/auth/infra/failures-repo.ts",
+        "src/cli/accounts.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t12-auth-login-sessions-lockout.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Реалізувати сценарії складу: партії, залишки, пропозиція FIFO, розподіл і звільнення компонентів",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T6",
+        "T7"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-11",
+        "AC-12",
+        "AC-58",
+        "AC-59",
+        "AC-60"
+      ],
+      "dod": "Сценарії `addBatch`, `updateBatch`, `deleteBatch`, `getStock`, `suggestAllocation`, `allocate`, `releaseAllocations` проходять інтеграційні тести AC-05, 06, 07, 11, 12, 58, 59, 60 на тимчасовому SQLite й зберігають інваріант «закуплено = списано + залишок».",
+      "files_hint": [
+        "src/modules/inventory/app/batches.ts",
+        "src/modules/inventory/app/stock.ts",
+        "src/modules/inventory/app/allocate.ts",
+        "src/modules/inventory/app/index.ts",
+        "src/modules/inventory/infra/batches-repo.ts",
+        "src/modules/inventory/infra/allocations-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t13-inventory-batches-and-allocations.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Реалізувати сценарії довідників складу: компоненти, магазини, пресети, поріг",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T5",
+        "T8"
+      ],
+      "acs": [
+        "AC-38",
+        "AC-62",
+        "AC-63",
+        "AC-64",
+        "AC-73",
+        "AC-74"
+      ],
+      "dod": "Сценарії створення, перейменування, архівування, видалення й порогу для компонентів, магазинів та пресетів проходять інтеграційні тести AC-38, 62, 63, 64, 73, 74.",
+      "files_hint": [
+        "src/modules/inventory/app/catalog.ts",
+        "src/modules/inventory/app/presets.ts",
+        "src/modules/inventory/app/index.ts",
+        "src/modules/inventory/infra/components-repo.ts",
+        "src/modules/inventory/infra/stores-repo.ts",
+        "src/modules/inventory/infra/presets-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t14-inventory-catalogs-and-presets.md",
+      "status": "todo"
+    },
+    {
+      "id": "T15",
+      "title": "Реалізувати сценарії виплат: створення й синхронізація належного, відмітка «віддано», баланс Батька",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T6",
+        "T11"
+      ],
+      "acs": [
+        "AC-25",
+        "AC-27",
+        "AC-28",
+        "AC-50",
+        "AC-53",
+        "AC-69",
+        "AC-70",
+        "AC-71"
+      ],
+      "dod": "Сценарії `createPayout`, `syncDue`, `markGiven`, `unmarkGiven`, `getPayouts` проходять інтеграційні тести AC-25, 27, 28, 50, 53, 69, 70, 71 на тимчасовому SQLite.",
+      "files_hint": [
+        "src/modules/payouts/app/payouts.ts",
+        "src/modules/payouts/app/balance.ts",
+        "src/modules/payouts/app/index.ts",
+        "src/modules/payouts/infra/payouts-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t15-payouts-use-cases.md",
+      "status": "todo"
+    },
+    {
+      "id": "T16",
+      "title": "Реалізувати читання замовлень, налаштування (коефіцієнт, ціна грама) і джерела замовлень",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T9",
+        "T13"
+      ],
+      "acs": [
+        "AC-23",
+        "AC-37",
+        "AC-48",
+        "AC-62",
+        "AC-63",
+        "AC-64",
+        "AC-76"
+      ],
+      "dod": "`getSettings`, `saveSettings`, сценарії джерел, `listOrders`, `getOrder`, `getOrderSummaries`, `getSalesTotals` проходять інтеграційні тести AC-23, 37, 48, 62, 63, 64, 76.",
+      "files_hint": [
+        "src/modules/orders/app/settings.ts",
+        "src/modules/orders/app/sources.ts",
+        "src/modules/orders/app/queries.ts",
+        "src/modules/orders/app/index.ts",
+        "src/modules/orders/domain/source-name.ts",
+        "src/modules/orders/infra/settings-repo.ts",
+        "src/modules/orders/infra/sources-repo.ts",
+        "src/modules/orders/infra/orders-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t16-orders-read-settings-sources.md",
+      "status": "todo"
+    },
+    {
+      "id": "T17",
+      "title": "Реалізувати створення замовлення в одній транзакції: розподіл за FIFO, знімок грошей, виплата, номер",
+      "layer": "app",
+      "deps": [
+        "T9",
+        "T10",
+        "T13",
+        "T15",
+        "T16"
+      ],
+      "acs": [
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-14",
+        "AC-16",
+        "AC-47",
+        "AC-49",
+        "AC-65",
+        "AC-75"
+      ],
+      "dod": "`previewOrder` і `createOrder` проходять інтеграційні тести AC-08, 09, 10, 14, 16, 47, 49, 65, 75: одна транзакція, наступний номер, копія складу, знімок грошей, виплата, відкат при нестачі.",
+      "files_hint": [
+        "src/modules/orders/app/create-order.ts",
+        "src/modules/orders/app/preview-order.ts",
+        "src/modules/orders/app/index.ts",
+        "src/modules/orders/infra/orders-repo.ts",
+        "src/modules/orders/infra/order-items-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t17-orders-create.md",
+      "status": "todo"
+    },
+    {
+      "id": "T18",
+      "title": "Реалізувати редагування замовлення: повне до відправлення, часткове після, перерахунок грошей і виплати",
+      "layer": "app",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-21",
+        "AC-22",
+        "AC-52",
+        "AC-57",
+        "AC-67",
+        "AC-68"
+      ],
+      "dod": "`updateOrder` проходить інтеграційні тести AC-21, 22, 52, 57, 67, 68: перерозподіл за FIFO з поверненням у ті самі партії, перерахунок прибутку й виплати, блокування складу після відправлення.",
+      "files_hint": [
+        "src/modules/orders/app/update-order.ts",
+        "src/modules/orders/app/index.ts",
+        "src/modules/orders/infra/orders-repo.ts",
+        "src/modules/orders/infra/order-items-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t18-orders-edit.md",
+      "status": "todo"
+    },
+    {
+      "id": "T19",
+      "title": "Реалізувати зміну статусів оплати й доставки з синхронізацією виплати",
+      "layer": "app",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-20",
+        "AC-24",
+        "AC-51",
+        "AC-54",
+        "AC-55",
+        "AC-56",
+        "AC-71",
+        "AC-72"
+      ],
+      "dod": "`setPayment` і `setDelivery` проходять інтеграційні тести AC-20, 24, 51, 54, 55, 56, 71, 72, включно зі збереженням `given` при знятті й повторній відмітці «оплачено».",
+      "files_hint": [
+        "src/modules/orders/app/change-status.ts",
+        "src/modules/orders/app/index.ts",
+        "src/modules/orders/infra/orders-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t19-orders-status-changes.md",
+      "status": "todo"
+    },
+    {
+      "id": "T20",
+      "title": "Реалізувати скасування замовлення в будь-якому стані та облік збитку скасованого",
+      "layer": "app",
+      "deps": [
+        "T17"
+      ],
+      "acs": [
+        "AC-29",
+        "AC-32",
+        "AC-33",
+        "AC-52"
+      ],
+      "dod": "`cancelOrder` і `setLoss` проходять інтеграційні тести AC-29, 32, 33, 52: повернення в ті самі партії, обнулення прибутку й виплати, борг Батька, збиток поза виплатою.",
+      "files_hint": [
+        "src/modules/orders/app/cancel-order.ts",
+        "src/modules/orders/app/index.ts",
+        "src/modules/orders/infra/orders-repo.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t20-orders-cancel-and-loss.md",
+      "status": "todo"
+    },
+    {
+      "id": "T21",
+      "title": "Реалізувати панель керування: комплекти за пресетами, закінчується, закуплено й продано",
+      "layer": "app",
+      "deps": [
+        "T13",
+        "T14",
+        "T16"
+      ],
+      "acs": [
+        "AC-34",
+        "AC-35",
+        "AC-36",
+        "AC-37",
+        "AC-66"
+      ],
+      "dod": "`getDashboard` повертає залишки, комплекти з компонентом, що обмежує, список «закінчується» (≤ порога), закуплено й продано без скасованих; AC-34, 35, 36, 37, 66 проходять тести.",
+      "files_hint": [
+        "src/modules/dashboard/domain/kits.ts",
+        "src/modules/dashboard/domain/low-stock.ts",
+        "src/modules/dashboard/app/get-dashboard.ts",
+        "src/modules/dashboard/app/index.ts",
+        "src/modules/dashboard/domain/kits.test.ts",
+        "src/modules/dashboard/domain/low-stock.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t21-dashboard-read-model.md",
+      "status": "todo"
+    },
+    {
+      "id": "T22",
+      "title": "Реалізувати правила зіставлення рядків Excel і звіт перенесення",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-39",
+        "AC-40",
+        "AC-41"
+      ],
+      "dod": "Чисті функції зіставляють типізовані рядки джерела в партії, замовлення й виплати «як є», рахують звіт і виносять неоднозначні рядки в список рішень; AC-39, 40, 41 проходять юніт-тести без Excel.",
+      "files_hint": [
+        "src/modules/import/domain/map-rows.ts",
+        "src/modules/import/domain/report.ts",
+        "src/modules/import/domain/map-rows.test.ts",
+        "src/modules/import/domain/report.test.ts",
+        "docs/features/cooling-systems/import-mapping.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t22-import-mapping-and-report.md",
+      "status": "todo"
+    },
+    {
+      "id": "T23",
+      "title": "Реалізувати команду разового перенесення з Excel: пробний прогін, звіт, запис в одній транзакції",
+      "layer": "app",
+      "deps": [
+        "T3",
+        "T10",
+        "T13",
+        "T15",
+        "T17",
+        "T22"
+      ],
+      "acs": [
+        "AC-39",
+        "AC-40",
+        "AC-41"
+      ],
+      "dod": "Без параметра команда друкує звіт і нічого не пише; з параметром запису на порожній базі переносить усе в одній транзакції зі збереженням номерів, а повторний чи частковий запуск відхиляється; AC-39, 40, 41 перевірені інтеграційним тестом.",
+      "files_hint": [
+        "src/modules/import/app/run-import.ts",
+        "src/modules/import/infra/xlsx-reader.ts",
+        "src/cli/import.ts",
+        "src/modules/inventory/app/import-batches.ts",
+        "src/modules/orders/app/import-orders.ts",
+        "src/modules/payouts/app/import-payouts.ts",
+        "package.json"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t23-import-command.md",
+      "status": "todo"
+    },
+    {
+      "id": "T24",
+      "title": "Підключити Tailwind CSS і створити оболонку AppShell та примітиви форм",
+      "layer": "ui",
+      "deps": [],
+      "acs": [],
+      "dod": "Tailwind збирається, `AppShell` показує нижню панель на 360 px і бічне меню на 1 280 px, примітиви форм існують зі станами default/pending/error/disabled, а `docs/design-system.md` реєструє їх із `file:line`.",
+      "files_hint": [
+        "package.json",
+        "postcss.config.mjs",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/_lib/format.ts",
+        "src/app/_components/ui/",
+        "docs/design-system.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t24-ui-foundation-and-form-primitives.md",
+      "status": "todo"
+    },
+    {
+      "id": "T25",
+      "title": "Створити компоненти відображення: StatusBadge, DataList, Card, StatCard, Money, Skeleton, EmptyState, ConfirmPanel, Tabs",
+      "layer": "ui",
+      "deps": [
+        "T24"
+      ],
+      "acs": [],
+      "dod": "Дев'ять компонентів відображення працюють на 360 px і 1 280 px (`DataList`: картки/таблиця), зареєстровані в `docs/design-system.md`, без нових залежностей.",
+      "files_hint": [
+        "src/app/_components/ui/",
+        "docs/design-system.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t25-ui-display-primitives.md",
+      "status": "todo"
+    },
+    {
+      "id": "T26",
+      "title": "Збудувати екран входу SCR-01, захист усіх сторінок і дій та /healthz",
+      "layer": "ui",
+      "deps": [
+        "T12",
+        "T24"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03"
+      ],
+      "dod": "Без сесії будь-яка адреса веде на SCR-01 без даних, вхід і блокування працюють, `requireSession()` викликається в кожній сторінці й дії, `/healthz` повертає лише «ok» і стан бази; e2e AC-01…AC-03 проходять.",
+      "files_hint": [
+        "src/app/login/page.tsx",
+        "src/app/login/actions.ts",
+        "src/app/_lib/session.ts",
+        "src/app/(app)/layout.tsx",
+        "src/app/(app)/logout/actions.ts",
+        "src/proxy.ts",
+        "src/app/healthz/route.ts",
+        "src/app/page.tsx",
+        "tests/e2e/smoke.spec.ts",
+        "tests/e2e/login.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t26-screen-login-guard-healthz.md",
+      "status": "todo"
+    },
+    {
+      "id": "T27",
+      "title": "Збудувати панель керування SCR-02",
+      "layer": "ui",
+      "deps": [
+        "T21",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-34",
+        "AC-35",
+        "AC-36",
+        "AC-37",
+        "AC-66"
+      ],
+      "dod": "Панель показує залишки, закуплено, продано з рядком «з них оплачено», комплекти з компонентом, що обмежує, і список «закінчується» у всіх станах SCR-02; e2e проходить на 360 px і 1 280 px.",
+      "files_hint": [
+        "src/app/(app)/page.tsx",
+        "src/app/(app)/loading.tsx",
+        "src/app/(app)/error.tsx",
+        "tests/e2e/dashboard.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t27-screen-dashboard.md",
+      "status": "todo"
+    },
+    {
+      "id": "T28",
+      "title": "Збудувати екрани складу SCR-03 і партії SCR-04",
+      "layer": "ui",
+      "deps": [
+        "T13",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-58",
+        "AC-59",
+        "AC-60"
+      ],
+      "dod": "Власник бачить склад у порядку FIFO, додає, змінює й видаляє партії з усіма станами SCR-03/SCR-04, а заблоковані дії пояснені; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/stock/page.tsx",
+        "src/app/(app)/stock/batches/new/page.tsx",
+        "src/app/(app)/stock/batches/[id]/page.tsx",
+        "src/app/(app)/stock/actions.ts",
+        "tests/e2e/stock.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t28-screens-stock-and-batch.md",
+      "status": "todo"
+    },
+    {
+      "id": "T29",
+      "title": "Збудувати список замовлень SCR-05 з пошуком за ТТН",
+      "layer": "ui",
+      "deps": [
+        "T16",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-23"
+      ],
+      "dod": "Список показує номер, клієнта, суму, статуси й ТТН, шукає за ТТН (кілька замовлень з однаковою ТТН показано всі) і має стани SCR-05; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/orders/page.tsx",
+        "tests/e2e/orders-list.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t29-screen-orders-list.md",
+      "status": "todo"
+    },
+    {
+      "id": "T30",
+      "title": "Збудувати форму замовлення SCR-06 із BatchPicker і живим розрахунком",
+      "layer": "ui",
+      "deps": [
+        "T14",
+        "T17",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-12",
+        "AC-14",
+        "AC-15",
+        "AC-19",
+        "AC-26",
+        "AC-75"
+      ],
+      "dod": "Власник збирає замовлення з нуля чи з пресета, бачить пропозицію партій за FIFO й живий розрахунок, а збереження створює замовлення або показує причину відмови; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/orders/new/page.tsx",
+        "src/app/(app)/orders/new/order-form.tsx",
+        "src/app/(app)/orders/actions.ts",
+        "src/app/_components/ui/batch-picker.tsx",
+        "tests/e2e/order-create.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t30-screen-order-form.md",
+      "status": "todo"
+    },
+    {
+      "id": "T31",
+      "title": "Збудувати картку замовлення SCR-07: статуси оплати й доставки, перенесені, скасовані, збиток",
+      "layer": "ui",
+      "deps": [
+        "T16",
+        "T19",
+        "T20",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-20",
+        "AC-24",
+        "AC-33",
+        "AC-52",
+        "AC-54",
+        "AC-56",
+        "AC-72"
+      ],
+      "dod": "Картка показує склад, гроші й статуси, дозволяє відмічати оплату й доставку, вносити ТТН і збиток скасованого та пояснює заблоковані дії; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/orders/[id]/page.tsx",
+        "src/app/(app)/orders/[id]/status-actions.tsx",
+        "src/app/(app)/orders/[id]/actions.ts",
+        "tests/e2e/order-card.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t31-screen-order-card-status.md",
+      "status": "todo"
+    },
+    {
+      "id": "T32",
+      "title": "Додати до картки SCR-07 редагування (повне й часткове) та скасування з підтвердженням",
+      "layer": "ui",
+      "deps": [
+        "T18",
+        "T20",
+        "T30",
+        "T31"
+      ],
+      "acs": [
+        "AC-21",
+        "AC-22",
+        "AC-29",
+        "AC-52",
+        "AC-57",
+        "AC-67",
+        "AC-68"
+      ],
+      "dod": "Власник редагує замовлення (склад до відправлення, решту завжди) і скасовує його після підтвердження наслідків; заблоковані дії пояснені; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/orders/[id]/edit-form.tsx",
+        "src/app/(app)/orders/[id]/cancel-panel.tsx",
+        "src/app/(app)/orders/[id]/actions.ts",
+        "src/app/(app)/orders/[id]/page.tsx",
+        "tests/e2e/order-edit-cancel.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t32-screen-order-edit-cancel.md",
+      "status": "todo"
+    },
+    {
+      "id": "T33",
+      "title": "Збудувати екран виплат SCR-08: баланс Батька, віддано/не віддано, очікувані, коригування, борг",
+      "layer": "ui",
+      "deps": [
+        "T15",
+        "T16",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-25",
+        "AC-27",
+        "AC-28",
+        "AC-32",
+        "AC-50",
+        "AC-69",
+        "AC-70"
+      ],
+      "dod": "Власник і Батько бачать однаковий баланс і статуси, Власник відмічає й знімає «віддано», а очікувані виплати, коригування й борг показані окремо; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/payouts/page.tsx",
+        "src/app/(app)/payouts/actions.ts",
+        "tests/e2e/payouts.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t33-screen-payouts.md",
+      "status": "todo"
+    },
+    {
+      "id": "T34",
+      "title": "Збудувати екран налаштувань SCR-09: коефіцієнт податку й ціна грама",
+      "layer": "ui",
+      "deps": [
+        "T16",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-47",
+        "AC-48",
+        "AC-76"
+      ],
+      "dod": "Власник змінює коефіцієнт і ціну грама з усіма станами SCR-09, помилки валідації пояснені, повідомлення «діє лише на нові замовлення» видно; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/settings/page.tsx",
+        "src/app/(app)/settings/actions.ts",
+        "tests/e2e/settings.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t34-screen-settings.md",
+      "status": "todo"
+    },
+    {
+      "id": "T35",
+      "title": "Збудувати екрани довідників SCR-10 і запису довідника SCR-11",
+      "layer": "ui",
+      "deps": [
+        "T14",
+        "T16",
+        "T25",
+        "T26"
+      ],
+      "acs": [
+        "AC-38",
+        "AC-62",
+        "AC-63",
+        "AC-64",
+        "AC-73",
+        "AC-74"
+      ],
+      "dod": "Користувач створює, перейменовує, архівує й видаляє компоненти, пресети, джерела й магазини та задає поріг, а всі блокування пояснені; e2e проходить на двох розмірах.",
+      "files_hint": [
+        "src/app/(app)/reference/page.tsx",
+        "src/app/(app)/reference/[kind]/new/page.tsx",
+        "src/app/(app)/reference/[kind]/[id]/page.tsx",
+        "src/app/(app)/reference/actions.ts",
+        "tests/e2e/reference.spec.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t35-screens-reference-data.md",
+      "status": "todo"
+    },
+    {
+      "id": "T36",
+      "title": "Додати наскрізні тести на двох розмірах екрана й перевірку затримок на тестових обсягах",
+      "layer": "tests",
+      "deps": [
+        "T27",
+        "T28",
+        "T30",
+        "T32",
+        "T33",
+        "T35"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-04"
+      ],
+      "dod": "Наскрізний сценарій «вхід → партія → замовлення → відправлення → оплата → виплата» проходить на 360 px і 1 280 px, обидва акаунти мають однакові можливості, а p95 створення замовлення ≤ 1 000 мс і панелі ≤ 2 000 мс на 2 000 замовленнях і 500 партіях.",
+      "files_hint": [
+        "playwright.config.ts",
+        "tests/e2e/journey.spec.ts",
+        "tests/e2e/authz.spec.ts",
+        "tests/perf/seed.ts",
+        "tests/perf/latency.spec.ts",
+        "package.json"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t36-e2e-responsive-and-latency.md",
+      "status": "todo"
+    },
+    {
+      "id": "T37",
+      "title": "Додати наскрізні перевірки інваріантів складу, грошей і балансу на послідовностях сценаріїв",
+      "layer": "tests",
+      "deps": [
+        "T19",
+        "T20",
+        "T21",
+        "T23"
+      ],
+      "acs": [
+        "AC-21",
+        "AC-29",
+        "AC-42"
+      ],
+      "dod": "Після послідовностей створення, зміни складу, скасування, оплати, виплати й перенесення «закуплено = списано + залишок» для кожної партії, збережені суми дорівнюють перерахованим, а нове замовлення бере перенесені партії за FIFO.",
+      "files_hint": [
+        "tests/helpers/assert-invariants.ts",
+        "tests/invariants.test.ts",
+        "tests/import-then-order.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t37-integration-invariants.md",
+      "status": "todo"
+    },
+    {
+      "id": "T38",
+      "title": "Описати розгортання: compose із cloudflared, чекліст Cloudflare Access, створення акаунтів, перевірка доступності",
+      "layer": "docs",
+      "deps": [
+        "T3",
+        "T26"
+      ],
+      "acs": [],
+      "dod": "`deploy/` містить compose із двома контейнерами в окремій мережі (застосунок не root, read-only, том `/data`), чекліст Access і кроків першого запуску; конфіг проходить `docker compose config`.",
+      "files_hint": [
+        "deploy/docker-compose.yml",
+        "deploy/README.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t38-deploy-runbook-and-compose.md",
+      "status": "todo"
+    }
+  ]
+}
