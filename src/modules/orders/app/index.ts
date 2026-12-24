@@ -12,6 +12,7 @@ export type { ImportOrderRow } from "./import-orders";
 export type { OrderSourcesService } from "./sources";
 export type { OrderStatusService } from "./change-status";
 export type { CancelOrderService } from "./cancel-order";
+export type { OrderMoney } from "../domain/money";
 export type { OrderInput, OrderItemInput, OrderPatch, OrderPreview, OrdersWriteService, PreviewItem } from "./write";
 
 /** The public surface of the orders module, bound to the process database. */

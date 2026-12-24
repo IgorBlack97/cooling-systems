@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { orders } from "../../../../modules/orders/app";
+import { type OrderPatch, orders } from "../../../../modules/orders/app";
 import { AppError } from "../../../../shared/errors";
+import { type FormResult, toFormResult } from "../../../_lib/order-errors";
 import { requireSession } from "../../../_lib/session";
 
 export type ActionResult = { error?: string };
@@ -42,5 +43,24 @@ export async function setLossAction(orderId: string, amount: string): Promise<Ac
 export async function confirmUnpayAction(orderId: string): Promise<void> {
   await requireSession();
   const result = attempt(orderId, () => orders().setPayment(orderId, false));
+  redirect(result.error ? `/orders/${orderId}?error=${encodeURIComponent(result.error)}` : `/orders/${orderId}`);
+}
+
+/** Before shipping everything may change, after it only the fields; the domain decides and says why (AC-22, AC-52). */
+export async function updateOrderAction(orderId: string, patch: OrderPatch): Promise<FormResult> {
+  await requireSession();
+  try {
+    orders().updateOrder(orderId, patch);
+  } catch (error) {
+    return toFormResult(error);
+  }
+  revalidatePath(`/orders/${orderId}`);
+  redirect(`/orders/${orderId}`);
+}
+
+/** The confirming step of «скасувати»; a refusal (an imported order, AC-52) comes back as a message on the card. */
+export async function cancelOrderAction(orderId: string): Promise<void> {
+  await requireSession();
+  const result = attempt(orderId, () => orders().cancelOrder(orderId));
   redirect(result.error ? `/orders/${orderId}?error=${encodeURIComponent(result.error)}` : `/orders/${orderId}`);
 }

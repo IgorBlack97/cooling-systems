@@ -163,9 +163,12 @@ export function createInventoryService({ db, now = () => new Date() }: Inventory
       return { components: result, totalPurchasedKop: result.reduce((sum, c) => sum + c.purchasedKop, 0) };
     },
 
-    /** Read-only proposal; `topUp` says where to take what manual picks leave missing (AC-12). */
-    suggestAllocation(componentId: string, quantity: number, picks: AllocationPick[] = []): AllocationSuggestion {
-      const pool = loadBatches(db, { componentId });
+    /**
+     * Read-only proposal; `topUp` says where to take what manual picks leave missing (AC-12).
+     * `ignoreOrderId`: the order being edited, whose own pieces count as back in their batches (AC-68).
+     */
+    suggestAllocation(componentId: string, quantity: number, picks: AllocationPick[] = [], options: { ignoreOrderId?: string } = {}): AllocationSuggestion {
+      const pool = loadBatches(db, { componentId, ignoreOrderId: options.ignoreOrderId });
       const plan = planAllocation(pool, quantity, picks, componentId);
       return { ...plan, topUp: suggestTopUp(pool, plan.missing, picks) };
     },

@@ -113,13 +113,19 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
       return importOrderRows(uow, rows, now().toISOString());
     },
 
-    /** Live calculation for the form. Writes nothing; a shortage is reported per item instead of thrown. */
-    previewOrder(input: OrderInput): OrderPreview {
+    /**
+     * Live calculation for the form. Writes nothing; a shortage is reported per item instead of thrown.
+     * `editingOrderId` previews an edit: the order's own pieces count as back on the shelf, as saving would do (AC-68).
+     */
+    previewOrder(input: OrderInput, options: { editingOrderId?: string } = {}): OrderPreview {
       const parsed = parseInput(input);
-      const settings = getSettingsRow(db);
+      // An edit is priced with the order's own snapshots, exactly as updateOrder will do (ADR-0005, AC-67).
+      const editing = options.editingOrderId ? findOrderRow(db, options.editingOrderId) : undefined;
+      if (options.editingOrderId && !editing) throw new AppError("order.not_found", "Замовлення не знайдено");
+      const settings = editing ?? getSettingsRow(db);
       const items: PreviewItem[] = parsed.items.map((item) => {
         try {
-          const plan = inventory.suggestAllocation(item.componentId, item.quantity, item.picks);
+          const plan = inventory.suggestAllocation(item.componentId, item.quantity, item.picks, { ignoreOrderId: options.editingOrderId });
           return { componentId: item.componentId, lines: plan.lines, costKop: plan.costKop, missing: plan.missing, topUp: plan.topUp };
         } catch (error) {
           if (!(error instanceof AppError)) throw error;
@@ -136,6 +142,22 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         pricePerGramKop: settings.pricePerGramKop,
       });
       return { ...money, items, allocationsCostKop };
+    },
+
+    /**
+     * Live calculation for an order that is already shipped (or imported): only the sale amount and the tax flag
+     * can change, so the stored cost stays and profit and payout follow the order's own coefficient (AC-67).
+     */
+    previewFieldsEdit(orderId: string, input: { saleAmount: string | number; taxExempt: boolean }): OrderMoney {
+      const row = findOrderRow(db, orderId);
+      if (!row) throw new AppError("order.not_found", "Замовлення не знайдено");
+      const profit = computeProfit({
+        saleAmountKop: parseKopecks(input.saleAmount ?? "", "sale_amount"),
+        taxCoeffHundredths: row.taxCoeffHundredths,
+        taxExempt: input.taxExempt === true,
+        costKop: row.costKop,
+      });
+      return { printCostKop: row.printCostKop, costKop: row.costKop, ...profit };
     },
 
     /**

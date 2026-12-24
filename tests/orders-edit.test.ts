@@ -61,6 +61,71 @@ describe("edit order", () => {
     }
   };
 
+  describe("previewOrder while editing (AC-68)", () => {
+    const kit = (quantity: number) => ({ sourceId: "prom", items: [{ componentId: "fan", quantity }], printWeight: "0", saleAmount: "1700" });
+
+    it("proposes FIFO as if the order's own pieces were back on the shelf: 3 → 4 fans is 2×85 + 2×95 = 360 UAH", () => {
+      const older = batch("fan", 2, 8500);
+      const newer = batch("fan", 10, 9500, "2026-12-05");
+      const { orderId } = create({ items: [{ componentId: "fan", quantity: 3 }] });
+
+      // Without the order id the oldest batch looks empty, which is not what saving would do.
+      expect(write().previewOrder(kit(4)).allocationsCostKop).toBe(38000);
+
+      const preview = write().previewOrder(kit(4), { editingOrderId: orderId });
+      expect(preview.allocationsCostKop).toBe(36000);
+      expect(preview.items[0].lines.map((l) => [l.batchId, l.quantity])).toEqual([[older, 2], [newer, 2]]);
+      // Saving gives exactly what the preview showed.
+      write().updateOrder(orderId, { items: [{ componentId: "fan", quantity: 4 }] });
+      expect(row(orderId).cost_kop).toBe(36000);
+    });
+
+    it("frees only that order's pieces, never another order's, and writes nothing", () => {
+      batch("fan", 2, 8500);
+      batch("fan", 10, 9500, "2026-12-05");
+      batch("psu", 5, 100);
+      create({ items: [{ componentId: "fan", quantity: 3 }] });
+      const other = create({ items: [{ componentId: "psu", quantity: 1 }] }).orderId;
+
+      // Editing the power-supply order does not give the first order's fans back.
+      expect(write().previewOrder(kit(4), { editingOrderId: other }).allocationsCostKop).toBe(38000);
+      expect(allocations(other).filter((a) => !a.released)).toHaveLength(1);
+      expect(inv().getStock().components.find((c) => c.componentId === "fan")!.remaining).toBe(9);
+    });
+  });
+
+  describe("edit previews use what the order already has (AC-67)", () => {
+    it("an edit preview prices the print with the order's own price per gram, not today's setting", () => {
+      batch("fan", 5, 8500);
+      const { orderId } = create({ printWeight: "100" });
+      t.db.$client.prepare("UPDATE settings SET price_per_gram_kop = 500 WHERE id = 1").run();
+      const kit = { sourceId: "prom", items: [{ componentId: "fan", quantity: 1 }], printWeight: "100", saleAmount: "1700" };
+      expect(write().previewOrder(kit).printCostKop).toBe(50000); // 100 g × today's 5,00 ₴
+      expect(write().previewOrder(kit, { editingOrderId: orderId }).printCostKop).toBe(row(orderId).print_cost_kop); // 100 g × the order's own 0,00 ₴
+    });
+
+    it("an unknown order id is refused", () => {
+      expect(errorOf(() => write().previewOrder({ sourceId: "prom", items: [{ componentId: "fan", quantity: 1 }], printWeight: "0", saleAmount: "1" }, { editingOrderId: "nope" })).code).toBe("order.not_found");
+    });
+
+    it("after shipping only the sale amount and the tax flag move: cost stays, 1 500 UAH gives profit 595 and payout 495", () => {
+      batch("fan", 1, 80000);
+      const { orderId } = create({ items: [{ componentId: "fan", quantity: 1 }], saleAmount: "1700" });
+      setStatus(orderId, { delivery: "shipped" });
+      const preview = write().previewFieldsEdit(orderId, { saleAmount: "1500", taxExempt: false });
+      expect(preview).toMatchObject({ costKop: 80000, printCostKop: 0, netProfitKop: 59500, payoutKop: 49500, payoutBelowThreshold: false });
+      expect(write().previewFieldsEdit(orderId, { saleAmount: "1500", taxExempt: true })).toMatchObject({ netProfitKop: 70000, payoutKop: 60000 });
+      expect(write().previewFieldsEdit(orderId, { saleAmount: "850", taxExempt: true })).toMatchObject({ netProfitKop: 5000, payoutKop: 0, payoutBelowThreshold: true });
+      expect(row(orderId).sale_amount_kop).toBe(170000); // nothing was written
+    });
+
+    it("a bad amount is refused by the same message as saving", () => {
+      batch("fan", 1, 100);
+      const { orderId } = create();
+      expect(errorOf(() => write().previewFieldsEdit(orderId, { saleAmount: "12,345", taxExempt: false })).code).toBe("validation.sale_amount");
+    });
+  });
+
   describe("AC-68 / AC-21 changing the kit before shipping", () => {
     it("returns the old pieces to the same batches and re-allocates 4 fans FIFO: 2×85 + 2×95 = 360 UAH", () => {
       const older = batch("fan", 2, 8500);

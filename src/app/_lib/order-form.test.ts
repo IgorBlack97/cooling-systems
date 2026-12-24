@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kitFromPreset, type KitRow, type OrderFormState, resetPicks, toOrderInput } from "./order-form";
+import { kitFromPreset, type KitRow, type OrderFormState, resetPicks, toOrderInput, toOrderPatch } from "./order-form";
 
 const state = (over: Partial<OrderFormState> = {}): OrderFormState => ({
   presetId: "",
@@ -80,5 +80,44 @@ describe("resetPicks", () => {
       { componentId: "fan", quantity: "3", manual: false, picks: {} },
       { componentId: "psu", quantity: "1", manual: true, picks: { b: 1 } },
     ]);
+  });
+});
+
+describe("toOrderPatch (AC-21, AC-22, AC-67)", () => {
+  it("before shipping the patch carries the kit and the weight with the fields", () => {
+    const patch = toOrderPatch(state({ saleAmount: "1500", trackingNumber: "NP1" }), { limited: false });
+    expect(patch).toMatchObject({ saleAmount: "1500", printWeight: "120", trackingNumber: "NP1", sourceId: "olx", customerName: "Test", taxExempt: false });
+    expect(patch.items).toEqual([{ componentId: "fan", quantity: 3 }]);
+  });
+
+  it("after shipping it carries only the fields: no kit and no weight can reach the server", () => {
+    const patch = toOrderPatch(state(), { limited: true });
+    expect(patch).not.toHaveProperty("items");
+    expect(patch).not.toHaveProperty("printWeight");
+    expect(patch).toMatchObject({ saleAmount: "1700", sourceId: "olx", taxExempt: false });
+  });
+
+  it("a cleared tracking number or customer is sent as null, so it is really cleared", () => {
+    const patch = toOrderPatch(state({ customerName: " ", trackingNumber: "" }), { limited: true });
+    expect(patch.customerName).toBeNull();
+    expect(patch.trackingNumber).toBeNull();
+  });
+});
+
+describe("state from an order", () => {
+  it("writes weight and money as the text of the fields", async () => {
+    const { orderToFormState } = await import("./order-form");
+    expect(
+      orderToFormState({ items: [{ componentId: "fan", quantity: 3 }], printWeightDg: 1200, saleAmountKop: 170050, sourceId: "olx", customerName: null, trackingNumber: "NP1", taxExempt: true }),
+    ).toEqual({
+      presetId: "",
+      kit: [{ componentId: "fan", quantity: "3", manual: false, picks: {} }],
+      printWeight: "120,0",
+      saleAmount: "1700,50",
+      sourceId: "olx",
+      customerName: "",
+      trackingNumber: "NP1",
+      taxExempt: true,
+    });
   });
 });

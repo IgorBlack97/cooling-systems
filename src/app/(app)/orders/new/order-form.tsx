@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert } from "../../../_components/ui/alert";
 import { BatchPicker, type PickerBatch, type PickerLine } from "../../../_components/ui/batch-picker";
@@ -12,8 +13,12 @@ import { NumberField } from "../../../_components/ui/number-field";
 import { SelectField } from "../../../_components/ui/select-field";
 import { TextField } from "../../../_components/ui/text-field";
 import { kitFromPreset, type KitRow, type OrderFormState, resetPicks, toOrderInput } from "../../../_lib/order-form";
-import type { OrderPreview } from "../../../../modules/orders/app";
-import { type CreateResult, createOrderAction, previewOrderAction } from "../actions";
+import type { FormResult } from "../../../_lib/order-errors";
+import type { OrderMoney, PreviewItem } from "../../../../modules/orders/app";
+import { createOrderAction, previewFieldsAction, previewOrderAction } from "../actions";
+
+/** What the calculation card shows; `items` (batches per component) only comes with a full preview. */
+type Calc = OrderMoney & { items?: PreviewItem[] };
 
 export type OrderFormProps = {
   components: { id: string; name: string }[];
@@ -22,14 +27,26 @@ export type OrderFormProps = {
   /** Batches with stock per component, oldest first. */
   batches: Record<string, PickerBatch[]>;
   initialPresetId: string;
+  /**
+   * Editing an existing order (SCR-07) instead of creating one. `limited`: after shipping, or imported, only the
+   * fields can change; the kit and the weight stay read-only (AC-22, AC-52).
+   */
+  edit?: {
+    orderId: string;
+    initial: OrderFormState;
+    limited: boolean;
+    cancelHref: string;
+    save: (state: OrderFormState) => Promise<FormResult | void>;
+  };
 };
 
 const DEBOUNCE_MS = 250;
 
 /** SCR-06: the kit, batches by FIFO, print weight, sale amount and a live calculation that the server does. */
-export function OrderForm({ components, presets, sources, batches, initialPresetId }: OrderFormProps) {
+export function OrderForm({ components, presets, sources, batches, initialPresetId, edit }: OrderFormProps) {
+  const limited = edit?.limited === true;
   const initialPreset = presets.find((p) => p.id === initialPresetId);
-  const [state, setState] = useState<OrderFormState>({
+  const [state, setState] = useState<OrderFormState>(edit?.initial ?? {
     presetId: initialPreset?.id ?? "",
     kit: initialPreset ? kitFromPreset(initialPreset.items) : [],
     printWeight: "0",
@@ -39,9 +56,10 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
     trackingNumber: "",
     taxExempt: false,
   });
-  const [answer, setPreview] = useState<OrderPreview | null>(null);
-  const preview = state.kit.length > 0 ? answer : null;
-  const [result, setResult] = useState<CreateResult>({});
+  const [answer, setPreview] = useState<Calc | null>(null);
+  // A limited edit has no kit but still has money to calculate.
+  const preview = state.kit.length > 0 || limited ? answer : null;
+  const [result, setResult] = useState<FormResult>({});
   const [saving, startSaving] = useTransition();
   const latest = useRef(0);
 
@@ -50,29 +68,32 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
 
   // The server does the arithmetic; the answer of an older request never overwrites a newer one.
   useEffect(() => {
-    if (state.kit.length === 0) {
+    if (state.kit.length === 0 && !limited) {
       latest.current += 1; // an answer still in flight must not show up for an empty kit
       return;
     }
     const ticket = ++latest.current;
     const timer = setTimeout(async () => {
-      const reply = await previewOrderAction(toOrderInput(state, { forPreview: true }));
+      const reply =
+        limited && edit
+          ? await previewFieldsAction(edit.orderId, { saleAmount: state.saleAmount.trim() === "" ? "0" : state.saleAmount, taxExempt: state.taxExempt })
+          : await previewOrderAction(toOrderInput(state, { forPreview: true }), edit?.orderId);
       if (ticket === latest.current && "preview" in reply) setPreview(reply.preview);
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, limited, edit]);
 
   const setKit = (kit: KitRow[]) => patch({ kit });
   const updateRow = (componentId: string, changes: Partial<KitRow>) =>
     setKit(state.kit.map((row) => (row.componentId === componentId ? { ...row, ...changes } : row)));
 
-  const planOf = (componentId: string) => preview?.items.find((i) => i.componentId === componentId);
+  const planOf = (componentId: string) => preview?.items?.find((i) => i.componentId === componentId);
   const addable = components.filter((c) => !state.kit.some((row) => row.componentId === c.id));
 
   function save() {
     setResult({});
     startSaving(async () => {
-      setResult((await createOrderAction(toOrderInput(state))) ?? {});
+      setResult((await (edit ? edit.save(state) : createOrderAction(toOrderInput(state)))) ?? {});
     });
   }
 
@@ -89,8 +110,25 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-4">
+          {limited && state.kit.length > 0 ? (
+            <Card title="Склад комплекту">
+              <ul className="flex flex-col gap-1 text-sm">
+                {state.kit.map((row) => (
+                  <li key={row.componentId}>
+                    {nameOf(row.componentId)} × {row.quantity}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-sm text-muted">Вага друку: {state.printWeight} г</p>
+              <div className="mt-3">
+                <Alert variant="info">Після відправлення склад і вага друку не змінюються, а лишається скасування замовлення.</Alert>
+              </div>
+            </Card>
+          ) : null}
+          {!limited ? (
           <Card title="Склад комплекту">
             <div className="flex flex-col gap-4">
+              {edit ? null : (
               <SelectField
                 name="presetId"
                 label="Пресет"
@@ -102,6 +140,7 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
                   patch({ presetId: event.target.value, kit: preset ? kitFromPreset(preset.items) : state.kit });
                 }}
               />
+              )}
 
               {state.kit.length === 0 ? <p className="text-sm text-muted">Додайте до замовлення склад комплекту: оберіть пресет або додайте компонент.</p> : null}
               {errors.items ? <Alert variant="error">{errors.items}</Alert> : null}
@@ -155,10 +194,13 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
               ) : null}
             </div>
           </Card>
+          ) : null}
 
           <Card title="Продаж">
             <div className="flex flex-col gap-4">
-              <NumberField name="printWeight" label="Вага друку, г" step="0.1" value={state.printWeight} error={errors.printWeight} onChange={(e) => patch({ printWeight: e.target.value })} />
+              {limited ? null : (
+                <NumberField name="printWeight" label="Вага друку, г" step="0.1" value={state.printWeight} error={errors.printWeight} onChange={(e) => patch({ printWeight: e.target.value })} />
+              )}
               <MoneyField name="saleAmount" label="Сума продажу" value={state.saleAmount} error={errors.saleAmount} onChange={(e) => patch({ saleAmount: e.target.value })} />
               <SelectField
                 name="sourceId"
@@ -191,10 +233,15 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
         </Card>
       </div>
 
-      <div>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" pending={saving}>
           Зберегти
         </Button>
+        {edit ? (
+          <Link href={edit.cancelHref} className="inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-canvas">
+            Не зберігати
+          </Link>
+        ) : null}
       </div>
     </form>
   );

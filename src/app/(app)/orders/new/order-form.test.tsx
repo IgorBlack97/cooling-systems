@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../actions", () => ({ previewOrderAction: vi.fn(), createOrderAction: vi.fn() }));
+vi.mock("../actions", () => ({ previewOrderAction: vi.fn(), previewFieldsAction: vi.fn(), createOrderAction: vi.fn() }));
 
+import type { OrderFormState } from "../../../_lib/order-form";
 import { OrderForm, type OrderFormProps } from "./order-form";
 
 const NBSP = "\u00a0";
@@ -59,3 +60,60 @@ describe("OrderForm", () => {
     expect(html({ initialPresetId: "nope" })).toContain("Додайте до замовлення склад комплекту");
   });
 });
+
+describe("OrderForm editing (SCR-07)", () => {
+  const initial: OrderFormState = {
+    presetId: "",
+    kit: [{ componentId: "fan", quantity: "3", manual: false, picks: {} }],
+    printWeight: "120,0",
+    saleAmount: "1700,00",
+    sourceId: "olx",
+    customerName: "Test User",
+    trackingNumber: "NP1",
+    taxExempt: false,
+  };
+  const edit = (limited: boolean, over: Partial<NonNullable<OrderFormProps["edit"]>> = {}) => ({
+    orderId: "o1",
+    initial,
+    limited,
+    cancelHref: "/orders/o1",
+    save: async () => ({}),
+    ...over,
+  });
+
+  it("AC-21 edit-full: the saved kit, weight and fields are in the form and the quantity can change", () => {
+    const out = html({ edit: edit(false) });
+    expect(out).toContain('aria-label="Кулер: кількість"');
+    expect(out).toContain('value="3"');
+    expect(out).toContain('value="120,0"');
+    expect(out).toContain('value="1700,00"');
+    expect(out).toContain('value="Test User"');
+    expect(out).toContain('value="NP1"');
+    expect(out).toContain('href="/orders/o1"');
+    expect(out).toContain("Не зберігати");
+    expect(out).not.toContain("Пресет");
+  });
+
+  it("AC-22 edit-limited: the kit and the weight are read-only with the reason, the other fields stay editable", () => {
+    const out = html({ edit: edit(true) });
+    expect(out).toContain("Кулер × 3");
+    expect(out).not.toContain('aria-label="Кулер: кількість"');
+    expect(out).not.toContain('name="printWeight"');
+    expect(out).toContain("120,0");
+    expect(out).toContain("Після відправлення склад і вага друку не змінюються, а лишається скасування замовлення");
+    expect(out).toContain('name="saleAmount"');
+    expect(out).toContain('name="trackingNumber"');
+    expect(out).toContain('name="customerName"');
+    expect(out).toContain('name="sourceId"');
+    expect(out).toContain('name="taxExempt"');
+    expect(out).not.toContain("Видалити зі складу");
+    expect(out).not.toContain("Обрати іншу партію");
+  });
+
+  it("AC-52 imported (no kit): the fields can be edited and no kit section is shown", () => {
+    const out = html({ edit: edit(true, { initial: { ...initial, kit: [], printWeight: "0,0" } }) });
+    expect(out).not.toContain("Склад комплекту");
+    expect(out).toContain('name="saleAmount"');
+  });
+});
+

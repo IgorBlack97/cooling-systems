@@ -1,4 +1,5 @@
-import type { OrderInput } from "../../modules/orders/app";
+import type { OrderInput, OrderPatch } from "../../modules/orders/app";
+import { kopToInput } from "./format";
 
 /** One kit line of the order form; the quantity stays text while it is typed. */
 export type KitRow = { componentId: string; quantity: string; manual: boolean; picks: Record<string, number> };
@@ -49,5 +50,43 @@ export function toOrderInput(state: OrderFormState, options: { forPreview?: bool
     printWeight: preview && blank(state.printWeight) ? "0" : state.printWeight,
     saleAmount: preview && blank(state.saleAmount) ? "0" : state.saleAmount,
     taxExempt: state.taxExempt,
+  };
+}
+
+/**
+ * The fields of an edit. After shipping (or for an imported order) the kit and the weight are not part of the
+ * patch at all, so they cannot be changed by a crafted request from this form either (AC-22).
+ */
+export function toOrderPatch(state: OrderFormState, options: { limited: boolean }): OrderPatch {
+  const input = toOrderInput(state);
+  const fields: OrderPatch = {
+    sourceId: input.sourceId,
+    customerName: input.customerName,
+    trackingNumber: input.trackingNumber,
+    saleAmount: input.saleAmount,
+    taxExempt: input.taxExempt,
+  };
+  return options.limited ? fields : { ...fields, items: input.items, printWeight: input.printWeight };
+}
+
+/** The form state of an existing order: money and weight as the text of their fields. */
+export function orderToFormState(order: {
+  items: readonly { componentId: string; quantity: number }[];
+  printWeightDg: number;
+  saleAmountKop: number;
+  sourceId: string;
+  customerName: string | null;
+  trackingNumber: string | null;
+  taxExempt: boolean;
+}): OrderFormState {
+  return {
+    presetId: "",
+    kit: kitFromPreset(order.items),
+    printWeight: `${Math.trunc(order.printWeightDg / 10)},${order.printWeightDg % 10}`,
+    saleAmount: kopToInput(order.saleAmountKop),
+    sourceId: order.sourceId,
+    customerName: order.customerName ?? "",
+    trackingNumber: order.trackingNumber ?? "",
+    taxExempt: order.taxExempt,
   };
 }

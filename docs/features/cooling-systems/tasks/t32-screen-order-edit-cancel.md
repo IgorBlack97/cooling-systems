@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/orders/[id]/edit-form.tsx", "src/app/(app)/orders/[i
 owner: "Igor Black"
 estimate: "M"
 context_budget: "L"   # justified: дві діаграми потоків (скасування й редагування), шість станів SCR-07 і сім AC одного екрана; без діаграм агент відтворював би їх із sad §6
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T32 — Додати до картки SCR-07 редагування (повне й часткове) та скасування з підтвердженням
