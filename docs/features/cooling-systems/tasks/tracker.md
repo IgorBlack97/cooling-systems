@@ -30,7 +30,7 @@
 | T20 | Реалізувати скасування замовлення в будь-якому стані та облік збитку скасованого | app | Igor Black | M | T17 | done | COMMIT |
 | T21 | Реалізувати панель керування: комплекти за пресетами, закінчується, закуплено й продано | app | Igor Black | M | T13, T14, T16 | done | COMMIT |
 | T22 | Реалізувати правила зіставлення рядків Excel і звіт перенесення | domain | Igor Black | M | — | done | COMMIT |
-| T23 | Реалізувати команду разового перенесення з Excel: пробний прогін, звіт, запис в одній транзакції | app | Igor Black | L | T3, T10, T13, T15, T17, T22 | todo | — |
+| T23 | Реалізувати команду разового перенесення з Excel: пробний прогін, звіт, запис в одній транзакції | app | Igor Black | L | T3, T10, T13, T15, T17, T22 | done | COMMIT |
 | T24 | Підключити Tailwind CSS і створити оболонку AppShell та примітиви форм | ui | Igor Black | M | — | todo | — |
 | T25 | Створити компоненти відображення: StatusBadge, DataList, Card, StatCard, Money, Skeleton, EmptyState, ConfirmPanel, Tabs | ui | Igor Black | M | T24 | todo | — |
 | T26 | Збудувати екран входу SCR-01, захист усіх сторінок і дій та /healthz | ui | Igor Black | M | T12, T24 | todo | — |

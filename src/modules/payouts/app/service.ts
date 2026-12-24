@@ -1,4 +1,5 @@
 import type { Db } from "../../../shared/db/client";
+import { type ImportPayoutRow, importPayoutRows } from "./import-payouts";
 import { runInTransaction, type UnitOfWork, uowDb } from "../../../shared/db/unit-of-work";
 import { AppError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
@@ -66,6 +67,11 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
     },
 
     /** Brings `due` in line with the order's facts; `given` is never touched here (ADR-0006). */
+    /** One-time import: payouts as transferred, inside the caller's transaction. */
+    importPayouts(uow: UnitOfWork, rows: readonly ImportPayoutRow[]): void {
+      importPayoutRows(uow, rows, stamp());
+    },
+
     syncDue(uow: UnitOfWork, fact: OrderFact): void {
       const tx = uowDb(uow);
       const record = findPayoutByOrder(tx, fact.orderId);

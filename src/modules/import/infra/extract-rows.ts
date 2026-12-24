@@ -1,0 +1,131 @@
+import type { BatchCategory, BatchSourceRow, OrderSourceRow, SourceRow } from "../domain/map-rows";
+import type { Cell, Sheet, Workbook } from "./xlsx-reader";
+
+export type BatchBlock = {
+  category: BatchCategory;
+  name: string;
+  store: string;
+  quantity: string;
+  unitPrice: string;
+  remaining: string;
+  /** Optional purchase date column; the real sheet has none. */
+  date?: string;
+  /** Columns whose fill colour tells the state of the row, in order; the first coloured cell wins. */
+  color: string[];
+};
+
+export type Layout = {
+  sheet: string;
+  firstRow: number;
+  batchBlocks: BatchBlock[];
+  orders: {
+    number: string;
+    title: string;
+    source: string;
+    cost: string;
+    sale: string;
+    netProfit: string;
+    customer?: string;
+    tracking?: string;
+  };
+  /** Stored tax coefficient column in whole hundredths (93); when absent `defaultTaxCoeffHundredths` is used. */
+  taxCoeffColumn?: string;
+  /** Stored payout column in UAH; when absent every payout is read as 0 and the totals check shows it. */
+  payoutColumn?: string;
+  defaultTaxCoeffHundredths: number;
+};
+
+/** Columns of `Deye fan frame.xlsx` as documented in docs/features/cooling-systems/import-mapping.md. */
+export const DEFAULT_LAYOUT: Layout = {
+  sheet: "Замовлення",
+  firstRow: 7,
+  batchBlocks: [
+    { category: "cooler", name: "D", store: "E", quantity: "F", unitPrice: "G", remaining: "I", color: ["C", "D"] },
+    { category: "controller", name: "P", store: "Q", quantity: "R", unitPrice: "S", remaining: "U", color: ["O", "P"] },
+    { category: "psu", name: "AB", store: "AC", quantity: "AD", unitPrice: "AE", remaining: "AG", color: ["AA", "AB"] },
+    { category: "extra", name: "AN", store: "AO", quantity: "AP", unitPrice: "AQ", remaining: "AS", color: ["AM", "AN"] },
+  ],
+  orders: { number: "AY", title: "AZ", source: "BA", cost: "BH", sale: "BI", netProfit: "BJ", customer: "BL", tracking: "BO" },
+  defaultTaxCoeffHundredths: 93,
+};
+
+const NOT_A_NUMBER = Number.NaN;
+
+/** "85", "95.5", "2000.1" → integer kopecks without float arithmetic; anything else is NaN (the row goes pending). */
+export function kopecks(text: string | null | undefined): number {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec((text ?? "").trim());
+  if (!m) return NOT_A_NUMBER;
+  const fraction = (m[3] ?? "").padEnd(3, "0");
+  let value = Number(m[2]) * 100 + Number(fraction.slice(0, 2));
+  if (Number(fraction[2]) >= 5) value += 1; // half up on the third digit also absorbs binary noise such as 2.9999999999999996
+  return m[1] ? -value : value;
+}
+
+/** Whole numbers only (quantities, order numbers, hundredths); Excel writes them as "3.0". A real fraction or an empty cell is NaN. */
+export function integer(text: string | null | undefined): number {
+  const m = /^(-?\d+)(?:\.0+)?$/.exec((text ?? "").trim());
+  return m ? Number(m[1]) : NOT_A_NUMBER;
+}
+
+const clean = (cell: Cell | undefined) => {
+  const v = cell?.value?.trim();
+  return v ? v : null;
+};
+
+function firstFill(sheet: Sheet, columns: string[], row: number): string | null {
+  for (const column of columns) {
+    const fill = sheet.cell(column, row)?.fill;
+    if (fill) return fill;
+  }
+  return null;
+}
+
+/** Turns the sheet into rows for `mapRows`. A row with any content is returned, never silently skipped. */
+export function extractRows(workbook: Workbook, layout: Layout = DEFAULT_LAYOUT): SourceRow[] {
+  const sheet = workbook.sheet(layout.sheet);
+  if (!sheet) throw new Error(`Sheet "${layout.sheet}" not found`);
+  const rows: SourceRow[] = [];
+
+  for (let n = layout.firstRow; n <= sheet.lastRow; n++) {
+    for (const block of layout.batchBlocks) {
+      const name = clean(sheet.cell(block.name, n));
+      if (!name) continue;
+      const quantityText = clean(sheet.cell(block.quantity, n));
+      const batch: BatchSourceRow = {
+        kind: "batch",
+        rowNo: n,
+        category: block.category,
+        name,
+        store: clean(sheet.cell(block.store, n)),
+        purchaseDate: block.date ? clean(sheet.cell(block.date, n)) : null,
+        quantity: quantityText === null ? null : integer(quantityText),
+        remaining: integer(clean(sheet.cell(block.remaining, n))),
+        unitPriceKop: kopecks(clean(sheet.cell(block.unitPrice, n))),
+        color: firstFill(sheet, block.color, n),
+      };
+      rows.push(batch);
+    }
+
+    const o = layout.orders;
+    const numberText = clean(sheet.cell(o.number, n));
+    const title = clean(sheet.cell(o.title, n));
+    if (numberText === null && title === null) continue;
+    const order: OrderSourceRow = {
+      kind: "order",
+      rowNo: n,
+      orderNumber: integer(numberText),
+      title: title ?? "",
+      sourceName: clean(sheet.cell(o.source, n)) ?? "",
+      customerName: o.customer ? clean(sheet.cell(o.customer, n)) : null,
+      trackingNumber: o.tracking ? clean(sheet.cell(o.tracking, n)) : null,
+      saleKop: kopecks(clean(sheet.cell(o.sale, n))),
+      costKop: kopecks(clean(sheet.cell(o.cost, n))),
+      taxCoeffHundredths: layout.taxCoeffColumn ? integer(clean(sheet.cell(layout.taxCoeffColumn, n))) : layout.defaultTaxCoeffHundredths,
+      netProfitKop: kopecks(clean(sheet.cell(o.netProfit, n))),
+      payoutKop: layout.payoutColumn ? kopecks(clean(sheet.cell(layout.payoutColumn, n))) : 0,
+      color: firstFill(sheet, [o.number, o.title], n),
+    };
+    rows.push(order);
+  }
+  return rows;
+}

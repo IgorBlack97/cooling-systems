@@ -74,3 +74,13 @@ The workbook does not document what the order colours mean (palette used: `FF00F
 ## Report (AC-39)
 
 `buildReport` returns: number of orders, total sale, total cost, the part of the transferred payouts still owed to the father, number of batches, number of batches with an assumed initial quantity, and the pending rows. `assertResolved` throws `import.unresolved_rows` while any row is pending.
+
+## Command (T23)
+
+`npm run import -- <file.xlsx> [--config <config.json>] [--write]` (builds `dist/cli/import.mjs` first). Without `--write` it is a dry run: report only, nothing is written. Exit code 3 when rows are pending or the totals differ. The reader uses only Node's built-in `zlib`, so the import adds no dependency (the task asked to agree a library with the owner first; none was needed).
+
+A write needs: an empty database (`import.not_empty`), no pending rows (`import.unresolved_rows`), the totals of the whole sheet in `expect` (`import.totals_required`) and a report that matches them (`import.totals_mismatch`). Everything goes in one transaction.
+
+Config (JSON): `colorRules`, `decisions` per sheet row, `expect` totals, `layout` overrides. Two optional columns are not in the documented header row and must be named by the owner in `layout` once known: `payoutColumn` (stored payout, UAH) and `taxCoeffColumn` (stored coefficient in hundredths). Without them every payout reads as 0 and the coefficient defaults to 93; the dry run prints a warning and `expect` will not match.
+
+Observed in a dry run on a copy of the real workbook: 53 batches map cleanly, 113 order rows wait for colour rules. Whole numbers are stored as `3.0`, money may have three decimals (rounded half up to kopecks), cost cells are formulas (cached values are read). Dates of sale and purchase are absent (TBD-3, TBD-1).

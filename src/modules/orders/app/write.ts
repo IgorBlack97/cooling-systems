@@ -1,5 +1,5 @@
 import type { Db } from "../../../shared/db/client";
-import { runInTransaction, uowDb } from "../../../shared/db/unit-of-work";
+import { runInTransaction, type UnitOfWork, uowDb } from "../../../shared/db/unit-of-work";
 import { AppError, validationError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
 import {
@@ -24,6 +24,7 @@ import {
 } from "../infra/orders-repo";
 import { getSettingsRow } from "../infra/settings-repo";
 import { findSourceRow } from "../infra/sources-repo";
+import { type ImportOrderRow, importOrderRows } from "./import-orders";
 import { createOrdersReadService, type OrderDetails } from "./read";
 
 export type OrderItemInput = { componentId: string; quantity: number; picks?: AllocationPick[] };
@@ -107,6 +108,11 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
   }
 
   return {
+    /** One-time import: orders as transferred, inside the caller's transaction. Returns ids by order number. */
+    importOrders(uow: UnitOfWork, rows: readonly ImportOrderRow[]) {
+      return importOrderRows(uow, rows, now().toISOString());
+    },
+
     /** Live calculation for the form. Writes nothing; a shortage is reported per item instead of thrown. */
     previewOrder(input: OrderInput): OrderPreview {
       const parsed = parseInput(input);

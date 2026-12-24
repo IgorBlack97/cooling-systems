@@ -58,3 +58,22 @@ export function updateBatchRow(
 export function deleteBatchRow(db: Db, id: string): void {
   db.delete(batches).where(eq(batches.id, id)).run();
 }
+
+/** Imported batches may have no store and may already be partly consumed (ADR-0004, TBD-1). */
+export function insertImportedBatch(
+  db: Db,
+  row: {
+    id: string;
+    componentId: string;
+    storeId: string | null;
+    purchaseDate: string;
+    initialQuantity: number;
+    consumedBeforeImport: number;
+    unitPriceKop: number;
+    createdAt: string;
+  },
+): void {
+  db.insert(batches)
+    .values({ ...row, updatedAt: row.createdAt })
+    .run();
+}

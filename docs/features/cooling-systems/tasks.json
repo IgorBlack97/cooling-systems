@@ -579,7 +579,7 @@
         "package.json"
       ],
       "file": "docs/features/cooling-systems/tasks/t23-import-command.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T24",

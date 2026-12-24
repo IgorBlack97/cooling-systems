@@ -109,7 +109,11 @@ describe("mapRows — orders", () => {
       expect(m.pending.map((p) => p.reason)).toEqual(["invalid_value", "invalid_value", "invalid_value"]);
     });
 
-    it("a duplicate order number is pending for the second row", () => {
+    it("an empty order source is pending", () => {
+    expect(mapRows([order({ sourceName: " " })], { colorRules: rules }).pending[0]).toMatchObject({ reason: "invalid_value" });
+  });
+
+  it("a duplicate order number is pending for the second row", () => {
       const m = mapRows([order(), order({ rowNo: 11 })], { colorRules: rules });
       expect(m.orders).toHaveLength(1);
       expect(m.pending).toEqual([expect.objectContaining({ rowNo: 11, reason: "duplicate_number" })]);

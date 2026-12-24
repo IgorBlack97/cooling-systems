@@ -9,8 +9,8 @@ files_hint: ["src/modules/import/app/run-import.ts", "src/modules/import/infra/x
 owner: "Igor Black"
 estimate: "L"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T23 — Реалізувати команду разового перенесення з Excel: пробний прогін, звіт, запис в одній транзакції

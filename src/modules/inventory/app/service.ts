@@ -1,4 +1,5 @@
 import type { Db } from "../../../shared/db/client";
+import { type ImportBatchRow, importBatchRows } from "./import-batches";
 import { runInTransaction, type UnitOfWork, uowDb } from "../../../shared/db/unit-of-work";
 import { AppError, validationError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
@@ -180,6 +181,11 @@ export function createInventoryService({ db, now = () => new Date() }: Inventory
     },
 
     /** Marks the order's allocations released; repeated calls change nothing. */
+    /** One-time import: batches as written in the sheet, inside the caller's transaction. */
+    importBatches(uow: UnitOfWork, rows: readonly ImportBatchRow[]) {
+      return importBatchRows(uow, rows, now().toISOString());
+    },
+
     releaseAllocations(uow: UnitOfWork, orderId: string): { batchId: string; quantity: number }[] {
       return releaseActive(uowDb(uow), orderId, now().toISOString());
     },

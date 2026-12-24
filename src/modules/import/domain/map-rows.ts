@@ -100,6 +100,7 @@ const isInt = (n: number) => Number.isSafeInteger(n);
 
 function invalidOrderValue(row: OrderSourceRow): string | null {
   if (!isInt(row.orderNumber) || row.orderNumber <= 0) return "order number must be a positive integer";
+  if (row.sourceName.trim() === "") return "order source is empty";
   if (!isInt(row.saleKop) || row.saleKop < 0) return "sale amount must be a non-negative integer of kopecks";
   if (!isInt(row.costKop) || row.costKop < 0) return "cost must be a non-negative integer of kopecks";
   if (!isInt(row.taxCoeffHundredths) || row.taxCoeffHundredths < 1 || row.taxCoeffHundredths > 100) return "tax coefficient must be 1..100 hundredths";
