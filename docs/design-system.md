@@ -47,6 +47,15 @@ updated_at: "2026-12-24"
 | Checkbox | `src/app/_components/ui/checkbox.tsx:9` | unchecked, checked, disabled | «без податку»; уся строка клікабельна |
 | FormField | `src/app/_components/ui/form-field.tsx:16` | без помилки, з помилкою під полем (`role="alert"`), з підказкою | обгортка «підпис + поле + текст помилки»; експортує `controlProps` і `CONTROL_CLASS` для полів |
 | Alert | `src/app/_components/ui/alert.tsx:13` | error (`role="alert"`), info, success, warning (`role="status"`) | підсумок угорі форми, коли помилка не про одне поле |
+| StatusBadge | `src/app/_components/ui/status-badge.tsx:36` | оплата (не оплачено / оплачено), доставка (не відправлено / відправлено / отримано), виплата (не віддано / віддано), скасовано, архів, вичерпана | завжди з текстом, колір не єдина ознака; `data-status` для тестів |
+| Money | `src/app/_components/ui/money.tsx:4` | додатна, нуль, від'ємна (`data-negative`, червона) | `formatKop` над цілими копійками; не переноситься (`whitespace-nowrap`) |
+| Card | `src/app/_components/ui/card.tsx:4` | з назвою / без | контейнер секції екрана |
+| StatCard | `src/app/_components/ui/stat-card.tsx:4` | значення (будь-який вузол, зазвичай `Money`), підказка | плитка числа: закуплено, продано, баланс |
+| DataList | `src/app/_components/ui/data-list.tsx:27` | таблиця від `xl` (1 280 px), картки нижче; рядки-посилання; порожній список → `EmptyState` | одні й ті самі дані в обох розкладках; довгі назви переносяться (`break-words`), сторінка не скролиться вбік; поле `primary` стає заголовком картки |
+| Skeleton | `src/app/_components/ui/skeleton.tsx:2` | N рядків-заглушок | `role="status"` із прихованим текстом «Завантаження…»; для SCR-02, 03, 05, 08 |
+| EmptyState | `src/app/_components/ui/empty-state.tsx:6` | напис, підказка, дія | порожній список із наступним кроком |
+| Tabs | `src/app/_components/ui/tabs.tsx:6` | поточна вкладка (`aria-current`) | вкладки-посилання (поточна в адресі), для довідників |
+| ConfirmPanel | `src/app/_components/ui/confirm-panel.tsx:23` | default, pending; primary / danger | підтвердження кроком на екрані, не модальний діалог; без «підтвердити» дія не виконується, «Не скасовувати» лише виходить |
 
 ## Interaction & writing conventions
 
