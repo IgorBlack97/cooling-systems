@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/stock/page.tsx", "src/app/(app)/stock/batches/new/pa
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T28 — Збудувати екрани складу SCR-03 і партії SCR-04

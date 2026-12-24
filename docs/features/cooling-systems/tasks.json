@@ -697,7 +697,7 @@
         "tests/e2e/stock.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t28-screens-stock-and-batch.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T29",

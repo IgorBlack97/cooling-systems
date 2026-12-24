@@ -6,6 +6,9 @@ const PORT = 3100;
 export default defineConfig({
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
+  // One database serves both layouts, and specs change its data, so they run one after another.
+  workers: 1,
+  fullyParallel: false,
   webServer: {
     // `next start` does not work with `output: "standalone"`: run the standalone server as the Dockerfile does.
     command: "rm -rf .next/standalone/.next/static && mkdir -p .next/standalone/.next && cp -R .next/static .next/standalone/.next/static && node .next/standalone/server.js",

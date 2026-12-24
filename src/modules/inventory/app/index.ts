@@ -6,6 +6,8 @@ import { createInventoryService, type InventoryService } from "./service";
 export { createCatalogService } from "./catalog";
 export { createInventoryService } from "./service";
 
+// Parsing of form text is a domain rule; pages and actions reach it through the app layer.
+export { parseQuantity, parseUnitPriceKop } from "../domain/parse";
 export { IMPORT_UNDATED_DATE, type ImportBatchRow } from "./import-batches";
 export type { AllocationLine, AllocationPick } from "../domain/allocation";
 export type { CatalogService, PresetItemInput, PresetView } from "./catalog";
