@@ -4,7 +4,7 @@ import { AppError, validationError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
 import { type AllocationLine, type AllocationPick, planAllocation, suggestTopUp } from "../domain/allocation";
 import { type BatchChange, fifoOrder, isUsed, remaining, validateBatchChange, validateNewBatch, writtenOff } from "../domain/batches";
-import { insertAllocation, releaseActive } from "../infra/allocations-repo";
+import { allocationsOfOrder, insertAllocation, type OrderAllocationRow, releaseActive } from "../infra/allocations-repo";
 import { type BatchRecord, deleteBatchRow, findBatch, insertBatch, loadBatches, updateBatchRow } from "../infra/batches-repo";
 import { activeComponentExists, activeStoreExists, listComponents } from "../infra/catalog-repo";
 
@@ -16,6 +16,7 @@ export type AddBatchInput = {
   unitPriceKop: number;
 };
 export type UpdateBatchInput = { initialQuantity?: number; unitPriceKop?: number; purchaseDate?: string; storeId?: string };
+export type { OrderAllocationRow };
 export type AllocationItem = { componentId: string; quantity: number; picks?: AllocationPick[] };
 export type PlacedLine = AllocationLine & { componentId: string };
 
@@ -171,6 +172,11 @@ export function createInventoryService({ db, now = () => new Date() }: Inventory
     /** Inside the caller's transaction only (ADR-0008). */
     allocate(uow: UnitOfWork, orderId: string, items: readonly AllocationItem[]): { lines: PlacedLine[]; costKop: number } {
       return allocateIn(uowDb(uow), orderId, items);
+    },
+
+    /** What an order took from stock (released lines included); read-only, for order cards. */
+    getOrderAllocations(orderId: string): OrderAllocationRow[] {
+      return allocationsOfOrder(db, orderId);
     },
 
     /** Marks the order's allocations released; repeated calls change nothing. */

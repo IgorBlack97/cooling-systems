@@ -2,6 +2,10 @@ import { getDb } from "../../../shared/db/instance";
 import { type CatalogService, createCatalogService } from "./catalog";
 import { createInventoryService, type InventoryService } from "./service";
 
+// Factories for callers that bring their own database handle (other modules, tests).
+export { createCatalogService } from "./catalog";
+export { createInventoryService } from "./service";
+
 export type { CatalogService, PresetItemInput, PresetView } from "./catalog";
 export type {
   AddBatchInput,
@@ -9,6 +13,7 @@ export type {
   AllocationSuggestion,
   ComponentStock,
   InventoryService,
+  OrderAllocationRow,
   PlacedLine,
   StockBatch,
   StockOverview,

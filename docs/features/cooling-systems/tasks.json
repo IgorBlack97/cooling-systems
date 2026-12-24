@@ -394,7 +394,7 @@
         "src/modules/orders/infra/orders-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t16-orders-read-settings-sources.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T17",

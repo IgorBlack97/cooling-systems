@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/app/settings.ts", "src/modules/orders/app/sourc
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T16 — Реалізувати читання замовлень, налаштування (коефіцієнт, ціна грама) і джерела замовлень
