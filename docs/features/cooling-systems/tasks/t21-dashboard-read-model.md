@@ -9,8 +9,8 @@ files_hint: ["src/modules/dashboard/domain/kits.ts", "src/modules/dashboard/doma
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T21 — Реалізувати панель керування: комплекти за пресетами, закінчується, закуплено й продано

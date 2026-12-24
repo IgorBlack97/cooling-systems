@@ -528,7 +528,7 @@
         "src/modules/dashboard/domain/low-stock.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t21-dashboard-read-model.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T22",
