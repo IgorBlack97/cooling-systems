@@ -244,7 +244,7 @@
         "src/modules/payouts/domain/balance.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t11-payout-balance-rules.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",

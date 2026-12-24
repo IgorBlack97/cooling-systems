@@ -9,8 +9,8 @@ files_hint: ["src/modules/payouts/domain/payout.ts", "src/modules/payouts/domain
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T11 — Реалізувати в domain виплат формули due/given, борг і баланс Батька

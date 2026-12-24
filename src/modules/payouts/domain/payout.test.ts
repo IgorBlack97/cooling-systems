@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { AppError } from "../../../shared/errors";
+import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, unmarkGiven } from "./payout";
+
+const row = (over: Partial<PayoutRow> = {}): PayoutRow => ({
+  dueKop: 68100,
+  givenKop: 0,
+  isGiven: false,
+  paid: true,
+  cancelled: false,
+  ...over,
+});
+
+const codeOf = (fn: () => unknown): string => {
+  try {
+    fn();
+  } catch (e) {
+    expect(e).toBeInstanceOf(AppError);
+    return (e as AppError).code;
+  }
+  throw new Error("expected an AppError");
+};
+
+describe("dueFor", () => {
+  it("is the payout when the order is paid and not cancelled", () => {
+    expect(dueFor({ payoutKop: 68100, paid: true, cancelled: false })).toBe(68100);
+  });
+  it("is zero for an unpaid order", () => {
+    expect(dueFor({ payoutKop: 68100, paid: false, cancelled: false })).toBe(0);
+  });
+  it("is zero for a cancelled order", () => {
+    expect(dueFor({ payoutKop: 68100, paid: true, cancelled: true })).toBe(0);
+  });
+  it.each([-1, 1.5])("rejects an invalid payout %s", (payoutKop) => {
+    expect(codeOf(() => dueFor({ payoutKop, paid: true, cancelled: false }))).toBe("payout.invalid_amount");
+  });
+});
+
+describe("markGiven", () => {
+  it("records the whole payout as given when the father owes nothing (AC-25)", () => {
+    expect(markGiven(row(), 0)).toMatchObject({ givenKop: 68100, isGiven: true });
+  });
+
+  it("still gives the full amount when the rest of the balance is positive", () => {
+    expect(markGiven(row(), 250000)).toMatchObject({ givenKop: 68100, isGiven: true });
+  });
+
+  it("keeps only the real cash when a debt is offset: debt 681, payout 781 → given 100 (AC-50)", () => {
+    const next = markGiven(row({ dueKop: 78100 }), -68100);
+    expect(next.givenKop).toBe(10000);
+    expect(next.isGiven).toBe(true);
+  });
+
+  it("a debt larger than the payout leaves nothing to hand over", () => {
+    expect(markGiven(row({ dueKop: 78100 }), -200000).givenKop).toBe(0);
+  });
+
+  it("allows marking a zero payout as given", () => {
+    expect(markGiven(row({ dueKop: 0 }), 0)).toMatchObject({ givenKop: 0, isGiven: true });
+  });
+
+  it("refuses an unpaid order and says the payout is due only when paid (AC-69)", () => {
+    expect(codeOf(() => markGiven(row({ paid: false, dueKop: 0 }), 0))).toBe("payout.not_payable");
+    try {
+      markGiven(row({ paid: false, dueKop: 0 }), 0);
+    } catch (e) {
+      expect((e as AppError).message).toContain("оплачен");
+    }
+  });
+
+  it("refuses a cancelled order", () => {
+    expect(codeOf(() => markGiven(row({ cancelled: true, dueKop: 0 }), 0))).toBe("payout.not_payable");
+  });
+
+  it("marking an already given payout changes nothing", () => {
+    const given = row({ givenKop: 68100, isGiven: true });
+    expect(markGiven(given, 0)).toEqual(given);
+  });
+
+  it("does not mutate the row", () => {
+    const input = row();
+    markGiven(input, 0);
+    expect(input.isGiven).toBe(false);
+  });
+});
+
+describe("unmarkGiven (AC-70)", () => {
+  it("zeroes the given amount and returns the payout to 'not given'", () => {
+    const next = unmarkGiven(row({ givenKop: 68100, isGiven: true }));
+    expect(next).toMatchObject({ givenKop: 0, isGiven: false, dueKop: 68100 });
+  });
+
+  // Open question (sad §11, ADR-0006): after AC-54 → AC-71 this also wipes cash that was really
+  // handed over. The rule stays as the ADR defines it until /sdd:clarify decides otherwise.
+  it("follows ADR-0006 literally: given goes to 0 even if it held real cash", () => {
+    expect(unmarkGiven(row({ dueKop: 78100, givenKop: 10000, isGiven: true })).givenKop).toBe(0);
+  });
+});
+
+describe("onUnpaid / onPaid", () => {
+  it("unpaying zeroes due, resets the status and keeps the given amount (AC-54, AC-32)", () => {
+    const next = onUnpaid(row({ givenKop: 68100, isGiven: true }));
+    expect(next).toMatchObject({ dueKop: 0, givenKop: 68100, isGiven: false });
+  });
+
+  it("paying again restores due and leaves given, so nothing more is owed for it (AC-71)", () => {
+    const unpaid = onUnpaid(row({ givenKop: 68100, isGiven: true }));
+    const again = onPaid(unpaid, 68100);
+    expect(again).toMatchObject({ dueKop: 68100, givenKop: 68100, isGiven: false });
+    expect(again.dueKop - again.givenKop).toBe(0);
+  });
+
+  it("paying a fresh order sets due to the payout", () => {
+    expect(onPaid(row({ dueKop: 0 }), 78100).dueKop).toBe(78100);
+  });
+});
