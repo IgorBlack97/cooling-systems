@@ -941,7 +941,7 @@
         "tests/import-then-order.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t37-integration-invariants.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T38",

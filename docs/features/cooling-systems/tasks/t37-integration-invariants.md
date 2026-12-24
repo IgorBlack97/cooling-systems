@@ -9,8 +9,8 @@ files_hint: ["tests/helpers/assert-invariants.ts", "tests/invariants.test.ts", "
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T37 — Додати наскрізні перевірки інваріантів складу, грошей і балансу на послідовностях сценаріїв
