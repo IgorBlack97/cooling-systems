@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/domain/batches.ts", "src/modules/inventory/d
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Реалізувати в domain складу правила партій, залишку й розподілу за FIFO

@@ -148,7 +148,7 @@
         "src/modules/inventory/domain/allocation.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t07-inventory-batch-and-fifo-rules.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",
