@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/app/batches.ts", "src/modules/inventory/app/
 owner: "Igor Black"
 estimate: "L"
 context_budget: "L"   # justified: вісім AC одного агрегата `batches` з однією транзакційною межею (ADR-0004/0008); розподіл і партії не можна розвести, не розривши інваріант
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T13 — Реалізувати сценарії складу: партії, залишки, пропозиція FIFO, розподіл і звільнення компонентів

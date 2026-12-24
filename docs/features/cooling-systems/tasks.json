@@ -304,7 +304,7 @@
         "src/modules/inventory/infra/allocations-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t13-inventory-batches-and-allocations.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T14",
