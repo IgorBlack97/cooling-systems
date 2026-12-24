@@ -219,7 +219,7 @@
         "src/modules/orders/domain/lifecycle.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t10-order-lifecycle-rules.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",

@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/domain/lifecycle.ts", "src/modules/orders/domai
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Реалізувати в domain замовлень стани оплати й доставки, дозволи редагування та номер замовлення
