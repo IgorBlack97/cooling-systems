@@ -32,3 +32,4 @@ Stock by purchase batches, orders, payouts to the father. Source of truth for de
 ## Working rules
 
 - Code, comments and commit messages in English.
+- Claude may commit its own changes in this project without asking first (owner's explicit permission for this repository; it overrides the global "I do git" rule for committing only). Commit messages follow the repository history style.
