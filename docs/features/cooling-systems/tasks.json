@@ -837,7 +837,7 @@
         "tests/e2e/payouts.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t33-screen-payouts.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T34",

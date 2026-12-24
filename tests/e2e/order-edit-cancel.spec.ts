@@ -151,7 +151,7 @@ test("AC-32: cancelling an order whose payout is given names the given amount an
 
 test("AC-52: an imported order cannot be cancelled and says why; its edit has no kit", async ({ page }) => {
   await page.goto("/orders");
-  await page.locator("main").getByText("#5").locator("visible=true").first().click();
+  await page.locator("main").getByText("#5", { exact: true }).locator("visible=true").first().click();
   await page.getByRole("link", { name: "Скасувати" }).click();
   await page.getByRole("button", { name: "Так, скасувати" }).click();
   await expect(main(page).getByRole("alert").filter({ hasText: "не прив'язані до партій системи" })).toBeVisible();

@@ -109,7 +109,7 @@ test("a live order shows no loss field", async ({ page }) => {
 
 test("AC-52: an imported order shows its amounts without a kit, and its statuses can still be changed", async ({ page }) => {
   await page.goto("/orders");
-  await page.locator("main").getByText("#5").locator("visible=true").first().click();
+  await page.locator("main").getByText("#5", { exact: true }).locator("visible=true").first().click();
   await expect(page.getByRole("heading", { name: "#5" })).toBeVisible();
   await expect(main(page)).toContainText("Перенесене замовлення");
   await expect(page.getByRole("heading", { name: "Склад комплекту" })).toHaveCount(0);

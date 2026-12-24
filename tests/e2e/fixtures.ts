@@ -42,3 +42,13 @@ export function makeOrder(fixture: OrderFixture = {}): string {
     db.$client.close();
   }
 }
+
+/** The number the order shows on screen (`#107`). */
+export function orderNumberOf(orderId: string): number {
+  const db = createDb(E2E_DB_URL);
+  try {
+    return createOrdersReadService({ db }).getOrder(orderId).orderNumber;
+  } finally {
+    db.$client.close();
+  }
+}

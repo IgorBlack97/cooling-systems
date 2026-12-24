@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/payouts/page.tsx", "src/app/(app)/payouts/actions.ts
 owner: "Igor Black"
 estimate: "M"
 context_budget: "L"   # justified: десять станів SCR-08 плюс сім AC одного екрана з двома ролями користувачів; стани й AC перекриваються
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T33 — Збудувати екран виплат SCR-08: баланс Батька, віддано/не віддано, очікувані, коригування, борг
