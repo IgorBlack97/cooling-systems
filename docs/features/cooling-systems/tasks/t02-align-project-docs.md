@@ -9,8 +9,8 @@ files_hint: ["CLAUDE.md", "docs/architecture-map.md", "src/modules/returns/"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Привести CLAUDE.md і карту архітектури до рішень design

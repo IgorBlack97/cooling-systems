@@ -9,7 +9,7 @@
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
 | T1 | Налаштувати спільну основу БД: FK, UnitOfWork, UUIDv7, цілочисельне округлення | infra | Igor Black | M | — | done | COMMIT |
-| T2 | Привести CLAUDE.md і карту архітектури до рішень design | docs | Igor Black | S | — | todo | — |
+| T2 | Привести CLAUDE.md і карту архітектури до рішень design | docs | Igor Black | S | — | done | COMMIT |
 | T3 | Захистити контейнер і додати запуск міграцій та CLI-команд при старті | wiring | Igor Black | M | T4 | todo | — |
 | T4 | Перенести міграцію 01 (акаунти, сесії, невдалі входи) у живий каталог і описати схему Drizzle | migration | Igor Black | S | T1 | todo | — |
 | T5 | Перенести міграції 02 (склад) і 03 (замовлення) у живий каталог і описати схему Drizzle | migration | Igor Black | M | T4 | todo | — |

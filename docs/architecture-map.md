@@ -37,12 +37,10 @@ C4Container
     System_Ext(cf, "Cloudflare", "tunnel and edge access")
     Container(web, "CRM app", "Next.js, TypeScript", "pages, server logic, domain rules")
     ContainerDb(db, "SQLite file", "SQLite", "stock batches, orders, payouts")
-    System_Ext(backup, "Off-host backup", "storage for database copies")
     Rel(owner, cf, "uses", "HTTPS")
     Rel(father, cf, "uses", "HTTPS")
     Rel(cf, web, "forwards requests", "tunnel")
     Rel(web, db, "reads and writes", "SQL")
-    Rel(db, backup, "replicates to", "backup job")
 ```
 
 ## Module inventory
@@ -51,10 +49,10 @@ C4Container
 
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
-| inventory | `src/modules/inventory` | domain/app/infra | UNKNOWN (до scaffold) | компоненти, закупівельні партії, залишки, FIFO-списання |
-| orders | `src/modules/orders` | domain/app/infra | UNKNOWN | замовлення, пресети комплектів, статуси, ТТН |
-| payouts | `src/modules/payouts` | domain/app/infra | UNKNOWN | чистий прибуток (× 0,93), виплата татові (− 100), статус виплати |
-| returns | `src/modules/returns` | domain/app/infra | UNKNOWN | розділ «Повернено», повторне призначення новому замовленню |
+| inventory | `src/modules/inventory` | domain/app/infra | UNKNOWN (до scaffold) | компоненти, магазини, партії, розподіли, FIFO, залишки, пороги, пресети |
+| orders | `src/modules/orders` | domain/app/infra | UNKNOWN | замовлення, джерела, налаштування (коефіцієнт, ціна грама), статуси, скасування, збиток, знімки грошей, розрахунок виплати |
+| payouts | `src/modules/payouts` | domain/app/infra | UNKNOWN | виплата `due`/`given`, баланс Батька (отримує факти від `orders`, не залежить від нього) |
+| dashboard | `src/modules/dashboard` | domain/app | UNKNOWN | лише читає: залишки, закуплено й продано, комплекти за пресетами, «закінчується» |
 | import | `src/modules/import` | domain/app/infra | UNKNOWN | одноразова міграція з `Deye fan frame.xlsx` (заморожена історія) |
 | auth | `src/modules/auth` | app/infra | UNKNOWN | два акаунти з однаковими правами |
 
