@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/domain/catalog.ts", "src/modules/inventory/d
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Реалізувати в domain складу правила довідників: назви, архівування, поріг

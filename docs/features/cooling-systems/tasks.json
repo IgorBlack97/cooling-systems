@@ -168,7 +168,7 @@
         "src/modules/inventory/domain/catalog.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t08-inventory-catalog-rules.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",
