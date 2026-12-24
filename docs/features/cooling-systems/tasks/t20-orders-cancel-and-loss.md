@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/app/cancel-order.ts", "src/modules/orders/app/i
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T20 — Реалізувати скасування замовлення в будь-якому стані та облік збитку скасованого

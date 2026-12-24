@@ -1,10 +1,11 @@
 import { validationError } from "../../../shared/errors";
 
-type KopeckField = "sale_amount" | "price_per_gram";
+type KopeckField = "sale_amount" | "price_per_gram" | "loss";
 
 const KOPECK_MESSAGES: Record<KopeckField, string> = {
   sale_amount: "Сума продажу має бути числом не меншим за нуль із точністю до копійки",
   price_per_gram: "Ціна грама має бути числом не меншим за нуль із точністю до копійки",
+  loss: "Збиток має бути числом не меншим за нуль із точністю до копійки",
 };
 
 /** "1234,56" / "1234.56" → [integer part, fractional digits] without going through floats. */

@@ -85,6 +85,8 @@ export type OrderPatchRow = Partial<
     | "payoutKop"
     | "paymentStatus"
     | "deliveryStatus"
+    | "cancelledAt"
+    | "lossKop"
   >
 > & { updatedAt: string };
 

@@ -500,7 +500,7 @@
         "src/modules/orders/infra/orders-repo.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t20-orders-cancel-and-loss.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T21",
