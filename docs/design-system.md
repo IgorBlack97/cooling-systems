@@ -3,7 +3,7 @@ status: Living
 tool: code
 figma_file: ""
 pen_file: ""
-updated_at: "2026-12-23"
+updated_at: "2026-12-24"
 ---
 
 # Design system — cooling-systems
@@ -17,7 +17,7 @@ updated_at: "2026-12-23"
 ## Platform posture
 
 - **Posture:** responsive-both — двоє користувачів, обоє працюють і з телефона, і з комп'ютера.
-- **Breakpoints / device classes:** - (ще не зафіксовані; визначаються разом із першим екраном)
+- **Breakpoints / device classes:** дві розкладки: нижче `xl` (1 280 px; орієнтир 360 px) і `xl` та вище (≥ 1 280 px). Префікс `xl:` у Tailwind перемикає меню з нижньої панелі на бічне.
 
 ## Design tool
 
@@ -26,25 +26,32 @@ updated_at: "2026-12-23"
 
 ## Token source
 
-- **Styling approach:** Tailwind CSS + власні компоненти (рішення design 2026-12-24, [ADR-0007](features/cooling-systems/adr/0007-style-the-ui-with-tailwind-css-and-own-components.md)); значення токенів з'являться з першим екраном.
-- **Colors:** none yet — з'являться з першим екраном (очікувано `src/app/globals.css`).
-- **Spacing / sizing:** none yet — там само.
-- **Typography:** none yet — там само.
-
-Бібліотека компонентів і підхід до стилів ще не обрані (`docs/architecture-map.md` §Frontend). Перший UI-екран фіксує вибір і заповнює цей розділ.
+- **Styling approach:** Tailwind CSS 4 + власні компоненти (рішення design 2026-12-24, [ADR-0007](features/cooling-systems/adr/0007-style-the-ui-with-tailwind-css-and-own-components.md)); токени в `@theme` у `src/app/globals.css:4`, PostCSS-плагін у `postcss.config.mjs:1`.
+- **Colors:** `brand-50/600/700` (`#eff6ff`, `#2563eb`, `#1d4ed8`), `surface` `#ffffff`, `canvas` `#f4f5f7`, `ink` `#111827`, `muted` `#6b7280`, `line` `#d1d5db`; повідомлення: `danger-50/700` (`#fef2f2`, `#b91c1c`), `success-50/700` (`#f0fdf4`, `#15803d`), `warning-50/700` (`#fffbeb`, `#b45309`), `info-50/700` (`#eff6ff`, `#1d4ed8`).
+- **Spacing / sizing:** стандартна шкала Tailwind; `nav-bottom` 4 rem (висота нижньої панелі) і `nav-side` 15 rem (ширина бічного меню); мінімальна висота інтерактивних елементів `min-h-11` (44 px).
+- **Typography:** системний шрифт (`--font-sans`: `ui-sans-serif, system-ui, …`); текст полів `text-base`, підписи й кнопки `text-sm`, підказки `text-xs`.
+- **Money display:** `formatKop` (`src/app/_lib/format.ts:7`) — «1 234,56 ₴» з нерозривними пробілами; лише відображення, значення лишаються цілими копійками.
 
 ## Component inventory
 
-UI-коду ще немає (`src/app/layout.tsx:1` і `src/app/page.tsx:1` — лише порожня оболонка), тож примітивів немає. `screens.md` оголошує потрібні компоненти як `NEW: Name` із поясненням, а `implement` реєструє їх тут із цитатою `file:line`.
+Усі компоненти — у `src/app/_components/ui/` (приватна папка App Router), серверні, без клієнтського стану. Текст користувача виводиться React-ом як текст (без `dangerouslySetInnerHTML`). Поля мають id `field-<name>`, помилка під полем має id `field-<name>-error`.
 
 | Component | Source (`file:line` / node / URL) | States it supports | Notes |
 |---|---|---|---|
-| (порожньо) | `src/app/page.tsx:1` | - | оболонка без примітивів |
+| AppShell | `src/app/_components/ui/app-shell.tsx:54` | розділ поточний (`aria-current`); «Ще» відкрито/закрито; 360 px / 1 280 px | нижня панель (чотири розділи + «Ще» з Довідниками, Налаштуваннями, «Вийти») нижче `xl`, бічне меню з шістьма розділами й «Вийти» від `xl`; однаково для обох акаунтів (AC-04); «Ще» — нативний `<details>`, без скрипта |
+| Button | `src/app/_components/ui/button.tsx:16` | default, pending («Зберігаю…», `aria-busy`), disabled; варіанти primary / secondary / danger | `type="button"` за замовчуванням; висота ≥ 44 px |
+| TextField | `src/app/_components/ui/text-field.tsx:11` | default, error (`aria-invalid`, `aria-describedby`), disabled | логін, пароль (`type="password"`), назва, ТТН, дата |
+| NumberField | `src/app/_components/ui/number-field.tsx:15` | default, error, disabled | текстове поле з числовою клавіатурою (`inputMode`): цілі й десяті грама (`step="0.1"`); значення розбирає `domain` |
+| MoneyField | `src/app/_components/ui/money-field.tsx:12` | default, error, disabled | ввід у гривнях рядком («1700,50»), суфікс ₴; у копійки переводить сервер |
+| SelectField | `src/app/_components/ui/select-field.tsx:16` | default, placeholder, error, disabled | компонент, магазин, джерело, пресет |
+| Checkbox | `src/app/_components/ui/checkbox.tsx:9` | unchecked, checked, disabled | «без податку»; уся строка клікабельна |
+| FormField | `src/app/_components/ui/form-field.tsx:16` | без помилки, з помилкою під полем (`role="alert"`), з підказкою | обгортка «підпис + поле + текст помилки»; експортує `controlProps` і `CONTROL_CLASS` для полів |
+| Alert | `src/app/_components/ui/alert.tsx:13` | error (`role="alert"`), info, success, warning (`role="status"`) | підсумок угорі форми, коли помилка не про одне поле |
 
 ## Interaction & writing conventions
 
-- **Errors:** не вирішено — фіксується першим екраном із формою; помилки йдуть через `AppError` (`src/shared/errors.ts:1`) з `code` і `message`.
+- **Errors:** текст `AppError.message` українською під полем (`FormField`) і підсумок `Alert variant="error"` угорі форми, коли помилка не про одне поле; помилки йдуть через `AppError` (`src/shared/errors.ts:1`) з `code` і `message`.
 - **Empty states:** не вирішено — фіксується першим екраном зі списком.
-- **Loading:** не вирішено — фіксується першим екраном із даними.
-- **Validation:** не вирішено — фіксується першим екраном із формою.
+- **Loading:** у формах кнопка збереження стає pending з підписом «Зберігаю…» й вимкнена (`Button pending`); `Skeleton` для читальних екранів додає T25.
+- **Validation:** на сервері; форма лишається відкритою, помилка біля поля; поля грошей і ваги приймають текст, а не число браузера.
 - **Microcopy tone:** українська мова інтерфейсу, коротко й по справі; суми в гривнях, зберігаються в копійках.

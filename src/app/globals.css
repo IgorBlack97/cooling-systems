@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Token source for the design system (docs/design-system.md, ADR-0007). */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-surface: #ffffff;
+  --color-canvas: #f4f5f7;
+  --color-ink: #111827;
+  --color-muted: #6b7280;
+  --color-line: #d1d5db;
+  --color-danger-50: #fef2f2;
+  --color-danger-700: #b91c1c;
+  --color-success-50: #f0fdf4;
+  --color-success-700: #15803d;
+  --color-warning-50: #fffbeb;
+  --color-warning-700: #b45309;
+  --color-info-50: #eff6ff;
+  --color-info-700: #1d4ed8;
+
+  --spacing-nav-bottom: 4rem;
+  --spacing-nav-side: 15rem;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}

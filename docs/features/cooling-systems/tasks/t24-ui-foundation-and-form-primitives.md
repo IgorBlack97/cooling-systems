@@ -9,8 +9,8 @@ files_hint: ["package.json", "postcss.config.mjs", "src/app/globals.css", "src/a
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T24 — Підключити Tailwind CSS і створити оболонку AppShell та примітиви форм
