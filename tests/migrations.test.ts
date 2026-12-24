@@ -146,4 +146,69 @@ describe("migrations", () => {
       expect(c.pragma("foreign_key_check")).toEqual([]);
     });
   });
+
+  describe("0004_create_allocations and 0005_create_payouts", () => {
+    const NOW = "2026-12-24T00:00:00.000Z";
+    const open = () => {
+      const db = createDb(join(dir, "test.db"));
+      migrate(db, { migrationsFolder: "./migrations" });
+      const c = db.$client;
+      c.exec(`INSERT INTO components VALUES ('c1', 'Fan', NULL, NULL, '${NOW}', '${NOW}')`);
+      c.exec(`INSERT INTO batches VALUES ('b1', 'c1', NULL, '2026-01-01', 10, 5000, 0, '${NOW}', '${NOW}')`);
+      c.exec(`INSERT INTO order_sources VALUES ('s1', 'Prom', NULL, '${NOW}', '${NOW}')`);
+      c.exec(
+        `INSERT INTO orders (id, order_number, source_id, sale_amount_kop, tax_coeff_hundredths, price_per_gram_kop,
+           print_weight_dg, print_cost_kop, cost_kop, net_profit_kop, payout_kop, created_at, updated_at)
+         VALUES ('o1', 1, 's1', 100000, 93, 0, 0, 0, 0, 0, 0, '${NOW}', '${NOW}')`,
+      );
+      return { db, c };
+    };
+    const tableNames = (c: ReturnType<typeof open>["c"]) =>
+      (c.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
+
+    it("creates allocations and payouts with a clean foreign key check", () => {
+      const { c } = open();
+      expect(tableNames(c)).toEqual(expect.arrayContaining(["allocations", "payouts"]));
+      expect(c.pragma("foreign_key_check")).toEqual([]);
+    });
+
+    it("keeps a released allocation row (no cascade from anything removes it)", () => {
+      const { c } = open();
+      c.exec(`INSERT INTO allocations VALUES ('a1', 'o1', 'b1', 2, 5000, '${NOW}', '${NOW}')`);
+      expect(c.prepare("SELECT released_at FROM allocations WHERE id = 'a1'").get()).toEqual({ released_at: NOW });
+      expect(() => c.exec("DELETE FROM batches WHERE id = 'b1'")).toThrow(/FOREIGN KEY/);
+      expect(() => c.exec("DELETE FROM orders WHERE id = 'o1'")).toThrow(/FOREIGN KEY/);
+    });
+
+    it("rejects an allocation that points to a missing order", () => {
+      const { c } = open();
+      expect(() => c.exec(`INSERT INTO allocations VALUES ('a1', 'missing', 'b1', 2, 5000, NULL, '${NOW}')`)).toThrow(
+        /FOREIGN KEY/,
+      );
+    });
+
+    it("allows only one payout per order", () => {
+      const { c } = open();
+      c.exec(`INSERT INTO payouts VALUES ('p1', 'o1', 1000, 0, 0, NULL, '${NOW}', '${NOW}')`);
+      expect(() => c.exec(`INSERT INTO payouts VALUES ('p2', 'o1', 1000, 0, 0, NULL, '${NOW}', '${NOW}')`)).toThrow(/UNIQUE/);
+    });
+
+    it("lets given_kop exceed due_kop (the father's debt)", () => {
+      const { c } = open();
+      c.exec(`INSERT INTO payouts VALUES ('p1', 'o1', 0, 5000, 1, '${NOW}', '${NOW}', '${NOW}')`);
+    });
+
+    it("reverts both migrations and applies them again", () => {
+      const { db, c } = open();
+      c.exec("DELETE FROM batches WHERE 0");
+      execMigrationFile(db, "./migrations/0005_create_payouts.down.sql");
+      execMigrationFile(db, "./migrations/0004_create_allocations.down.sql");
+      expect(tableNames(c)).not.toContain("allocations");
+      expect(tableNames(c)).not.toContain("payouts");
+      execMigrationFile(db, "./migrations/0004_create_allocations.sql");
+      execMigrationFile(db, "./migrations/0005_create_payouts.sql");
+      expect(tableNames(c)).toEqual(expect.arrayContaining(["allocations", "payouts"]));
+      expect(c.pragma("foreign_key_check")).toEqual([]);
+    });
+  });
 });

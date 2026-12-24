@@ -86,3 +86,26 @@ export const presetItems = sqliteTable(
     check("preset_items_quantity_check", sql`${t.quantity} > 0`),
   ],
 );
+
+// `order_id` is a plain column on purpose: the FK to `orders` lives in the SQL migration only,
+// so the inventory schema never imports the orders table (data-model Finding F-2, ADR-0009).
+export const allocations = sqliteTable(
+  "allocations",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id").notNull(),
+    batchId: text("batch_id")
+      .notNull()
+      .references(() => batches.id),
+    quantity: integer("quantity").notNull(),
+    unitPriceKop: integer("unit_price_kop").notNull(),
+    releasedAt: text("released_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [
+    index("idx_allocations_batch_active").on(t.batchId, t.releasedAt),
+    index("idx_allocations_order_id").on(t.orderId),
+    check("allocations_quantity_check", sql`${t.quantity} > 0`),
+    check("allocations_unit_price_kop_check", sql`${t.unitPriceKop} >= 0`),
+  ],
+);

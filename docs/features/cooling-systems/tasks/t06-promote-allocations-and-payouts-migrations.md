@@ -9,8 +9,8 @@ files_hint: ["docs/features/cooling-systems/migrations/04_create_allocations.*",
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Перенести міграції 04 (розподіли) і 05 (виплати) у живий каталог і описати схему Drizzle
