@@ -15,6 +15,20 @@
       "when": 1798139688829,
       "tag": "0001_create_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798139734666,
+      "tag": "0002_create_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798139734943,
+      "tag": "0003_create_orders",
+      "breakpoints": true
     }
   ]
 }

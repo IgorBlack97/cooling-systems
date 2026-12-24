@@ -9,8 +9,8 @@ files_hint: ["docs/features/cooling-systems/migrations/02_create_inventory.*", "
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Перенести міграції 02 (склад) і 03 (замовлення) у живий каталог і описати схему Drizzle

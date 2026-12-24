@@ -98,7 +98,7 @@
         "tests/migrations.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t05-promote-inventory-and-orders-migrations.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

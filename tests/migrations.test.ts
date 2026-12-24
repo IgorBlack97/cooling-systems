@@ -66,4 +66,84 @@ describe("migrations", () => {
       expect(tables(db)).toContain("accounts");
     });
   });
+
+  describe("0002_create_inventory and 0003_create_orders", () => {
+    const NOW = "2026-12-24T00:00:00.000Z";
+    const open = () => {
+      const db = createDb(join(dir, "test.db"));
+      migrate(db, { migrationsFolder: "./migrations" });
+      return db.$client;
+    };
+    const tableNames = (c: ReturnType<typeof open>) =>
+      (c.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
+    const insertSource = (c: ReturnType<typeof open>) =>
+      c.exec(`INSERT INTO order_sources VALUES ('src1', 'Prom', NULL, '${NOW}', '${NOW}')`);
+    const insertOrder = (c: ReturnType<typeof open>, id: string, number: number, tracking: string | null) =>
+      c.prepare(
+        `INSERT INTO orders (id, order_number, source_id, tracking_number, sale_amount_kop, tax_coeff_hundredths,
+           price_per_gram_kop, print_weight_dg, print_cost_kop, cost_kop, net_profit_kop, payout_kop, created_at, updated_at)
+         VALUES (?, ?, 'src1', ?, 100000, 93, 0, 0, 0, 0, 0, 0, '${NOW}', '${NOW}')`,
+      ).run(id, number, tracking);
+
+    it("creates the inventory and orders tables with a clean foreign key check", () => {
+      const c = open();
+      expect(tableNames(c)).toEqual(
+        expect.arrayContaining([
+          "components", "stores", "batches", "presets", "preset_items",
+          "order_sources", "settings", "orders", "order_items",
+        ]),
+      );
+      expect(c.pragma("foreign_key_check")).toEqual([]);
+    });
+
+    it("seeds exactly one settings row with 93 and 0 and refuses a second", () => {
+      const c = open();
+      expect(c.prepare("SELECT id, tax_coeff_hundredths AS t, price_per_gram_kop AS p FROM settings").all()).toEqual([
+        { id: 1, t: 93, p: 0 },
+      ]);
+      expect(() => c.exec(`INSERT INTO settings VALUES (2, 93, 0, '${NOW}')`)).toThrow(/CHECK/);
+    });
+
+    it("rejects a duplicate active component name but allows it after archiving", () => {
+      const c = open();
+      c.exec(`INSERT INTO components VALUES ('c1', 'Fan', NULL, NULL, '${NOW}', '${NOW}')`);
+      expect(() => c.exec(`INSERT INTO components VALUES ('c2', 'Fan', NULL, NULL, '${NOW}', '${NOW}')`)).toThrow(/UNIQUE/);
+      c.exec(`UPDATE components SET archived_at = '${NOW}' WHERE id = 'c1'`);
+      c.exec(`INSERT INTO components VALUES ('c2', 'Fan', NULL, NULL, '${NOW}', '${NOW}')`);
+    });
+
+    it("leaves the empty-name rule to the domain, not to SQL", () => {
+      const c = open();
+      c.exec(`INSERT INTO components VALUES ('c1', '', NULL, NULL, '${NOW}', '${NOW}')`);
+    });
+
+    it("accepts two orders with the same tracking number (AC-23)", () => {
+      const c = open();
+      insertSource(c);
+      insertOrder(c, "o1", 1, "20450000000001");
+      insertOrder(c, "o2", 2, "20450000000001");
+      expect(c.prepare("SELECT count(*) AS n FROM orders WHERE tracking_number = '20450000000001'").get()).toEqual({ n: 2 });
+    });
+
+    it("never accepts a repeated order number (AC-65)", () => {
+      const c = open();
+      insertSource(c);
+      insertOrder(c, "o1", 107, null);
+      expect(() => insertOrder(c, "o2", 107, null)).toThrow(/UNIQUE/);
+    });
+
+    it("reverts both migrations and applies them again, re-seeding settings once", () => {
+      const c = open();
+      const db = { $client: c } as unknown as ReturnType<typeof createDb>;
+      execMigrationFile(db, "./migrations/0003_create_orders.down.sql");
+      execMigrationFile(db, "./migrations/0002_create_inventory.down.sql");
+      expect(tableNames(c)).not.toContain("components");
+      expect(tableNames(c)).not.toContain("orders");
+      execMigrationFile(db, "./migrations/0002_create_inventory.sql");
+      execMigrationFile(db, "./migrations/0003_create_orders.sql");
+      execMigrationFile(db, "./migrations/0003_create_orders.sql");
+      expect(c.prepare("SELECT count(*) AS n FROM settings").get()).toEqual({ n: 1 });
+      expect(c.pragma("foreign_key_check")).toEqual([]);
+    });
+  });
 });
