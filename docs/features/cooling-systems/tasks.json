@@ -717,7 +717,7 @@
         "tests/e2e/orders-list.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t29-screen-orders-list.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T30",

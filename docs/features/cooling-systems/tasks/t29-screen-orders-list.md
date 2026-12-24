@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/orders/page.tsx", "tests/e2e/orders-list.spec.ts"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T29 — Збудувати список замовлень SCR-05 з пошуком за ТТН

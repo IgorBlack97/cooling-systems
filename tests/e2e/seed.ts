@@ -10,7 +10,7 @@ const now = () => new Date("2026-12-24T12:00:00.000Z");
 /**
  * The data of AC-34/35/36/66 for the dashboard:
  * fans 13 bought, 3 sold → 10 left; controllers 5; power supplies 2 (threshold 3); adapters exactly 3 (threshold 3).
- * Purchased 2 845,00 ₴; sold 1 500,00 ₴ of which 1 000,00 ₴ paid; a cancelled order of 777,00 ₴ with a loss of 150,00 ₴.
+ * Orders: №1 paid 1 000,00 ₴, №2 unpaid 500,00 ₴ (same tracking number), №3 cancelled. Purchased 2 845,00 ₴; sold 1 500,00 ₴ of which 1 000,00 ₴ paid; a cancelled order of 777,00 ₴ with a loss of 150,00 ₴.
  */
 export function seedDashboardData(db: Db) {
   const catalog = createCatalogService({ db, now });
@@ -41,8 +41,12 @@ export function seedDashboardData(db: Db) {
 
   const create = (componentId: string, quantity: number, saleAmount: string) =>
     orders.createOrder({ sourceId: source, items: [{ componentId, quantity }], printWeight: "0", saleAmount }).orderId;
-  status.setPayment(create(fan, 2, "1000"), true);
-  create(fan, 1, "500");
+  const paid = create(fan, 2, "1000");
+  status.setPayment(paid, true);
+  const unpaid = create(fan, 1, "500");
+  // AC-23: one customer, two orders, the same tracking number.
+  orders.updateOrder(paid, { trackingNumber: "2045-DUP", customerName: "Тест Клієнт" });
+  orders.updateOrder(unpaid, { trackingNumber: "2045-DUP", customerName: "Тест Клієнт" });
   const cancelled = create(controller, 1, "777");
   cancel.cancelOrder(cancelled);
   cancel.setLoss(cancelled, "150");
