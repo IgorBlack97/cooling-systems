@@ -1,13 +1,9 @@
-import { Card } from "../_components/ui/card";
+import { dashboard } from "../../modules/dashboard/app";
+import { DashboardView } from "../_components/dashboard-view";
 import { requireSession } from "../_lib/session";
 
-/** Placeholder behind the login until the dashboard (SCR-02) replaces it. */
+/** SCR-02. The layout does not re-run on client navigation, so the page checks the session itself. */
 export default async function HomePage() {
-  // The layout does not re-run on client navigation, so every page checks the session itself.
   await requireSession();
-  return (
-    <Card title="Панель керування">
-      <p className="text-sm text-muted">Дані буде показано тут.</p>
-    </Card>
-  );
+  return <DashboardView data={dashboard().getDashboard()} />;
 }

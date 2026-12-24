@@ -4,6 +4,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { createAuthService } from "../../src/modules/auth/app/service";
 import { createDb } from "../../src/shared/db/client";
 import { ACCOUNTS, E2E_DB_URL, PASSWORD } from "./db";
+import { seedDashboardData } from "./seed";
 
 /** A fresh migrated database with the test accounts; runs before the first request reaches the server. */
 export default async function globalSetup() {
@@ -13,5 +14,6 @@ export default async function globalSetup() {
   migrate(db, { migrationsFolder: "./migrations" });
   const auth = createAuthService({ db });
   for (const login of ACCOUNTS) await auth.createAccount({ login, password: PASSWORD });
+  seedDashboardData(db);
   db.$client.close();
 }

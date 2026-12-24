@@ -669,7 +669,7 @@
         "tests/e2e/dashboard.spec.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t27-screen-dashboard.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T28",

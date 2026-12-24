@@ -9,8 +9,8 @@ files_hint: ["src/app/(app)/page.tsx", "src/app/(app)/loading.tsx", "src/app/(ap
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T27 — Збудувати панель керування SCR-02
