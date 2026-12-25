@@ -1,18 +1,8 @@
+# Real data (customers, tracking numbers): never in git.
+private-data/
+*.xlsx
+
 .claude/*.local.md
-.worktrees/
 node_modules/
 .next/
-next-env.d.ts
-*.tsbuildinfo
-data/
-test-results/
-playwright-report/
 .env*
-dist/
-# Real spreadsheets hold customer data (spec §6.1); the import file is put in deploy/import/ on the server.
-*.xlsx
-deploy/import/
-# A copy of the database holds customers, tracking numbers and password hashes: never in git, wherever it is made.
-*.db
-*.db-wal
-*.db-shm

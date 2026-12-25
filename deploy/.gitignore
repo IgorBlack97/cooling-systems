@@ -1,4 +1,0 @@
-# Secrets and the real data stay out of the repository.
-.env
-.env.*
-import/
