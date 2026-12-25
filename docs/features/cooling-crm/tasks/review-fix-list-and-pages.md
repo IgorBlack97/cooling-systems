@@ -1,6 +1,6 @@
 # T25 — Виправити фільтри, видалене замовлення та 404
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25](../_review/review-2026-12-25.md)
 - **AC:** AC-20, AC-24, AC-27
 - **Blocked by:** T21

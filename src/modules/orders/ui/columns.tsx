@@ -60,7 +60,7 @@ export const COLUMNS: Column[] = [
     label: "Виплачено",
     render: (order, { busy, setPaid }) =>
       refusal(order, "paid") ? (
-        order.paidAt ? "так" : "—"
+        order.paidAt && order.status !== "cancelled" ? "так" : "—"
       ) : (
         <Checkbox
           aria-label={`Виплачено за замовлення ${order.id}`}

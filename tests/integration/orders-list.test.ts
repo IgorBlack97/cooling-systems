@@ -60,7 +60,15 @@ describe("search and filters (AC-24)", () => {
 
     expect(await ids({ status: "done" })).toEqual([paid]);
     expect(await ids({ paid: "paid" })).toEqual([paid]);
-    expect(await ids({ paid: "unpaid" })).toEqual([cancelled, first]);
+    // Cancelled orders are not owed for, so neither payment filter lists them (AC-27).
+    expect(await ids({ paid: "unpaid" })).toEqual([first]);
+    expect(await ids({ status: "cancelled" })).toEqual([cancelled]);
+  });
+
+  test("leaves a paid and then cancelled order out of the paid ones (AC-27)", async () => {
+    await makeOrder({ status: "cancelled", paid_at: new Date() });
+
+    expect(await ids({ paid: "paid" })).toEqual([]);
   });
 
   test("shows only deleted orders on request", async () => {

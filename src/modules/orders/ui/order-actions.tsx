@@ -13,6 +13,7 @@ import { useServerAction } from "@/shared/ui/use-server-action";
 import { cancelOrder, deleteOrder, setOrderPaid } from "../actions/close-order";
 import { setOrderStatus } from "../actions/update-order";
 import type { Order } from "../data/orders";
+import { STATUS_LABELS } from "../domain/order";
 import { refusal } from "../domain/rules";
 import { StatusSelect } from "./status-select";
 
@@ -48,7 +49,18 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
     });
   }
 
-  if (order.deletedAt) return <Badge variant="destructive">Видалене</Badge>;
+  // A deleted order is only viewed, as it was when it was deleted.
+  if (order.deletedAt) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="destructive">Видалене</Badge>
+        <Badge variant="secondary">{STATUS_LABELS[order.status]}</Badge>
+        {order.status !== "cancelled" && (
+          <Badge variant="outline">{order.paidAt ? "Виплачено підряднику" : "Не виплачено"}</Badge>
+        )}
+      </div>
+    );
+  }
 
   const confirmation = confirming && CONFIRMATIONS[confirming];
 

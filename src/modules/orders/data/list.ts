@@ -16,7 +16,10 @@ export async function listOrders(filters: ListFilters): Promise<Order[]> {
     where.push("status = ?");
     values.push(filters.status);
   }
-  if (filters.paid) where.push(filters.paid === "paid" ? "paid_at IS NOT NULL" : "paid_at IS NULL");
+  // A cancelled order is owed nothing, so it is neither paid nor unpaid.
+  if (filters.paid) {
+    where.push("status <> 'cancelled'", filters.paid === "paid" ? "paid_at IS NOT NULL" : "paid_at IS NULL");
+  }
 
   const [rows] = await getPool().execute<RowDataPacket[]>(
     `SELECT ${ORDER_COLUMNS} FROM orders WHERE ${where.join(" AND ")} ORDER BY id DESC`,

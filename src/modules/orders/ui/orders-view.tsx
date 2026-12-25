@@ -30,9 +30,13 @@ const COLUMN_KEYS = COLUMNS.map((column) => column.key);
 
 export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt: string; filters: ListFilters }) {
   const router = useRouter();
-  const [, startTransition] = useTransition();
+  const [navigating, startTransition] = useTransition();
   // The inputs answer at once; the address and the rows follow.
   const [current, setCurrent] = useState(filters);
+  // Next keeps this state when only the address changes, as after a click in the navigation.
+  if (!navigating && toQuery(filters) !== toQuery({ ...current, search: current.search?.trim() })) {
+    setCurrent(filters);
+  }
 
   const { hidden, setHidden } = useHiddenColumns(COLUMN_KEYS);
   const [refusal, setRefusal] = useState<string | null>(null);
