@@ -65,7 +65,7 @@
 | T55 | Форми редагування пропонують лише активні записи плюс поточний | ui | Igor Black | S | T42 | done | COMMIT |
 | T56 | Довести імпорт: валідація рішень, список пропущених, блок у pending, рішення для партій, шум у коефіцієнті | app | Igor Black | L | T44 | done | COMMIT |
 | T57 | Вхід: не блокувати після 9 невдач + успіху, чистити прострочені блоки, не пережити зміну пароля | app | Igor Black | M | T43, T49 | done | COMMIT |
-| T58 | Бекап поза репозиторієм і ignore для *.db | infra | Igor Black | S | T47 | todo | SELECT |
+| T58 | Бекап поза репозиторієм і ignore для *.db | infra | Igor Black | S | T47 | done | COMMIT |
 | T59 | Закрити залишок слабких тестів: e2e AC-54 і AC-68, перевірка в AC-11, guard Server Actions, чесні назви | tests | Igor Black | M | T51, T52, T53, T54, T55 | todo | SELECT |
 | T60 | Узгодити документи з поведінкою: orders.title, login_locks, AC-64, AC-67, пароль, ліміт акаунтів, «Віддати решту» | docs | Igor Black | M | T52, T53, T56, T57 | todo | SELECT |
 

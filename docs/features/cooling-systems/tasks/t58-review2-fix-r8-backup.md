@@ -8,8 +8,8 @@ acs: []
 files_hint: [".gitignore", ".dockerignore", "deploy/README.md", "tests/deploy-hygiene.test.ts"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T58 — Бекап поза репозиторієм і ignore для *.db

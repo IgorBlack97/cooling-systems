@@ -8,5 +8,9 @@ test-results/
 playwright-report/
 **/*.xlsx
 **/.env*
+# a database copy must never reach an image layer
+**/*.db
+**/*.db-wal
+**/*.db-shm
 # deploy/ holds the tunnel token (.env) and the import file; the image needs neither
 deploy/

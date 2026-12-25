@@ -26,4 +26,16 @@ describe("review G8: private files stay out of git and out of the image", () => 
     expect(readme).toContain("/data/app.db*");
     expect(readme).not.toMatch(/cp \/data\/app\.db \/backup/);
   });
+  it("review R8: database files and their WAL files are ignored by git and by the build context, wherever a copy lands", () => {
+    for (const pattern of ["*.db", "*.db-wal", "*.db-shm"]) expect(lines(".gitignore")).toContain(pattern);
+    for (const pattern of ["**/*.db", "**/*.db-wal", "**/*.db-shm"]) expect(lines(".dockerignore")).toContain(pattern);
+  });
+
+  it("review R8: the backup of the runbook is written outside the repository, not into the working directory", () => {
+    const readme = readFileSync("deploy/README.md", "utf8");
+    const backup = readme.split("\n").find((l) => l.includes("cp /data/app.db*")) ?? "";
+    expect(backup).not.toContain('"$PWD"');
+    expect(backup).toContain("/backup/");
+    expect(readme).toContain("$HOME/cooling-backups");
+  });
 });

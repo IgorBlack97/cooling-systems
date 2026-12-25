@@ -1397,7 +1397,7 @@
         "tests/deploy-hygiene.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t58-review2-fix-r8-backup.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T59",
