@@ -231,7 +231,7 @@
         "tests/integration/"
       ],
       "file": "docs/features/cooling-crm/tasks/orders-create.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T12",

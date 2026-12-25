@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/data/", "src/modules/orders/actions/", "src/mod
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T11 — Реалізувати створення замовлення та перевірку повтору ТТН
