@@ -67,7 +67,9 @@ export default async function RecordPage({ params, searchParams }: Props) {
           action={deleteRecordAction.bind(null, kind, id)}
           cancelHref={here}
         >
-          Запис «{record.values.name}» буде видалено. Якщо він уже використаний, видалення буде відхилене: його можна лише архівувати.
+          {kind === "presets"
+            ? `Пресет «${record.values.name}» буде видалено. Замовлення зберігають власну копію складу, тож вони не зміняться.`
+            : `Запис «${record.values.name}» буде видалено. Якщо він уже використаний, видалення буде відхилене: його можна лише архівувати.`}
         </ConfirmPanel>
       ) : null}
 

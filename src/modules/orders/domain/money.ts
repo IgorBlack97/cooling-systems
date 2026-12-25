@@ -43,12 +43,17 @@ export function computeProfit(input: {
   };
 }
 
+/** The print cost: weight in tenths of a gram × the price per gram, a half rounded up. The one rule for create, preview and edit. */
+export function printCostKop(printWeightDg: number, pricePerGramKop: number): number {
+  return divRoundHalfUp(printWeightDg * pricePerGramKop, 10);
+}
+
 /** All order money in integer kopecks; every division rounds a half up (ADR-0005). */
 export function computeOrderMoney(input: OrderMoneyInput): OrderMoney {
-  const printCostKop = divRoundHalfUp(input.printWeightDg * input.pricePerGramKop, 10);
-  const costKop = input.allocationsCostKop + printCostKop;
+  const printCost = printCostKop(input.printWeightDg, input.pricePerGramKop);
+  const costKop = input.allocationsCostKop + printCost;
   return {
-    printCostKop,
+    printCostKop: printCost,
     costKop,
     ...computeProfit({
       saleAmountKop: input.saleAmountKop,

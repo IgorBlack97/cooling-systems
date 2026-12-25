@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeOrderMoney, computeProfit } from "./money";
+import { computeOrderMoney, computeProfit, printCostKop } from "./money";
 
 const base = {
   saleAmountKop: 0,
@@ -111,5 +111,18 @@ describe("computeProfit (cost already known)", () => {
       payoutKop: 0,
       payoutBelowThreshold: true,
     });
+  });
+});
+
+describe("printCostKop (review G12: one rule for create, preview and edit)", () => {
+  it("is weight in tenths of a gram × price per gram, a half rounded up", () => {
+    expect(printCostKop(1200, 150)).toBe(18000); // 120 g × 1,50 ₴
+    expect(printCostKop(5, 1)).toBe(1); // 0,5 g × 0,01 ₴ = 0,5 kop, half up
+    expect(printCostKop(4, 1)).toBe(0);
+    expect(printCostKop(0, 500)).toBe(0);
+  });
+
+  it("agrees with computeOrderMoney", () => {
+    expect(computeOrderMoney({ ...base, printWeightDg: 1234, pricePerGramKop: 77 }).printCostKop).toBe(printCostKop(1234, 77));
   });
 });

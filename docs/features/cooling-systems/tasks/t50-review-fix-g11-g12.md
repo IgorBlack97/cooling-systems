@@ -8,8 +8,8 @@ acs: ["AC-64", "AC-10", "AC-61"]
 files_hint: ["src/modules/inventory/domain/allocation.ts", "src/modules/orders/domain/money.ts", "src/modules/orders/app/write.ts", "docs/features/cooling-systems/spec.md"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T50 — Прибрати розбіжності: AC-64 про пресет, цілі picks у planAllocation, одна функція вартості друку

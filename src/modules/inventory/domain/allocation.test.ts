@@ -130,6 +130,13 @@ describe("planAllocation — manual picks", () => {
     expect(errorOf(() => planAllocation([b, other], 5, [{ batchId: "b", quantity: 4 }])).code).toBe("stock.batch_insufficient");
   });
 
+  it("review G12: a fractional, zero or negative pick is refused before it can reach the database", () => {
+    const b = batch({ id: "b" });
+    for (const quantity of [1.5, 0, -1, Number.NaN]) {
+      expect(errorOf(() => planAllocation([b], 3, [{ batchId: "b", quantity }])).code).toBe("validation.picks");
+    }
+  });
+
   it("rejects picks that add up to more than the order needs", () => {
     const b = batch({ id: "b" });
     expect(errorOf(() => planAllocation([b], 2, [{ batchId: "b", quantity: 3 }])).code).toBe("allocation.picks_exceed");

@@ -61,6 +61,10 @@ export function planAllocation(
     return { lines, costKop: costOf(lines), missing: 0 };
   }
 
+  // A pick is a whole number of pieces: a fraction would be written to the database as it is.
+  if (picks.some((p) => !Number.isInteger(p.quantity) || p.quantity <= 0)) {
+    throw validationError("picks", "Кількість із партії має бути цілим числом більше нуля");
+  }
   if (sum(picks) > quantity) {
     throw new AppError("allocation.picks_exceed", "Обрана кількість із партій більша за потрібну");
   }

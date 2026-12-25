@@ -10,8 +10,7 @@ import {
 } from "../../inventory/app";
 import { createPayoutsService } from "../../payouts/app";
 import { assertCanChangeMoney, assertCanEditComposition, assertCanEditFields, nextOrderNumber, type OrderState } from "../domain/lifecycle";
-import { computeOrderMoney, computeProfit, type OrderMoney } from "../domain/money";
-import { divRoundHalfUp } from "../../../shared/money";
+import { computeOrderMoney, computeProfit, type OrderMoney, printCostKop as printCostOf } from "../domain/money";
 import { parseKopecks, parseWeightDg } from "../domain/parse";
 import {
   deleteOrderItemRows,
@@ -299,7 +298,7 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
           deleteOrderItemRows(tx, orderId);
           insertOrderItemRows(tx, orderId, items.map((i) => ({ id: uuidv7(), componentId: i.componentId, quantity: i.quantity })));
         }
-        if (weightChanged) printCostKop = divRoundHalfUp((newWeightDg as number) * row.pricePerGramKop, 10);
+        if (weightChanged) printCostKop = printCostOf(newWeightDg as number, row.pricePerGramKop);
         if (itemsChanged || weightChanged) costKop = allocationsCostKop + printCostKop;
 
         const taxExempt = patch.taxExempt ?? row.taxExempt === 1;
