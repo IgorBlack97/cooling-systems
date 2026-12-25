@@ -24,10 +24,12 @@ test("US-11 owner creates a preset and fills an order from it (AC-30–AC-33)", 
   await makeBatch({ name: "Old coolers", remaining: 2 });
   await makeBatch({ name: "New coolers", remaining: 5 });
   await makeBatch({ kind: "power_supply", name: "PSU", remaining: 1 });
+  await makeBatch({ kind: "plug", name: "Plug" });
+  await makeBatch({ kind: "extension_cord", name: "Cord" });
   const page = await app.open("/settings");
 
   await page.getByRole("button", { name: "Додати шаблон" }).click();
-  await fill(page, { "Назва*": "Three coolers", "Вага, г*": "120", "Кулери": "3", "Блоки живлення": "1" });
+  await fill(page, { "Назва*": "Three coolers", "Вага, г*": "120", "Кулери": "3", "Блоки живлення": "1", "Штекери": "2", "Подовжувачі": "1" });
   await page.getByRole("dialog").getByRole("button", { name: "Зберегти" }).click();
   await see(row(page, "Three coolers"));
 
@@ -40,6 +42,8 @@ test("US-11 owner creates a preset and fills an order from it (AC-30–AC-33)", 
   expect(await value(page, "Кількість: Old coolers")).toBe("2");
   expect(await value(page, "Кількість: New coolers")).toBe("1");
   expect(await value(page, "Кількість: PSU")).toBe("1");
+  expect(await value(page, "Кількість: Plug")).toBe("2");
+  expect(await value(page, "Кількість: Cord")).toBe("1");
 
   await fill(page, { "Комплектів*": "2" });
   await see(page.getByText("Не вистачає на складі: блоки живлення — 1 шт."));

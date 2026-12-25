@@ -7,7 +7,7 @@ const preset = {
   id: 1,
   name: "Three coolers",
   weightGrams: "120.50",
-  counts: { cooler: 3, control_board: 1, power_supply: 0, accessory: 0 },
+  counts: { cooler: 3, control_board: 1, power_supply: 0, plug: 0, extension_cord: 0 },
 };
 
 const option = (batchId: number, kind: PartOption["kind"], available: number): PartOption => ({

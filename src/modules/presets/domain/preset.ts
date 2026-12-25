@@ -16,7 +16,13 @@ const count = integerField("Кількість — ціле число від 0 
 export const presetSchema = z.object({
   name: z.string().trim().min(1, "Вкажіть назву").max(255, "Назва — до 255 символів"),
   weightGrams: decimalField("Вкажіть вагу — число від 0", { max: "99999999.99", scale: 2 }),
-  counts: z.object({ cooler: count, control_board: count, power_supply: count, accessory: count }),
+  counts: z.object({
+    cooler: count,
+    control_board: count,
+    power_supply: count,
+    plug: count,
+    extension_cord: count,
+  }),
 });
 
 export type PresetData = z.output<typeof presetSchema>;

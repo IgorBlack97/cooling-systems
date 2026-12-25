@@ -80,7 +80,8 @@ erDiagram
         int cooler_count
         int control_board_count
         int power_supply_count
-        int accessory_count
+        int plug_count
+        int extension_cord_count
     }
 ```
 
@@ -95,7 +96,7 @@ erDiagram
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | MySQL 8 не видає повторно ID видаленої партії |
-| `kind` | ENUM | NOT NULL | `cooler`, `control_board`, `power_supply`, `accessory` |
+| `kind` | ENUM | NOT NULL | `cooler`, `control_board`, `power_supply`, `plug`, `extension_cord` |
 | `name` | VARCHAR(255) | NOT NULL | обов'язкова (AC-03) |
 | `shop` | VARCHAR(255) | NULL | |
 | `quantity` | INT UNSIGNED | NOT NULL, CHECK >= 1 | куплена кількість |
@@ -174,7 +175,7 @@ erDiagram
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | |
 | `name` | VARCHAR(255) | NOT NULL | стає назвою комплекту в замовленні |
 | `weight_grams` | DECIMAL(10,2) | NOT NULL, CHECK >= 0 | на один комплект |
-| `cooler_count`, `control_board_count`, `power_supply_count`, `accessory_count` | INT UNSIGNED | NOT NULL | на один комплект; 0 — вид не потрібен |
+| `cooler_count`, `control_board_count`, `power_supply_count`, `plug_count`, `extension_cord_count` | INT UNSIGNED | NOT NULL | на один комплект; 0 — вид не потрібен |
 
 ## Indexes
 

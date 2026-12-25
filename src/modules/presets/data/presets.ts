@@ -5,7 +5,7 @@ import type { Preset, PresetData } from "../domain/preset";
 export async function listPresets(): Promise<Preset[]> {
   const [rows] = await getPool().query<RowDataPacket[]>(
     `SELECT id, name, weight_grams AS weightGrams, cooler_count, control_board_count,
-       power_supply_count, accessory_count
+       power_supply_count, plug_count, extension_cord_count
      FROM order_presets ORDER BY id`,
   );
   return rows.map((row) => ({
@@ -16,20 +16,23 @@ export async function listPresets(): Promise<Preset[]> {
       cooler: row.cooler_count,
       control_board: row.control_board_count,
       power_supply: row.power_supply_count,
-      accessory: row.accessory_count,
+      plug: row.plug_count,
+      extension_cord: row.extension_cord_count,
     },
   }));
 }
 
 function columns({ name, weightGrams, counts }: PresetData) {
-  return [name, weightGrams, counts.cooler, counts.control_board, counts.power_supply, counts.accessory];
+  const { cooler, control_board, power_supply, plug, extension_cord } = counts;
+  return [name, weightGrams, cooler, control_board, power_supply, plug, extension_cord];
 }
 
 export async function insertPreset(preset: PresetData): Promise<void> {
   await getPool().execute(
     `INSERT INTO order_presets
-       (name, weight_grams, cooler_count, control_board_count, power_supply_count, accessory_count)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+       (name, weight_grams, cooler_count, control_board_count, power_supply_count, plug_count,
+        extension_cord_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     columns(preset),
   );
 }
@@ -38,7 +41,7 @@ export async function insertPreset(preset: PresetData): Promise<void> {
 export async function replacePreset(id: number, preset: PresetData): Promise<boolean> {
   const [result] = await getPool().execute<ResultSetHeader>(
     `UPDATE order_presets SET name = ?, weight_grams = ?, cooler_count = ?, control_board_count = ?,
-       power_supply_count = ?, accessory_count = ?
+       power_supply_count = ?, plug_count = ?, extension_cord_count = ?
      WHERE id = ?`,
     [...columns(preset), id],
   );

@@ -13,7 +13,7 @@ afterAll(async () => {
 const form = {
   name: "Three coolers",
   weightGrams: "120",
-  counts: { cooler: "3", control_board: "1", power_supply: "1", accessory: "0" },
+  counts: { cooler: "3", control_board: "1", power_supply: "1", plug: "2", extension_cord: "1" },
 };
 
 test("a preset is created, changed and deleted (AC-30)", async () => {
@@ -22,7 +22,7 @@ test("a preset is created, changed and deleted (AC-30)", async () => {
   expect(created).toMatchObject({
     name: "Three coolers",
     weightGrams: "120.00",
-    counts: { cooler: 3, control_board: 1, power_supply: 1, accessory: 0 },
+    counts: { cooler: 3, control_board: 1, power_supply: 1, plug: 2, extension_cord: 1 },
   });
 
   // Saving it unchanged is not "already gone".

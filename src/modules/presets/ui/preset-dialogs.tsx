@@ -19,7 +19,8 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
       cooler: count("cooler"),
       control_board: count("control_board"),
       power_supply: count("power_supply"),
-      accessory: count("accessory"),
+      plug: count("plug"),
+      extension_cord: count("extension_cord"),
     },
   });
   const { errors, message, pending, fault, submit } = useSubmit(onClose);

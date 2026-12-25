@@ -33,7 +33,7 @@ feature_size: "M"
 | AC-02 | `the price entered last stays and the other one follows` | unit | зміна ціни чи кількості оновлює пов'язану ціну |
 | AC-03 | `batch with invalid fields is rejected` | unit + integration | нічого не збережено, пояснення біля кожного поля |
 | AC-04 | `batch status follows the remaining stock` | unit | 0 дає «використана», інакше «активна» |
-| AC-04 | `stock view shows remaining per batch and per kind` | integration | 40 мінус 13 дає 27, сума по кожному з чотирьох видів |
+| AC-04 | `stock view shows remaining per batch and per kind` | integration | 40 мінус 13 дає 27, сума по кожному з п'яти видів |
 | AC-04 | `US-02 owner sees remaining stock after an order` | e2e-through-UI | залишок партії та виду на екрані правильний |
 | AC-05 | `untouched batch can be edited or deleted` | integration | нові значення збережені або партії немає; залишок дорівнює кількості, виправлення знято |
 | AC-05 | `US-03 owner fixes a wrong batch and corrects its stock` | e2e-through-UI | партія змінена, залишок виправлений, позначка видна |
