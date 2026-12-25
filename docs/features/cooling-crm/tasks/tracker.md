@@ -8,7 +8,7 @@
 
 | # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
 |---|---|---|---|---|---|---|---|
-| T1 | Перенести staged-міграції в db/migrations | migration | Igor Black | S | — | todo | — |
+| T1 | Перенести staged-міграції в db/migrations | migration | Igor Black | S | — | done | COMMIT |
 | T2 | Додати грошові функції та обгортку транзакції в shared | infra | Igor Black | S | — | todo | — |
 | T3 | Додати спільні UI-компоненти, навігацію та екран несправності | ui | Igor Black | M | — | todo | — |
 | T4 | Відхиляти запити з чужим заголовком Host | wiring | Igor Black | S | — | todo | — |

@@ -9,8 +9,8 @@ files_hint: ["docs/features/cooling-crm/migrations/", "db/migrations/"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Перенести staged-міграції в db/migrations

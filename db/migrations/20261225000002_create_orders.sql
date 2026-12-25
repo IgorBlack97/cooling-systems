@@ -1,0 +1,43 @@
+-- migrate:up
+CREATE TABLE IF NOT EXISTS orders (
+  id                       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  form_key                 CHAR(36)        NOT NULL,
+  status                   ENUM('in_progress', 'done', 'cancelled') NOT NULL DEFAULT 'in_progress',
+  ttn                      VARCHAR(64)     NOT NULL,
+  kit_name                 VARCHAR(255)    NULL,
+  customer_name            VARCHAR(255)    NULL,
+  phone                    VARCHAR(32)     NULL,
+  source                   ENUM('olx', 'shafa', 'viber', 'tg', 'mono', 'other') NULL,
+  comment                  TEXT            NULL,
+  kit_count                INT UNSIGNED    NOT NULL,
+  weight_grams             DECIMAL(10, 2)  NOT NULL,
+  sale_price               DECIMAL(12, 2)  NOT NULL,
+  gram_price               DECIMAL(10, 4)  NOT NULL,
+  tax_percent              DECIMAL(5, 2)   NOT NULL,
+  tax_exempt               BOOLEAN         NOT NULL DEFAULT FALSE,
+  owner_fee_per_kit        DECIMAL(12, 2)  NOT NULL,
+  cost_amount              DECIMAL(12, 2)  NOT NULL,
+  after_tax_amount         DECIMAL(12, 2)  NOT NULL,
+  margin_amount            DECIMAL(12, 2)  NOT NULL,
+  contractor_auto_amount   DECIMAL(12, 2)  NOT NULL,
+  contractor_manual_amount DECIMAL(12, 2)  NULL,
+  paid_at                  DATETIME        NULL,
+  deleted_at               DATETIME        NULL,
+  created_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at               DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_orders_form_key (form_key),
+  KEY idx_orders_ttn (ttn),
+  KEY idx_orders_deleted_paid (deleted_at, paid_at),
+  CONSTRAINT chk_orders_kit_count CHECK (kit_count >= 1),
+  CONSTRAINT chk_orders_weight_grams CHECK (weight_grams >= 0),
+  CONSTRAINT chk_orders_sale_price CHECK (sale_price >= 0),
+  CONSTRAINT chk_orders_gram_price CHECK (gram_price >= 0),
+  CONSTRAINT chk_orders_tax_percent CHECK (tax_percent BETWEEN 0 AND 100),
+  CONSTRAINT chk_orders_owner_fee CHECK (owner_fee_per_kit >= 0),
+  CONSTRAINT chk_orders_cost_amount CHECK (cost_amount >= 0),
+  CONSTRAINT chk_orders_after_tax_amount CHECK (after_tax_amount >= 0)
+);
+
+-- migrate:down
+DROP TABLE IF EXISTS orders;
