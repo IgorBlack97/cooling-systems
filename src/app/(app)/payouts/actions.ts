@@ -31,5 +31,8 @@ export async function markGivenAction(orderId: string): Promise<ActionResult> {
 
 export async function unmarkGivenAction(orderId: string): Promise<ActionResult> {
   await requireSession();
-  return attempt(() => payouts().unmarkGiven(orderId));
+  return attempt(() => {
+    const order = orders().getOrder(orderId);
+    payouts().unmarkGiven({ orderId, payoutKop: order.payoutKop, paid: order.paymentStatus === "paid", cancelled: order.cancelled });
+  });
 }

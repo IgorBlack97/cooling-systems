@@ -959,6 +959,271 @@
       ],
       "file": "docs/features/cooling-systems/tasks/t38-deploy-runbook-and-compose.md",
       "status": "done"
+    },
+    {
+      "id": "T39",
+      "title": "Виправити баланс виплат: `given` не зменшується, `unmarkGiven` перевіряє стан",
+      "layer": "app",
+      "deps": [
+        "T15"
+      ],
+      "acs": [
+        "AC-71",
+        "AC-32",
+        "AC-50",
+        "AC-54",
+        "AC-70"
+      ],
+      "dod": "markGiven додає лише відсутню готівку й ніколи не зменшує given; unmarkGiven відмовляє, якщо рядок не «віддано»/замовлення скасоване чи не оплачене; інтеграційні тести на сценарії з review G1 (A=681/C=500; застаріла вкладка).",
+      "files_hint": [
+        "src/modules/payouts/domain/payout.ts",
+        "src/modules/payouts/app/service.ts",
+        "tests/payouts.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t39-review-fix-g1.md",
+      "status": "done"
+    },
+    {
+      "id": "T40",
+      "title": "Показати на екрані виплат різницю due≠given і дії «довіддати» та «зняти відмітку»; попередження «100 грн» з domain",
+      "layer": "ui",
+      "deps": [
+        "T39"
+      ],
+      "acs": [
+        "AC-57",
+        "AC-26",
+        "AC-70"
+      ],
+      "dod": "Рядок у «Коригуванні» показує залишок в обидва боки (належить/переплачено) і має дії; попередження про прибуток <100 грн береться з payoutBelowThreshold (не з payoutKop===0).",
+      "files_hint": [
+        "src/app/(app)/payouts/payouts-view.tsx",
+        "src/modules/payouts/domain/balance.ts",
+        "src/modules/payouts/app/service.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t40-review-fix-g1-g11.md",
+      "status": "todo"
+    },
+    {
+      "id": "T41",
+      "title": "Заморозити гроші перенесених замовлень при редагуванні та заборонити зміну їхньої суми",
+      "layer": "app",
+      "deps": [
+        "T18"
+      ],
+      "acs": [
+        "AC-40",
+        "AC-51",
+        "AC-53",
+        "AC-67"
+      ],
+      "dod": "Для origin=imported updateOrder не перераховує прибуток і виплату та не викликає syncDue; зміна суми або «без податку» → AppError; тест «змінено лише ім'я/ТТН — net/payout/due ті самі»; spec AC-67 звужено для перенесених.",
+      "files_hint": [
+        "src/modules/orders/app/write.ts",
+        "src/app/_lib/order-form.ts",
+        "tests/orders-edit.test.ts",
+        "docs/features/cooling-systems/spec.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t41-review-fix-g2.md",
+      "status": "todo"
+    },
+    {
+      "id": "T42",
+      "title": "Перевіряти активність довідника лише при зміні посилання; виключити архівовані зі «Закінчується»",
+      "layer": "app",
+      "deps": [
+        "T16",
+        "T14"
+      ],
+      "acs": [
+        "AC-64",
+        "AC-67",
+        "AC-59",
+        "AC-07",
+        "AC-36"
+      ],
+      "dod": "Незмінене архівне джерело/магазин/компонент не блокує збереження; форма редагування показує поточне архівне джерело; архівований компонент не потрапляє в low-stock.",
+      "files_hint": [
+        "src/modules/orders/app/write.ts",
+        "src/modules/inventory/app/service.ts",
+        "src/app/(app)/orders/[id]/page.tsx",
+        "src/modules/dashboard/app/get-dashboard.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t42-review-fix-g3.md",
+      "status": "todo"
+    },
+    {
+      "id": "T43",
+      "title": "Блокування входу на 15 хвилин від десятої невдачі й резервування спроби до хешування",
+      "layer": "app",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-03"
+      ],
+      "dod": "login_locks (нова міграція) зберігає blocked_until від десятої невдачі; спроба резервується в одній синхронній транзакції до scrypt; тести: розтягнуті в часі невдачі й понад 10 паралельних спроб.",
+      "files_hint": [
+        "src/modules/auth/app/service.ts",
+        "src/modules/auth/infra",
+        "src/shared/db/schema",
+        "migrations",
+        "tests/auth.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t43-review-fix-g4.md",
+      "status": "todo"
+    },
+    {
+      "id": "T44",
+      "title": "Довести імпорт до справжньої таблиці: рішення «пропустити», рядки без назви, попередження про коефіцієнт",
+      "layer": "app",
+      "deps": [
+        "T22",
+        "T23"
+      ],
+      "acs": [
+        "AC-39",
+        "AC-40",
+        "AC-41"
+      ],
+      "dod": "decisions уміють «пропустити» і значення полів та діють на партії; заповнені рядки без назви потрапляють у pending й у expect; попередження про коефіцієнт; 0.91 і 91 приймаються. Питання до Власника: джерело чистого прибутку замість BJ і збереження назви (AZ) — виконано після відповіді.",
+      "files_hint": [
+        "src/modules/import",
+        "src/modules/orders/app/import-orders.ts",
+        "tests/import.test.ts",
+        "docs/features/cooling-systems/import-mapping.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t44-review-fix-g5.md",
+      "status": "todo"
+    },
+    {
+      "id": "T45",
+      "title": "Виправити розрахунок у формі замовлення: ручний вибір, нестача, помилки preview, preview редагування",
+      "layer": "ui",
+      "deps": [
+        "T30",
+        "T32"
+      ],
+      "acs": [
+        "AC-10",
+        "AC-11",
+        "AC-12",
+        "AC-21",
+        "AC-67",
+        "AC-68",
+        "AC-75"
+      ],
+      "dod": "Ручний режим завжди передає picks (порожній = усе бракує); при нестачі чи помилці preview суми не показуються; preview редагування використовує активні розподіли замовлення.",
+      "files_hint": [
+        "src/app/_lib/order-form.ts",
+        "src/modules/orders/app/write.ts",
+        "src/app/(app)/orders/new/order-form.tsx"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t45-review-fix-g6.md",
+      "status": "todo"
+    },
+    {
+      "id": "T46",
+      "title": "Підсилити тести: e2e AC-71/54/68/55, перевірка «віддано» що може впасти, охоронець Server Actions",
+      "layer": "tests",
+      "deps": [
+        "T39",
+        "T40",
+        "T45"
+      ],
+      "acs": [
+        "AC-71",
+        "AC-54",
+        "AC-68",
+        "AC-55",
+        "AC-02",
+        "AC-25"
+      ],
+      "dod": "Додані відсутні кроки test-plan; assertions «віддано» перевіряють data-status; server-actions-guard ловить інші форми експорту й inline use server, виняток лише loginAction.",
+      "files_hint": [
+        "tests/e2e",
+        "tests/orders-status.test.ts",
+        "tests/server-actions-guard.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t46-review-fix-g7.md",
+      "status": "todo"
+    },
+    {
+      "id": "T47",
+      "title": "Закрити витік приватних файлів: .gitignore, .dockerignore, резервна копія з WAL",
+      "layer": "infra",
+      "deps": [
+        "T38"
+      ],
+      "acs": [],
+      "dod": "*.xlsx у .gitignore; **/.env* і **/*.xlsx у .dockerignore; бекап у README через VACUUM INTO/.backup; чистку історії git не робимо.",
+      "files_hint": [
+        ".gitignore",
+        ".dockerignore",
+        "deploy/README.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t47-review-fix-g8.md",
+      "status": "todo"
+    },
+    {
+      "id": "T48",
+      "title": "Додати заголовки безпеки й прибрати X-Powered-By",
+      "layer": "infra",
+      "deps": [
+        "T26"
+      ],
+      "acs": [],
+      "dod": "headers() із CSP, frame-ancestors, nosniff, Referrer-Policy, HSTS; poweredByHeader:false; тест на заголовки.",
+      "files_hint": [
+        "next.config.ts",
+        "tests"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t48-review-fix-g9.md",
+      "status": "todo"
+    },
+    {
+      "id": "T49",
+      "title": "Сесії й пароль: logout відкликає всі сесії, cookie продовжується й видаляється з Secure, CLI зміни пароля, ліміт двох акаунтів",
+      "layer": "app",
+      "deps": [
+        "T12",
+        "T26"
+      ],
+      "acs": [
+        "AC-04"
+      ],
+      "dod": "accounts passwd <login>; відмова створити третій акаунт; logout → deleteSessionsOfAccount; cookie з новим Max-Age при активності; видалення __Host-session з Secure.",
+      "files_hint": [
+        "src/modules/auth/app/service.ts",
+        "src/cli/accounts.ts",
+        "src/app/_lib/session.ts",
+        "deploy/README.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t49-review-fix-g10.md",
+      "status": "todo"
+    },
+    {
+      "id": "T50",
+      "title": "Прибрати розбіжності: AC-64 про пресет, цілі picks у planAllocation, одна функція вартості друку",
+      "layer": "app",
+      "deps": [
+        "T7",
+        "T17"
+      ],
+      "acs": [
+        "AC-64",
+        "AC-10",
+        "AC-61"
+      ],
+      "dod": "spec AC-64 і текст підтвердження: пресет видаляється завжди; planAllocation вимагає ціле >0 для кожного pick; printCostKop у domain/money.ts.",
+      "files_hint": [
+        "src/modules/inventory/domain/allocation.ts",
+        "src/modules/orders/domain/money.ts",
+        "src/modules/orders/app/write.ts",
+        "docs/features/cooling-systems/spec.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t50-review-fix-g11-g12.md",
+      "status": "todo"
     }
   ]
 }

@@ -1,6 +1,5 @@
 import { createCatalogService } from "../../src/modules/inventory/app";
 import { createOrderSourcesService } from "../../src/modules/orders/app/sources";
-import { createPayoutsService } from "../../src/modules/payouts/app";
 import { createCancelOrderService } from "../../src/modules/orders/app/cancel-order";
 import { createOrdersReadService } from "../../src/modules/orders/app/read";
 import { createDb } from "../../src/shared/db/client";
@@ -18,10 +17,9 @@ export function cancelOrdersMadeByTests(): number {
   try {
     const read = createOrdersReadService({ db });
     const cancel = createCancelOrderService({ db });
-    const payouts = createPayoutsService({ db });
     const made = read.listOrders().filter((o) => o.orderNumber > SEED_ORDER_COUNT && o.origin === "system");
     for (const order of made) {
-      payouts.unmarkGiven(order.id);
+      db.$client.prepare("UPDATE payouts SET given_kop = 0, is_given = 0, given_at = NULL WHERE order_id = ?").run(order.id);
       if (!order.cancelled) cancel.cancelOrder(order.id);
     }
     return made.length;

@@ -4,7 +4,7 @@ import { runInTransaction, type UnitOfWork, uowDb } from "../../../shared/db/uni
 import { AppError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
 import { type Balance, balanceOf, type BalanceRow, classify, type PayoutKind, pendingKop } from "../domain/balance";
-import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow } from "../domain/payout";
+import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, unmarkGiven } from "../domain/payout";
 import {
   balanceExcluding,
   findPayoutByOrder,
@@ -86,17 +86,18 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
         const record = findPayoutByOrder(tx, fact.orderId);
         if (!record) throw notFound();
         const next = markGiven(asRow(record, fact), balanceExcluding(tx, fact.orderId));
-        if (record.isGiven === 1 && next.isGiven) return;
+        if (record.isGiven === 1 && next.givenKop === record.givenKop) return;
         updatePayoutRow(tx, fact.orderId, { givenKop: next.givenKop, isGiven: 1, givenAt: stamp(), updatedAt: stamp() });
       });
     },
 
-    unmarkGiven(orderId: string): void {
+    unmarkGiven(fact: OrderFact): void {
       runInTransaction(db, (uow) => {
         const tx = uowDb(uow);
-        const record = findPayoutByOrder(tx, orderId);
+        const record = findPayoutByOrder(tx, fact.orderId);
         if (!record) throw notFound();
-        updatePayoutRow(tx, orderId, { givenKop: 0, isGiven: 0, givenAt: null, updatedAt: stamp() });
+        const next = unmarkGiven(asRow(record, fact));
+        updatePayoutRow(tx, fact.orderId, { givenKop: next.givenKop, isGiven: 0, givenAt: null, updatedAt: stamp() });
       });
     },
 

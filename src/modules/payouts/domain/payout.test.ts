@@ -84,6 +84,35 @@ describe("markGiven", () => {
   });
 });
 
+describe("markGiven never lowers what was already given (AC-71, AC-32, AC-50)", () => {
+  it("keeps cash that was given before when the order is paid again and nothing is outstanding", () => {
+    const next = markGiven(row({ dueKop: 68100, givenKop: 68100 }), -50000);
+    expect(next).toMatchObject({ givenKop: 68100, isGiven: true });
+  });
+
+  it("keeps a given amount above due", () => {
+    expect(markGiven(row({ dueKop: 49500, givenKop: 68100, isGiven: true }), 0).givenKop).toBe(68100);
+  });
+
+  it("adds only the missing cash when due grew after the payout was given", () => {
+    expect(markGiven(row({ dueKop: 86700, givenKop: 68100, isGiven: true }), 0)).toMatchObject({ givenKop: 86700, isGiven: true });
+  });
+
+  it("offsets debt against the missing part only", () => {
+    expect(markGiven(row({ dueKop: 86700, givenKop: 68100, isGiven: true }), -10000).givenKop).toBe(76700);
+  });
+});
+
+describe("unmarkGiven state check", () => {
+  it("refuses a row that is not marked as given", () => {
+    expect(codeOf(() => unmarkGiven(row({ isGiven: false })))).toBe("payout.not_given");
+  });
+
+  it.each([{ paid: false }, { cancelled: true }])("refuses when the order is no longer payable %j", (over) => {
+    expect(codeOf(() => unmarkGiven(row({ isGiven: true, givenKop: 68100, ...over })))).toBe("payout.not_payable");
+  });
+});
+
 describe("unmarkGiven (AC-70)", () => {
   it("zeroes the given amount and returns the payout to 'not given'", () => {
     const next = unmarkGiven(row({ givenKop: 68100, isGiven: true }));

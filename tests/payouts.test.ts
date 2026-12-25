@@ -73,13 +73,13 @@ describe("payouts", () => {
       const f = fact("o1", 68100, true);
       create(f);
       pay().markGiven(f);
-      pay().unmarkGiven("o1");
+      pay().unmarkGiven(f);
       expect(row("o1")).toMatchObject({ given: 0, isGiven: 0, givenAt: null });
       expect(pay().getPayouts([f]).balance.owedKop).toBe(68100);
     });
 
     it("reports an unknown order", () => {
-      expect(errorOf(() => pay().unmarkGiven("nope")).code).toBe("payout.not_found");
+      expect(errorOf(() => pay().unmarkGiven(fact("nope", 100, true))).code).toBe("payout.not_found");
     });
   });
 
@@ -125,6 +125,53 @@ describe("payouts", () => {
       pay().markGiven(f);
       sync(fact("o1", 70000, true));
       expect(row("o1")).toMatchObject({ due: 70000, given: 68100, isGiven: 1 });
+    });
+  });
+
+  describe("review G1: the father's debt survives mark/unmark", () => {
+    it("does not erase another order's debt when a re-paid order is marked given again (AC-71, AC-32)", () => {
+      const a = fact("o1", 68100, true);
+      const c = fact("o2", 50000, true);
+      create(a);
+      create(c);
+      pay().markGiven(a);
+      pay().markGiven(c);
+      const cancelledC = fact("o2", 50000, true, true);
+      sync(cancelledC);
+      sync(fact("o1", 68100, false));
+      sync(a);
+      pay().markGiven(a);
+      expect(row("o1")).toMatchObject({ due: 68100, given: 68100, isGiven: 1 });
+      expect(pay().getPayouts([a, cancelledC]).balance.balanceKop).toBe(-50000);
+    });
+
+    it("hands over only the missing cash after the sale price was raised (AC-57)", () => {
+      const f = fact("o1", 68100, true);
+      create(f);
+      pay().markGiven(f);
+      const raised = fact("o1", 86700, true);
+      sync(raised);
+      expect(pay().getPayouts([raised]).balance.balanceKop).toBe(18600);
+      pay().markGiven(raised);
+      expect(row("o1")).toMatchObject({ due: 86700, given: 86700, isGiven: 1 });
+      expect(pay().getPayouts([raised]).balance.balanceKop).toBe(0);
+    });
+
+    it("refuses to unmark a payout of a cancelled order from a stale screen (AC-32, AC-54)", () => {
+      const f = fact("o1", 68100, true);
+      create(f);
+      pay().markGiven(f);
+      const cancelled = fact("o1", 68100, true, true);
+      sync(cancelled);
+      expect(errorOf(() => pay().unmarkGiven(cancelled)).code).toBe("payout.not_payable");
+      expect(row("o1")).toMatchObject({ due: 0, given: 68100 });
+      expect(pay().getPayouts([cancelled]).balance.debtKop).toBe(68100);
+    });
+
+    it("refuses to unmark a payout that was never given", () => {
+      const f = fact("o1", 68100, true);
+      create(f);
+      expect(errorOf(() => pay().unmarkGiven(f)).code).toBe("payout.not_given");
     });
   });
 
