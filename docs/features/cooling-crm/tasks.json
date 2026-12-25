@@ -181,7 +181,7 @@
         "tests/integration/"
       ],
       "file": "docs/features/cooling-crm/tasks/inventory-order-parts.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T10",

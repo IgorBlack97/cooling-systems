@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/data/", "src/modules/inventory/index.ts", "t
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T9 — Додати взяття та повернення запчастин замовлення
