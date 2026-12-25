@@ -1,0 +1,48 @@
+{
+  "name": "cooling-crm",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 4888",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 4888",
+    "lint": "eslint .",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "db:up": "docker compose up -d --wait",
+    "db:migrate": "dbmate --no-dump-schema migrate",
+    "db:rollback": "dbmate --no-dump-schema rollback",
+    "db:migrate:test": "dbmate --env TEST_DATABASE_URL --no-dump-schema migrate",
+    "db:rollback:test": "dbmate --env TEST_DATABASE_URL --no-dump-schema rollback"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "decimal.js": "^10.6.0",
+    "lucide-react": "^1.96.0",
+    "mysql2": "^3.27.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "dbmate": "^2.39.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

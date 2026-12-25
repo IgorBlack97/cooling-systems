@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Throwaway values for a database that lives only for this job.
+      MYSQL_ROOT_PASSWORD: ci-root
+      MYSQL_PASSWORD: ci
+      DATABASE_URL: mysql://cooling:ci@127.0.0.1:3307/cooling_crm
+      TEST_DATABASE_URL: mysql://cooling:ci@127.0.0.1:3307/cooling_crm_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm db:up
+      - run: pnpm db:migrate:test
+      - run: pnpm db:rollback:test
+      - run: pnpm db:migrate:test
+      - run: pnpm test:integration

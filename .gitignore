@@ -6,3 +6,8 @@ private-data/
 node_modules/
 .next/
 .env*
+!.env.example
+.worktrees/
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

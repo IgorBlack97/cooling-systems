@@ -1,0 +1,27 @@
+name: cooling-crm
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: cooling-crm-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set it in .env}
+      MYSQL_DATABASE: cooling_crm
+      MYSQL_USER: cooling
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set it in .env}
+    ports:
+      # Loopback only: the database must not be reachable from the network.
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP on purpose: the temporary server used during initialisation has no networking.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  db-data:
