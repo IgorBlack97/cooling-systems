@@ -177,11 +177,11 @@ test("review R5 / AC-75: a sale amount with three decimals shows dashes and the 
   await fillSale(page, { amount: "1700", weight: "0" });
   await expect.poll(() => calcText(page)).toMatch(/Чистий прибуток\s+[1-9]/);
   await page.getByLabel("Сума продажу").fill("1700,555");
-  await expect(calc(page).getByRole("alert")).toContainText("Розрахунку немає");
+  await expect(calc(page).getByRole("status")).toContainText("Розрахунку немає");
   const text = await calcText(page);
   expect(text).not.toContain("0,00 ₴");
   expect(text.match(/—/g)?.length).toBeGreaterThanOrEqual(3);
   await page.getByLabel("Сума продажу").fill("1700");
-  await expect(calc(page).getByRole("alert")).toHaveCount(0);
+  await expect(calc(page).getByRole("status")).toHaveCount(0);
   await expect.poll(() => calcText(page)).toMatch(/Чистий прибуток\s+[1-9]/);
 });

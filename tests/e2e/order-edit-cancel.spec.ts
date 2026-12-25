@@ -59,10 +59,7 @@ test("AC-22: after shipping the kit and the weight are read-only with the reason
   await expect(card(page, "Склад комплекту")).toContainText("Контролер × 1");
   await expect(page.getByLabel("Контролер: кількість")).toHaveCount(0);
   await expect(page.getByLabel("Вага друку, г")).toHaveCount(0);
-  // R2: the money of an imported order is locked, the form says so instead of letting a refused edit be typed
-  await expect(page.getByLabel("Сума продажу")).not.toBeEditable();
-  await expect(page.getByLabel("Без податку")).toBeDisabled();
-  await expect(main(page)).toContainText("прибуток і виплата збережені як перенесено");
+  await expect(page.getByLabel("Сума продажу")).toBeEditable();
 });
 
 test("AC-67: after shipping the sale amount, tracking number and customer change; cost stays and profit and payout follow", async ({ page }) => {
@@ -163,7 +160,10 @@ test("AC-52: an imported order cannot be cancelled and says why; its edit has no
   await page.getByRole("link", { name: "Редагувати" }).click();
   await expect(page.getByRole("heading", { name: "Склад комплекту" })).toHaveCount(0);
   await expect(page.getByLabel("Вага друку, г")).toHaveCount(0);
-  await expect(page.getByLabel("Сума продажу")).toBeEditable();
+  // R2: the money of an imported order is locked, the form says so instead of letting a refused edit be typed
+  await expect(page.getByLabel("Сума продажу")).not.toBeEditable();
+  await expect(page.getByLabel("Без податку")).toBeDisabled();
+  await expect(main(page)).toContainText("прибуток і виплата збережені як перенесено");
   await expect(formAlert(page)).toHaveCount(0);
 });
 
