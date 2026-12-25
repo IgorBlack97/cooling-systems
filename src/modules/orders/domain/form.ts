@@ -1,4 +1,6 @@
+import type { PartRequest } from "@/modules/inventory";
 import { formatPlain, parseDecimal } from "@/shared/money";
+import type { Source } from "./order";
 import { type Amounts, calculateAmounts, type CostPart } from "./amounts";
 import type { OrderInput } from "./order-schema";
 
@@ -60,4 +62,41 @@ export function previewAmounts(values: OrderInput, parts: readonly CostPart[]): 
     kitCount,
     parts,
   });
+}
+// The order as it was saved, in the form's strings.
+export type SavedOrder = {
+  ttn: string;
+  kitName: string | null;
+  customerName: string | null;
+  phone: string | null;
+  source: Source | null;
+  comment: string | null;
+  kitCount: number;
+  weightGrams: string;
+  salePrice: string;
+  gramPrice: string;
+  taxPercent: string;
+  taxExempt: boolean;
+  ownerFeePerKit: string;
+  contractorManual: string | null;
+};
+
+export function orderValues(order: SavedOrder, parts: readonly PartRequest[]): OrderInput {
+  return {
+    ttn: order.ttn,
+    kitName: order.kitName ?? "",
+    customerName: order.customerName ?? "",
+    phone: order.phone ?? "",
+    source: order.source ?? "",
+    comment: order.comment ?? "",
+    kitCount: String(order.kitCount),
+    weightGrams: formatPlain(order.weightGrams),
+    salePrice: formatPlain(order.salePrice, 2),
+    gramPrice: formatPlain(order.gramPrice, 2),
+    taxPercent: formatPlain(order.taxPercent),
+    taxExempt: order.taxExempt,
+    ownerFeePerKit: formatPlain(order.ownerFeePerKit, 2),
+    contractorManual: order.contractorManual === null ? "" : formatPlain(order.contractorManual, 2),
+    parts: parts.map(({ batchId, quantity }) => ({ batchId, quantity: String(quantity) })),
+  };
 }

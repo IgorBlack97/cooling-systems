@@ -417,7 +417,7 @@
         "src/app/orders/[id]/"
       ],
       "file": "docs/features/cooling-crm/tasks/order-page-existing.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T20",

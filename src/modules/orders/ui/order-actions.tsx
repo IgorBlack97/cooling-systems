@@ -1,0 +1,107 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { ActionResult } from "@/shared/lib/validation";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
+import { FormAlert } from "@/shared/ui/form-alert";
+import { Label } from "@/shared/ui/label";
+import { useServerAction } from "@/shared/ui/use-server-action";
+import { cancelOrder, deleteOrder, setOrderPaid } from "../actions/close-order";
+import { setOrderStatus } from "../actions/update-order";
+import type { Order } from "../data/orders";
+import { refusal } from "../domain/rules";
+import { StatusSelect } from "./status-select";
+
+const CONFIRMATIONS = {
+  cancel: {
+    title: "Скасувати замовлення",
+    text: "Запчастини повернуться на склад, суми стануть 0. Відновити не можна.",
+    button: "Скасувати",
+    action: cancelOrder,
+  },
+  delete: {
+    title: "Видалити замовлення",
+    text: "Воно зникне зі списку й боргу. Відновити не можна.",
+    button: "Видалити",
+    action: deleteOrder,
+  },
+};
+
+// The switches and buttons of a saved order. They act at once, without "Save".
+export function OrderActions({ order }: { order: Order }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState<keyof typeof CONFIRMATIONS | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const { pending, fault, run } = useServerAction();
+
+  function act(action: () => Promise<ActionResult>, leave = false) {
+    setMessage(null);
+    run(async () => {
+      const result = await action();
+      setConfirming(null);
+      if (!result.ok) return setMessage(result.message);
+      if (leave) router.push("/orders");
+    });
+  }
+
+  if (order.deletedAt) return <Badge variant="destructive">Видалене</Badge>;
+
+  const confirmation = confirming && CONFIRMATIONS[confirming];
+
+  return (
+    <div className="flex flex-1 flex-wrap items-center gap-4">
+      {refusal(order, "status") ? (
+        <Badge variant="destructive">Скасоване</Badge>
+      ) : (
+        <>
+          <StatusSelect
+            order={order}
+            disabled={pending}
+            onChange={(status) => act(() => setOrderStatus(order.id, status))}
+          />
+          <Label>
+            <Checkbox
+              checked={Boolean(order.paidAt)}
+              disabled={pending}
+              onCheckedChange={(paid) => act(() => setOrderPaid(order.id, paid))}
+            />
+            Виплачено підряднику
+          </Label>
+        </>
+      )}
+      <div className="ml-auto flex gap-2">
+        {!refusal(order, "cancel") && (
+          <Button type="button" variant="outline" onClick={() => setConfirming("cancel")}>
+            Скасувати
+          </Button>
+        )}
+        <Button type="button" variant="destructive" onClick={() => setConfirming("delete")}>
+          Видалити
+        </Button>
+      </div>
+      <FormAlert message={message} fault={fault} />
+      {confirmation && (
+        <Dialog open onOpenChange={(open) => !open && setConfirming(null)}>
+          <DialogContent>
+            <DialogTitle>
+              {confirmation.title} №{order.id}?
+            </DialogTitle>
+            <DialogDescription>{confirmation.text}</DialogDescription>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setConfirming(null)}>
+                Назад
+              </Button>
+              <Button type="button" disabled={pending} onClick={() => act(() => confirmation.action(order.id), true)}>
+                {confirmation.button}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}

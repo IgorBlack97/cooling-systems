@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { newOrderValues, previewAmounts } from "./form";
+import { newOrderValues, orderValues, previewAmounts } from "./form";
+import { orderSchema } from "./order-schema";
+import { amountsChanged } from "./rules";
 
 const values = newOrderValues({ gramPrice: "0.6000", taxPercent: "7.00", ownerFeePerKit: "100.00" });
 
@@ -37,4 +39,29 @@ test.each([
   ["kitCount", "1,5"],
 ])("shows nothing instead of a wrong number for %s = %j", (field, value) => {
   expect(previewAmounts({ ...values, [field]: value }, [])).toBeNull();
+});
+
+test("an opened order shows its saved values, unchanged when saved again (AC-16, AC-17)", () => {
+  const order = {
+    ttn: "TEST-1",
+    kitName: null,
+    customerName: "Test",
+    phone: null,
+    source: null,
+    comment: null,
+    kitCount: 2,
+    weightGrams: "120.00",
+    salePrice: "1600.00",
+    gramPrice: "0.1250",
+    taxPercent: "7.00",
+    taxExempt: true,
+    ownerFeePerKit: "90.00",
+    contractorManual: "-40.50",
+  };
+
+  const values = orderValues(order, [{ batchId: 5, quantity: 3 }]);
+  const parsed = orderSchema.parse(values);
+
+  expect(values).toMatchObject({ gramPrice: "0,125", source: "", kitName: "", parts: [{ batchId: 5, quantity: "3" }] });
+  expect(amountsChanged({ ...order, parts: [{ batchId: 5, quantity: 3 }] }, parsed)).toBe(false);
 });
