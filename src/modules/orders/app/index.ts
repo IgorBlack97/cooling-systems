@@ -9,6 +9,7 @@ import { createOrdersWriteService, type OrdersWriteService } from "./write";
 export type { OrderDetails, OrdersReadService, OrderSummary } from "./read";
 export type { Settings, SettingsService } from "./settings";
 export type { ImportOrderRow } from "./import-orders";
+export { importedOrderMoney } from "./import-orders";
 export type { OrderSourcesService } from "./sources";
 export type { OrderStatusService } from "./change-status";
 export type { CancelOrderService } from "./cancel-order";

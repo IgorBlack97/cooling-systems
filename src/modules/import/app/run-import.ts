@@ -2,9 +2,11 @@ import type { Db } from "../../../shared/db/client";
 import { runInTransaction } from "../../../shared/db/unit-of-work";
 import { AppError } from "../../../shared/errors";
 import { createInventoryService } from "../../inventory/app";
+import { importedOrderMoney } from "../../orders/app/import-orders";
 import { createOrdersReadService } from "../../orders/app/read";
 import { createOrdersWriteService } from "../../orders/app/write";
 import { createPayoutsService } from "../../payouts/app";
+import { assertValidDecisions } from "../domain/decisions";
 import { type BatchDecision, type ColorRules, mapRows, type MappedImport, type RowDecision } from "../domain/map-rows";
 import { assertResolved, buildReport, type ImportReport, reconcile, type SheetTotals } from "../domain/report";
 import { DEFAULT_LAYOUT, extractRows, type Layout } from "../infra/extract-rows";
@@ -37,20 +39,24 @@ export type RunImportInput = { db: Db; file: string; write: boolean; config?: Im
  * a report that matches the totals of the sheet, and puts batches, orders and payouts in one transaction.
  */
 export function runImport({ db, file, write, config = {}, now = () => new Date() }: RunImportInput): ImportResult {
+  assertValidDecisions(config.decisions, config.batchDecisions); // a typo in a decision is refused by name before anything is read
   const layout: Layout = { ...DEFAULT_LAYOUT, ...config.layout };
   const mapped: MappedImport = mapRows(extractRows(readWorkbook(file), layout), {
     colorRules: config.colorRules,
     decisions: config.decisions,
     batchDecisions: config.batchDecisions,
+    priceOrder: importedOrderMoney,
   });
   const report = buildReport(mapped);
   const reconciliation = config.expect ? reconcile(report, config.expect) : null;
   const warnings: string[] = [];
-  if (!layout.payoutColumn) warnings.push("Колонку виплат не задано: усі виплати прочитано як 0, сума «невіддано Батькові» не є достовірною.");
+  if (!layout.payoutColumn) {
+    warnings.push("Колонку виплат не задано: виплати розраховано від чистого прибутку (прибуток мінус 100 грн), а не прочитано з таблиці; звірте суму «невіддано Батькові».");
+  }
   if (!layout.taxCoeffColumn) {
     warnings.push(`Колонку коефіцієнта податку не задано: усі замовлення отримають ${layout.defaultTaxCoeffHundredths / 100}, а історичні 0,9 / 0,91 буде втрачено.`);
   }
-  if (report.skippedCount > 0) warnings.push(`${report.skippedCount} рядків пропущено за рішенням Власника.`);
+  if (report.skippedCount > 0) warnings.push(`${report.skippedCount} рядків пропущено за рішенням Власника (їх названо у звіті): відніміть їх суми від значень «expect».`);
   if (mapped.batches.some((b) => b.purchaseDate === null)) warnings.push("У таблиці немає дат закупівлі: партії впорядковано за порядком рядків.");
   if (report.assumedInitialQuantityCount > 0) warnings.push(`${report.assumedInitialQuantityCount} партій без початкової кількості: прийнято залишок.`);
 

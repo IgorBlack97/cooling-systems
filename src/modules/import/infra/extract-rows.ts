@@ -24,13 +24,12 @@ export type Layout = {
     source: string;
     cost: string;
     sale: string;
-    netProfit: string;
     customer?: string;
     tracking?: string;
   };
   /** Stored tax coefficient column in whole hundredths (93); when absent `defaultTaxCoeffHundredths` is used. */
   taxCoeffColumn?: string;
-  /** Stored payout column in UAH; when absent every payout is read as 0 and the totals check shows it. */
+  /** Stored payout column in UAH; when absent the payout is derived from the profit by the orders rule (review R4). */
   payoutColumn?: string;
   defaultTaxCoeffHundredths: number;
 };
@@ -45,7 +44,7 @@ export const DEFAULT_LAYOUT: Layout = {
     { category: "psu", name: "AB", store: "AC", quantity: "AD", unitPrice: "AE", remaining: "AG", color: ["AA", "AB"] },
     { category: "extra", name: "AN", store: "AO", quantity: "AP", unitPrice: "AQ", remaining: "AS", color: ["AM", "AN"] },
   ],
-  orders: { number: "AY", title: "AZ", source: "BA", cost: "BH", sale: "BI", netProfit: "BJ", customer: "BL", tracking: "BO" },
+  orders: { number: "AY", title: "AZ", source: "BA", cost: "BH", sale: "BI", customer: "BL", tracking: "BO" },
   defaultTaxCoeffHundredths: 93,
 };
 
@@ -81,6 +80,19 @@ function firstFill(sheet: Sheet, columns: string[], row: number): string | null 
 }
 
 /**
+ * `whole.fraction` in hundredths when the fraction is a two-digit value followed by a long run of float noise
+ * (nine zeros or nine nines or more), else null. Pure string work, no float arithmetic.
+ */
+function noiseHundredths(whole: number, fraction: string): number | null {
+  if (fraction.length < 12) return null;
+  const head = Number(fraction.slice(0, 2));
+  const tail = fraction.slice(2);
+  if (/^0{9,}\d*$/.test(tail)) return whole * 100 + head;
+  if (/^9{9,}\d*$/.test(tail)) return whole * 100 + head + 1;
+  return null;
+}
+
+/**
  * A tax coefficient as the sheet may write it: whole hundredths (91, 93.0) or a fraction (0.91, 0,93, 1).
  * Anything else (including a third decimal) is NaN, so the row goes pending.
  */
@@ -89,6 +101,12 @@ export function hundredths(text: string | null | undefined): number {
   if (!m) return NOT_A_NUMBER;
   const whole = Number(m[1]);
   const fraction = m[2] ?? "";
+  // Binary noise of a long decimal (0.93000000000000005, 0.9299999999999999) is absorbed; a real third decimal (0.925) is not.
+  const noisy = noiseHundredths(whole, fraction);
+  if (noisy !== null) {
+    if (whole >= 2) return noisy % 100 === 0 ? noisy / 100 : NOT_A_NUMBER;
+    return noisy >= 1 && noisy <= 100 ? noisy : NOT_A_NUMBER;
+  }
   if (whole >= 2) return /^0*$/.test(fraction) ? whole : NOT_A_NUMBER;
   if (fraction.length > 2) return NOT_A_NUMBER;
   return whole * 100 + Number(fraction.padEnd(2, "0"));
@@ -138,8 +156,9 @@ export function extractRows(workbook: Workbook, layout: Layout = DEFAULT_LAYOUT)
       saleKop: kopecks(clean(sheet.cell(o.sale, n))),
       costKop: kopecks(clean(sheet.cell(o.cost, n))),
       taxCoeffHundredths: layout.taxCoeffColumn ? hundredths(clean(sheet.cell(layout.taxCoeffColumn, n))) : layout.defaultTaxCoeffHundredths,
-      netProfitKop: kopecks(clean(sheet.cell(o.netProfit, n))),
-      payoutKop: layout.payoutColumn ? kopecks(clean(sheet.cell(layout.payoutColumn, n))) : 0,
+      // The `Націнка` column (BJ) is not read: the profit is priced by the order rule, as the owner decided (review R4).
+      netProfitKop: null,
+      payoutKop: layout.payoutColumn ? kopecks(clean(sheet.cell(layout.payoutColumn, n))) : null,
       color: firstFill(sheet, [o.number, o.title], n),
     };
     rows.push(order);

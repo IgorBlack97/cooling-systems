@@ -131,6 +131,11 @@ describe("one-time import from Excel", () => {
       expect(hundredths("0.915")).toBeNaN();
     });
 
+    it("review R4: absorbs binary noise of a coefficient but still refuses a real third decimal", () => {
+      expect([hundredths("0.93000000000000005"), hundredths("0.9299999999999999"), hundredths("0.91000000000000003"), hundredths("93.00000000000001"), hundredths("92.99999999999999")]).toEqual([93, 93, 91, 93, 93]);
+      expect([hundredths("0.9251"), hundredths("0.925"), hundredths("93.5")].every(Number.isNaN)).toBe(true);
+    });
+
     it("transfers a sheet whose whole numbers are stored as 3.0", () => {
       const cells = sheetCells({ F8: { v: null }, AY7: { v: "101.0" as unknown as number, fill: GREEN } });
       expect(run(file(cells), base).report.pending).toEqual([]);
@@ -207,13 +212,13 @@ describe("one-time import from Excel", () => {
       expect(payout(102)).toEqual({ due: 0, given: 0, isGiven: 0 });
     });
 
-    it("AC-40: a stored coefficient of 0,91 and a hand-written cost are shown unchanged", () => {
+    it("AC-40: a stored coefficient of 0,91 and a hand-written cost are kept, and the profit follows them", () => {
       const cells = sheetCells({ BK7: 91, BK8: 93 });
       run(file(cells), { ...base, layout: { taxCoeffColumn: "BK" }, expect: expected }, true);
       const card = createOrdersReadService({ db: t.db }).getOrder(
         (t.db.$client.prepare("SELECT id FROM orders WHERE order_number = 101").get() as { id: string }).id,
       );
-      expect(card).toMatchObject({ taxCoeffHundredths: 91, costKop: 80000, netProfitKop: 78100, origin: "imported" });
+      expect(card).toMatchObject({ taxCoeffHundredths: 91, costKop: 80000, netProfitKop: 74700, origin: "imported" }); // 1 700 × 0,91 − 800: the owner chose the formula (review R4)
     });
 
     it("new orders are created after the import with the next number (AC-65)", () => {
@@ -311,6 +316,73 @@ describe("one-time import from Excel", () => {
       const decisions = { 9: { payment: "paid" as const, delivery: "shipped" as const, payoutGiven: false } };
       run(file(unclear()), { ...base, decisions, expect: { ...expected, ordersCount: 3, saleTotalKop: expected.saleTotalKop + 2000, costTotalKop: expected.costTotalKop + 1000 } }, true);
       expect(t.db.$client.prepare("SELECT order_number FROM orders ORDER BY order_number").all()).toEqual([{ order_number: 101 }, { order_number: 102 }, { order_number: 103 }]);
+    });
+  });
+
+  describe("review R4: profit by the formula, payouts, decisions and what the report names", () => {
+    const payoutOf = (n: number) =>
+      t.db.$client.prepare("SELECT p.due_kop AS due, p.given_kop AS given FROM payouts p JOIN orders o ON o.id = p.order_id WHERE o.order_number = ?").get(n);
+
+    it("does not read the BJ column: the profit is sale × coefficient − cost, whatever BJ says", () => {
+      const cells = sheetCells({ BJ7: 999999, BJ8: 1 });
+      run(file(cells), { ...base, expect: expected }, true);
+      const net = (n: number) => (t.db.$client.prepare("SELECT net_profit_kop AS v FROM orders WHERE order_number = ?").get(n) as { v: number }).v;
+      expect(net(101)).toBe(78100); // 1 700 × 0,93 − 800
+      expect(net(102)).toBe(62553); // 2 000,10 × 0,93 = 1 860,09 (half up) − 1 234,56
+    });
+
+    it("without a payout column the payout is derived from the profit (profit − 100 UAH), and a given row is given", () => {
+      run(file(), { ...base, expect: { ...expected, owedToFatherKop: 0 } }, true);
+      expect(payoutOf(101)).toEqual({ due: 68100, given: 68100 });
+      expect(payoutOf(102)).toEqual({ due: 0, given: 0 });
+    });
+
+    it("with a payout column the stored payout is kept as written", () => {
+      run(file(sheetCells({ BK7: 500, BK8: 300 })), { ...base, layout: { payoutColumn: "BK" }, expect: expected }, true);
+      expect(payoutOf(101)).toEqual({ due: 50000, given: 50000 });
+    });
+
+    it("says that the payouts were derived, not read", () => {
+      expect(run(file(), base).warnings.join("\n")).toContain("розраховано");
+    });
+
+    it("a decision with only a source on a row without a state does not write it as unpaid with a debt", () => {
+      const cells = sheetCells({ AY9: { v: 103, fill: RED }, AZ9: "Без джерела", BH9: 10, BI9: 20 });
+      const decisions = { 9: { values: { sourceName: "Prom" } } };
+      const result = run(file(cells), { ...base, decisions });
+      expect(result.report.pending).toEqual([expect.objectContaining({ rowNo: 9, reason: "unknown_color" })]);
+    });
+
+    it("refuses a malformed decision by name, before anything is read or written", () => {
+      for (const config of [
+        { ...base, decisions: { 9: { skip: false } } },
+        { ...base, decisions: { 9: { payment: "Paid", delivery: "received", payoutGiven: true } } },
+        { ...base, batchDecisions: { "20:cooling": { skip: true } } },
+      ]) {
+        expect(errorOf(() => run(file(), config as unknown as ImportConfig)).code).toBe("import.invalid_config");
+      }
+      expect(count("orders")).toBe(0);
+    });
+
+    it("the report names a skipped order and a skipped batch, with the block of the batch", () => {
+      const cells = sheetCells({ BA9: "ОЛХ", BI9: 100, F20: 5, I20: 5, G20: 10 });
+      const result = run(file(cells), { ...base, decisions: { 9: { skip: true } }, batchDecisions: { "20:cooler": { skip: true } } });
+      expect(result.report.skipped).toEqual([
+        expect.objectContaining({ rowNo: 9, kind: "order" }),
+        expect.objectContaining({ rowNo: 20, kind: "batch", block: "cooler" }),
+      ]);
+    });
+
+    it("a pending batch row names its block", () => {
+      const cells = sheetCells({ F20: 5, I20: 5, G20: 10 });
+      expect(run(file(cells), base).report.pending).toEqual([expect.objectContaining({ rowNo: 20, block: "cooler" })]);
+    });
+
+    it("a nameless batch row is transferred once the owner names it, and the batch count can be checked", () => {
+      const cells = sheetCells({ F20: 5, I20: 5, G20: 10 });
+      const config: ImportConfig = { ...base, batchDecisions: { "20:cooler": { values: { name: "Кулер C" } } }, expect: { ...expected, batchesCount: 4 } };
+      expect(run(file(cells), config).reconciliation).toMatchObject({ matches: true });
+      expect(run(file(cells), { ...config, expect: { ...expected, batchesCount: 5 } }).reconciliation).toMatchObject({ matches: false });
     });
   });
 

@@ -176,7 +176,7 @@ describe("review G5: decisions and rows that cannot be read", () => {
     const m = mapRows([row, order({ rowNo: 11, orderNumber: 8 })], { colorRules: rules, decisions: { 10: { skip: true } } });
     expect(m.orders.map((o) => o.orderNumber)).toEqual([8]);
     expect(m.pending).toEqual([]);
-    expect(m.skipped).toEqual([{ rowNo: 10, kind: "order" }]);
+    expect(m.skipped).toEqual([{ rowNo: 10, kind: "order", orderNumber: 7, costKop: 80000 }]); // an amount that cannot be read is simply not named
   });
 
   it("a batch row with an unknown colour is resolved by a decision keyed with its row and block", () => {
@@ -192,5 +192,91 @@ describe("review G5: decisions and rows that cannot be read", () => {
     const m = mapRows([batch({ name: "", rowNo: 36 })]);
     expect(m.batches).toEqual([]);
     expect(m.pending).toEqual([expect.objectContaining({ rowNo: 36, reason: "invalid_value", detail: expect.stringContaining("name") })]);
+  });
+});
+
+describe("mapRows — review R4", () => {
+  const price = (o: { saleKop: number; costKop: number; taxCoeffHundredths: number }) => ({
+    netProfitKop: Math.round((o.saleKop * o.taxCoeffHundredths) / 100) - o.costKop,
+    payoutKop: 12300,
+  });
+
+  describe("net profit and payout the sheet does not hold are priced by the injected rule", () => {
+    it("takes both from the rule when the row has none", () => {
+      const row = order({ taxCoeffHundredths: 91, netProfitKop: null, payoutKop: null });
+      expect(mapRows([row], { colorRules: rules, priceOrder: price }).orders[0]).toMatchObject({ netProfitKop: 74700, payoutKop: 12300 });
+    });
+
+    it("keeps a payout the sheet does hold and prices only the profit", () => {
+      const row = order({ netProfitKop: null, payoutKop: 5000 });
+      expect(mapRows([row], { colorRules: rules, priceOrder: price }).orders[0]).toMatchObject({ netProfitKop: 78100, payoutKop: 5000 });
+    });
+
+    it("uses the amounts the owner supplies in a decision, then prices the rest", () => {
+      const row = order({ saleKop: Number.NaN, netProfitKop: null, payoutKop: null });
+      const decisions = { 10: { payment: "paid" as const, delivery: "received" as const, payoutGiven: false, values: { saleKop: 200000 } } };
+      expect(mapRows([row], { decisions, priceOrder: price }).orders[0]).toMatchObject({ saleKop: 200000, netProfitKop: 106000 });
+    });
+
+    it("an owner's net profit wins over the priced one", () => {
+      const row = order({ netProfitKop: null, payoutKop: null });
+      const decisions = { 10: { payment: "paid" as const, delivery: "received" as const, payoutGiven: false, values: { netProfitKop: 5 } } };
+      expect(mapRows([row], { decisions, priceOrder: price }).orders[0]).toMatchObject({ netProfitKop: 5, payoutKop: 12300 });
+    });
+
+    it("waits as invalid_value when nothing can price the row", () => {
+      const row = order({ netProfitKop: null, payoutKop: null });
+      expect(mapRows([row], { colorRules: rules }).pending).toEqual([expect.objectContaining({ reason: "invalid_value" })]);
+    });
+  });
+
+  describe("a decision without a state never invents one (AC-41)", () => {
+    it("values alone fall back to the colour rule", () => {
+      const row = order({ sourceName: "" });
+      const m = mapRows([row], { colorRules: rules, decisions: { 10: { values: { sourceName: "OLX" } } } });
+      expect(m.pending).toEqual([]);
+      expect(m.orders[0]).toMatchObject({ sourceName: "OLX", paymentStatus: "paid", deliveryStatus: "received" });
+      expect(m.payouts[0]).toMatchObject({ isGiven: true, givenKop: 68100 });
+    });
+
+    it("values alone on a row whose colour has no rule keep it pending, not unpaid with a debt", () => {
+      const row = order({ sourceName: "", color: "FF123456" });
+      const m = mapRows([row], { colorRules: rules, decisions: { 10: { values: { sourceName: "OLX" } } } });
+      expect(m.orders).toEqual([]);
+      expect(m.payouts).toEqual([]);
+      expect(m.pending).toEqual([expect.objectContaining({ reason: "unknown_color" })]);
+    });
+  });
+
+  describe("skipped and pending rows are named", () => {
+    it("a skipped order names its number and amounts, so the totals can be adjusted", () => {
+      const m = mapRows([order()], { decisions: { 10: { skip: true } } });
+      expect(m.skipped).toEqual([{ rowNo: 10, kind: "order", orderNumber: 7, saleKop: 170000, costKop: 80000 }]);
+    });
+
+    it("a skipped batch names its block", () => {
+      const m = mapRows([batch({ rowNo: 36, category: "psu" })], { batchDecisions: { "36:psu": { skip: true } } });
+      expect(m.skipped).toEqual([{ rowNo: 36, kind: "batch", block: "psu" }]);
+    });
+
+    it("a pending batch row names its block", () => {
+      const m = mapRows([batch({ rowNo: 36, category: "extra", name: "" })]);
+      expect(m.pending).toEqual([expect.objectContaining({ rowNo: 36, block: "extra", reason: "invalid_value" })]);
+    });
+  });
+
+  describe("a batch row can be completed, not only skipped", () => {
+    it("a nameless row is transferred once the owner names it", () => {
+      const row = batch({ rowNo: 36, name: "" });
+      const m = mapRows([row], { batchDecisions: { "36:cooler": { values: { name: "Кулер без назви" } } } });
+      expect(m.pending).toEqual([]);
+      expect(m.batches[0]).toMatchObject({ name: "Кулер без назви", unitPriceKop: 8500 });
+    });
+
+    it("an empty price is completed by the owner too", () => {
+      const row = batch({ unitPriceKop: Number.NaN });
+      const m = mapRows([row], { batchDecisions: { "20:cooler": { values: { unitPriceKop: 9000 } } } });
+      expect(m.batches[0]).toMatchObject({ unitPriceKop: 9000 });
+    });
   });
 });

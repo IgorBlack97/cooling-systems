@@ -8,8 +8,8 @@ acs: ["AC-39", "AC-40", "AC-41"]
 files_hint: ["src/modules/import", "src/cli/import.ts", "tests/import.test.ts", "docs/features/cooling-systems/spec.md", "docs/features/cooling-systems/import-mapping.md"]
 owner: "Igor Black"
 estimate: "L"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T56 — Довести імпорт: валідація рішень, список пропущених, блок у pending, рішення для партій, шум у коефіцієнті

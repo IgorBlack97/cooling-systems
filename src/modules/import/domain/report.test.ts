@@ -61,6 +61,7 @@ describe("buildReport (AC-39)", () => {
       batchesCount: 0,
       assumedInitialQuantityCount: 0,
       skippedCount: 0,
+      skipped: [],
       pending: [],
     });
   });
@@ -99,6 +100,29 @@ describe("reconcile", () => {
         { field: "ordersCount", reported: 2, expected: 3 },
         { field: "saleTotalKop", reported: 200000, expected: 210000 },
       ],
+    });
+  });
+});
+
+describe("review R4: skipped rows and batches in the report", () => {
+  it("the report lists the skipped rows, not only their count", () => {
+    const skipped = [
+      { rowNo: 21, kind: "order" as const, orderNumber: 14, saleKop: 100, costKop: 50 },
+      { rowNo: 36, kind: "batch" as const, block: "psu" as const },
+    ];
+    const r = buildReport(mapped({ skipped }));
+    expect(r.skippedCount).toBe(2);
+    expect(r.skipped).toEqual(skipped);
+  });
+
+  it("reconcile compares the batches only when the sheet's batch count is given", () => {
+    const report = buildReport(mapped({ batches: [{} as MappedImport["batches"][number]] }));
+    const totals = { ordersCount: 0, saleTotalKop: 0, costTotalKop: 0, owedToFatherKop: 0 };
+    expect(reconcile(report, totals).matches).toBe(true);
+    expect(reconcile(report, { ...totals, batchesCount: 1 }).matches).toBe(true);
+    expect(reconcile(report, { ...totals, batchesCount: 2 })).toEqual({
+      matches: false,
+      differences: [{ field: "batchesCount", reported: 1, expected: 2 }],
     });
   });
 });

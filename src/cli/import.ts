@@ -9,10 +9,18 @@ Without --write this is a dry run: it prints the report and writes nothing.
 --write transfers everything in one transaction, only into an empty database, only when no row
 waits for a decision and the report matches the "expect" totals of the config.
 
-Config (JSON): { "colorRules": { "FF00FF00": { "payment": "paid", "delivery": "received", "payoutGiven": true } },
-  "decisions": { "<sheet row>": { "payment": "...", "delivery": "...", "payoutGiven": false } },
-  "expect": { "ordersCount": 0, "saleTotalKop": 0, "costTotalKop": 0, "owedToFatherKop": 0 },
-  "layout": { "payoutColumn": "BK", "taxCoeffColumn": "BL" } }`;
+Config (JSON):
+  "colorRules": { "FF00FF00": { "payment": "paid", "delivery": "received", "payoutGiven": true } }   colour -> state
+  "decisions":  { "<sheet row>": DECISION }, for an order row that waits:
+      { "payment": "paid|unpaid", "delivery": "not_shipped|shipped|received", "payoutGiven": true|false }   the state (all three)
+      { "values": { "sourceName": "...", "saleKop": 0, "costKop": 0, ... } }   missing values; the colour rule still gives the state
+      { "skip": true }   leave the row out (it is named in the report; subtract it from "expect")
+  "batchDecisions": { "<sheet row>:<cooler|controller|psu|extra>": { "accept": true } | { "values": { "name": "...", "unitPriceKop": 0, "quantity": 0, "remaining": 0 } } | { "skip": true } }
+  "expect":     { "ordersCount": 0, "saleTotalKop": 0, "costTotalKop": 0, "owedToFatherKop": 0, "batchesCount": 0 }   batchesCount is optional
+  "layout":     { "payoutColumn": "BK", "taxCoeffColumn": "BL" }
+
+The profit of a transferred order is sale x coefficient - cost (the sheet's "Націнка" column is not read); the payout is read
+from "payoutColumn" when it is named, otherwise derived from the profit (profit - 100 UAH, not below 0).`;
 
 const uah = (kop: number) => `${Math.trunc(kop / 100)},${String(Math.abs(kop % 100)).padStart(2, "0")} грн`;
 
@@ -47,7 +55,18 @@ function main(argv: string[]): number {
   if (report.pending.length > 0) {
     console.log(`Рядки, що чекають рішення Власника (${report.pending.length}):`);
     for (const p of report.pending) {
-      console.log(`  рядок ${p.rowNo}${p.orderNumber ? ` (замовлення ${p.orderNumber})` : ""}, колір ${p.color ?? "—"}: ${p.reason}, ${p.detail}`);
+      const what = p.orderNumber ? ` (замовлення ${p.orderNumber})` : p.block ? ` (блок ${p.block}, ключ рішення "${p.rowNo}:${p.block}")` : "";
+      console.log(`  рядок ${p.rowNo}${what}, колір ${p.color ?? "—"}: ${p.reason}, ${p.detail}`);
+    }
+  }
+  if (report.skipped.length > 0) {
+    console.log(`Пропущено за рішенням Власника (${report.skipped.length}):`);
+    for (const k of report.skipped) {
+      const what =
+        k.kind === "batch"
+          ? `партія, блок ${k.block}`
+          : `замовлення ${k.orderNumber ?? "без номера"}${k.saleKop !== undefined ? `, продаж ${uah(k.saleKop)}` : ""}${k.costKop !== undefined ? `, собівартість ${uah(k.costKop)}` : ""}`;
+      console.log(`  рядок ${k.rowNo}: ${what}`);
     }
   }
   return report.pending.length > 0 || reconciliation?.matches === false ? 3 : 0;

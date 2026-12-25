@@ -1,5 +1,5 @@
 import { AppError } from "../../../shared/errors";
-import type { MappedImport, PendingRow } from "./map-rows";
+import type { MappedImport, PendingRow, SkippedRow } from "./map-rows";
 
 export type ImportReport = {
   ordersCount: number;
@@ -10,13 +10,15 @@ export type ImportReport = {
   batchesCount: number;
   /** Batches whose initial quantity was missing in the sheet and was set to the remainder. */
   assumedInitialQuantityCount: number;
-  /** Rows the owner left out on purpose. */
+  /** Rows the owner left out on purpose, counted and named (AC-39, AC-41). */
   skippedCount: number;
+  skipped: SkippedRow[];
   pending: PendingRow[];
 };
 
-export type ReconcileField = "ordersCount" | "saleTotalKop" | "costTotalKop" | "owedToFatherKop";
-export type SheetTotals = Pick<ImportReport, ReconcileField>;
+export type ReconcileField = "ordersCount" | "saleTotalKop" | "costTotalKop" | "owedToFatherKop" | "batchesCount";
+/** The totals of the sheet; the batch count is checked only when the owner gives it. */
+export type SheetTotals = Pick<ImportReport, Exclude<ReconcileField, "batchesCount">> & { batchesCount?: number };
 
 export function buildReport(mapped: MappedImport): ImportReport {
   return {
@@ -27,6 +29,7 @@ export function buildReport(mapped: MappedImport): ImportReport {
     batchesCount: mapped.batches.length,
     assumedInitialQuantityCount: mapped.batches.filter((b) => b.initialQuantityAssumed).length,
     skippedCount: mapped.skipped.length,
+    skipped: mapped.skipped,
     pending: mapped.pending,
   };
 }
@@ -41,14 +44,14 @@ export function assertResolved(mapped: MappedImport): void {
   }
 }
 
-const FIELDS: ReconcileField[] = ["ordersCount", "saleTotalKop", "costTotalKop", "owedToFatherKop"];
+const FIELDS: ReconcileField[] = ["ordersCount", "saleTotalKop", "costTotalKop", "owedToFatherKop", "batchesCount"];
 
 /** Compares the report with the totals of the whole sheet; every difference shows both values (AC-39). */
 export function reconcile(report: SheetTotals, expected: SheetTotals) {
-  const differences = FIELDS.filter((f) => report[f] !== expected[f]).map((field) => ({
+  const differences = FIELDS.filter((f) => expected[f] !== undefined && report[f] !== expected[f]).map((field) => ({
     field,
-    reported: report[field],
-    expected: expected[field],
+    reported: report[field] as number,
+    expected: expected[field] as number,
   }));
   return { matches: differences.length === 0, differences };
 }
