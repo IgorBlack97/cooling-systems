@@ -35,6 +35,22 @@ export function PartsSection({
   return (
     <div className="flex flex-col gap-4">
       <FieldError>{errors.parts}</FieldError>
+      {lines
+        .filter((line) => !byId.has(line.batchId))
+        .map((line) => (
+          <div key={line.batchId} className="flex items-center gap-2 text-sm text-destructive">
+            <span>Партії вже немає</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label="Прибрати партію, якої немає"
+              onClick={() => onChange(lines.filter((other) => other !== line))}
+            >
+              Прибрати
+            </Button>
+          </div>
+        ))}
       {PART_KINDS.map((kind) => (
         <KindLines key={kind} kind={kind} {...{ options, byId, lines, errors, onChange, locked }} />
       ))}
@@ -63,8 +79,10 @@ function KindLines({
   const chosen = new Set(lines.map((line) => line.batchId));
   const free = options.filter((option) => option.kind === kind && option.available > 0 && !chosen.has(option.batchId));
   const own = lines
-    .map((line, index) => ({ line, index, option: byId.get(line.batchId)! }))
-    .filter(({ option }) => option.kind === kind);
+    .flatMap((line, index) => {
+      const option = byId.get(line.batchId);
+      return option?.kind === kind ? [{ line, index, option }] : [];
+    });
 
   function replace(index: number, patch: Partial<Lines[number]>) {
     onChange(lines.map((line, other) => (other === index ? { ...line, ...patch } : line)));

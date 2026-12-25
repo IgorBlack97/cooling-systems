@@ -1,6 +1,6 @@
 # T24 — Виправити поведінку форми замовлення
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25](../_review/review-2026-12-25.md)
 - **AC:** AC-12, AC-13, AC-15, AC-17
 - **Blocked by:** T21

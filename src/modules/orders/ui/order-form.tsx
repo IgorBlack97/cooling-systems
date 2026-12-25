@@ -11,7 +11,7 @@ import { useServerAction } from "@/shared/ui/use-server-action";
 import { checkTtn, createOrder } from "../actions/create-order";
 import { updateOrder } from "../actions/update-order";
 import type { Order } from "../data/orders";
-import { previewAmounts } from "../domain/form";
+import { exemptionPatch, previewAmounts } from "../domain/form";
 import type { OrderStatus } from "../domain/order";
 import type { OrderInput } from "../domain/order-schema";
 import type { PartOption } from "../domain/part-options";
@@ -62,14 +62,17 @@ export function OrderForm({
   const { pending, fault, run } = useServerAction();
   const [duplicates, setDuplicates] = useState<{ id: number; status: OrderStatus }[]>([]);
   const byId = new Map(options.map((option) => [option.batchId, option]));
+  // "Paid" freezes the saved amounts, so it must not be set over unsaved ones.
+  const unsaved = !locked && JSON.stringify(amountFields(typed)) !== JSON.stringify(amountFields(initial));
   // Locked amounts are shown as saved, never recalculated.
   const preview = previewAmounts(
     values,
-    values.parts.map(({ batchId, quantity }) => ({
-      ...byId.get(batchId)!,
+    values.parts.flatMap(({ batchId, quantity }) => {
+      // The batch may be deleted in another window while its line is still here.
+      const option = byId.get(batchId);
       // An unfinished quantity costs nothing yet.
-      quantity: /^\d+$/.test(quantity.trim()) ? Number(quantity) : 0,
-    })),
+      return option ? [{ ...option, quantity: /^\d+$/.test(quantity.trim()) ? Number(quantity) : 0 }] : [];
+    }),
   );
 
   const amounts = locked && order ? order : preview;
@@ -103,7 +106,7 @@ export function OrderForm({
           ← Назад
         </Link>
         <h1 className="text-2xl font-semibold">{order ? `Замовлення №${order.id}` : "Нове замовлення"}</h1>
-        {order && <OrderActions order={order} />}
+        {order && <OrderActions order={order} unsaved={unsaved} />}
       </div>
       {order && locked && (
         <Alert>
@@ -112,10 +115,15 @@ export function OrderForm({
           </AlertDescription>
         </Alert>
       )}
-      <FormAlert message={message} fault={fault} />
+      {/* The open dialog shows the fault itself. */}
+      <FormAlert message={message} fault={fault && duplicates.length === 0} />
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
-          <OrderFields values={values} errors={errors} onChange={change} amountsLocked={locked} readOnly={readOnly} />
+          <OrderFields values={values} errors={errors} onChange={change}
+            onTaxExempt={(taxExempt) => change(exemptionPatch(values, taxExempt, initial.taxPercent))}
+            amountsLocked={locked}
+            readOnly={readOnly}
+          />
           <PartsSection
             options={options}
             lines={values.parts}
@@ -134,6 +142,7 @@ export function OrderForm({
             manual={values.contractorManual}
             onManual={(contractorManual) => change({ contractorManual })}
             disabled={locked}
+            priced={values.salePrice.trim() !== ""}
             error={errors.contractorManual}
           />
           {!readOnly && (
@@ -147,6 +156,7 @@ export function OrderForm({
         <TtnDialog
           duplicates={duplicates}
           pending={pending}
+          fault={fault}
           onBack={() => setDuplicates([])}
           onConfirm={() => run(submit)}
         />

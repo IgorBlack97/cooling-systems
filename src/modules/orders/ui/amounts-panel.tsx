@@ -21,12 +21,15 @@ export function AmountsPanel({
   manual,
   onManual,
   disabled,
+  priced,
   error,
 }: {
   amounts: Amounts | null;
   manual: string;
   onManual: (value: string) => void;
   disabled: boolean;
+  // Without a sale price the negative result means nothing yet.
+  priced: boolean;
   error?: string;
 }) {
   const isManual = manual.trim() !== "";
@@ -42,7 +45,7 @@ export function AmountsPanel({
         <Line label="Націнка" value={amounts?.margin} />
         <Line label="Підряднику" value={effective} />
       </dl>
-      {amounts && Number(amounts.contractorAuto) < 0 && (
+      {priced && amounts && Number(amounts.contractorAuto) < 0 && (
         <Alert variant="destructive">
           <AlertDescription>Комісія більша за націнку: сума від&apos;ємна.</AlertDescription>
         </Alert>

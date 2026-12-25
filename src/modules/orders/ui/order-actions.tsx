@@ -32,7 +32,7 @@ const CONFIRMATIONS = {
 };
 
 // The switches and buttons of a saved order. They act at once, without "Save".
-export function OrderActions({ order }: { order: Order }) {
+export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolean }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState<keyof typeof CONFIRMATIONS | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -66,11 +66,12 @@ export function OrderActions({ order }: { order: Order }) {
           <Label>
             <Checkbox
               checked={Boolean(order.paidAt)}
-              disabled={pending}
+              disabled={pending || unsaved}
               onCheckedChange={(paid) => act(() => setOrderPaid(order.id, paid))}
             />
             Виплачено підряднику
           </Label>
+          {unsaved && <span className="text-sm text-muted-foreground">Спершу збережіть зміни</span>}
         </>
       )}
       <div className="ml-auto flex gap-2">
@@ -83,7 +84,7 @@ export function OrderActions({ order }: { order: Order }) {
           Видалити
         </Button>
       </div>
-      <FormAlert message={message} fault={fault} />
+      <FormAlert message={message} fault={fault && !confirming} />
       {confirmation && (
         <Dialog open onOpenChange={(open) => !open && setConfirming(null)}>
           <DialogContent>
@@ -91,6 +92,7 @@ export function OrderActions({ order }: { order: Order }) {
               {confirmation.title} №{order.id}?
             </DialogTitle>
             <DialogDescription>{confirmation.text}</DialogDescription>
+            <FormAlert fault={fault} />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setConfirming(null)}>
                 Назад

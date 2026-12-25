@@ -2,16 +2,19 @@
 
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
+import { FormAlert } from "@/shared/ui/form-alert";
 import { type OrderStatus, STATUS_LABELS } from "../domain/order";
 
 export function TtnDialog({
   duplicates,
   pending,
+  fault,
   onBack,
   onConfirm,
 }: {
   duplicates: { id: number; status: OrderStatus }[];
   pending: boolean;
+  fault: boolean;
   onBack: () => void;
   onConfirm: () => void;
 }) {
@@ -26,6 +29,7 @@ export function TtnDialog({
             </span>
           ))}
         </DialogDescription>
+        <FormAlert fault={fault} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onBack}>
             Назад

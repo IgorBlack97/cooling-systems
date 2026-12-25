@@ -31,7 +31,7 @@
 | T21 | Додати браузерні тести та сценарії з test-plan | test | Igor Black | S | — | done | COMMIT |
 | T22 | Не скидати виправлений залишок без зміни кількості | app | Igor Black | S | — | done | COMMIT |
 | T23 | Відмовляти в зайвих десяткових знаках і завеликій кількості комплектів | domain | Igor Black | S | — | done | COMMIT |
-| T24 | Виправити поведінку форми замовлення | ui | Igor Black | S | T21 | todo | — |
+| T24 | Виправити поведінку форми замовлення | ui | Igor Black | S | T21 | done | COMMIT |
 | T25 | Виправити фільтри, видалене замовлення та 404 | ui | Igor Black | S | T21 | todo | — |
 | T26 | Посилити перевірки в наявних тестах | test | Igor Black | S | — | todo | — |
 | T27 | Доробити та записати перевірки T20 | test | Igor Black | S | T21 | todo | — |

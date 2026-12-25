@@ -63,6 +63,12 @@ export function previewAmounts(values: OrderInput, parts: readonly CostPart[]): 
     parts,
   });
 }
+// The rate field is locked while exempt, so an unreadable rate could not be corrected there.
+export function exemptionPatch(values: OrderInput, taxExempt: boolean, savedRate: string): Partial<OrderInput> {
+  const readable = values.taxPercent.trim() !== "" && amount(values.taxPercent, 100) !== null;
+  return taxExempt && !readable ? { taxExempt, taxPercent: savedRate } : { taxExempt };
+}
+
 // The order as it was saved, in the form's strings.
 export type SavedOrder = {
   ttn: string;

@@ -20,6 +20,7 @@ export function OrderFields({
   values,
   errors,
   onChange,
+  onTaxExempt,
   // Money and parts of a paid order.
   amountsLocked,
   // Everything of a cancelled or deleted order.
@@ -28,6 +29,7 @@ export function OrderFields({
   values: OrderInput;
   errors: FieldErrors;
   onChange: (patch: Partial<OrderInput>) => void;
+  onTaxExempt: (taxExempt: boolean) => void;
   amountsLocked: boolean;
   readOnly: boolean;
 }) {
@@ -92,7 +94,7 @@ export function OrderFields({
         <Label>
           <Checkbox
             checked={values.taxExempt}
-            onCheckedChange={(taxExempt) => onChange({ taxExempt })}
+            onCheckedChange={onTaxExempt}
             disabled={amountsLocked || readOnly}
           />
           без податку
