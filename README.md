@@ -8,12 +8,13 @@
 pnpm install
 cp .env.example .env   # впишіть власні паролі (лише літери й цифри)
 pnpm db:up
-pnpm db:migrate
 pnpm build
-pnpm start             # http://localhost:4888
+pnpm start             # застосовує нові міграції, потім http://localhost:4888
 ```
 
-Далі досить `pnpm start`. Контейнер бази стартує разом із Docker.
+Далі досить `pnpm start`, а після оновлення коду — `pnpm build && pnpm start`.
+Контейнер бази стартує разом із Docker. Якщо база не відповідає 30 секунд або міграція
+не вдалася, CRM не запускається, а причина видна в терміналі.
 
 ## Перенесення залишків із таблиці
 

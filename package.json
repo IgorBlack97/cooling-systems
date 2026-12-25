@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 4888",
     "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 4888",
+    "start": "dbmate --no-dump-schema --wait --wait-timeout 30s migrate && next start -H 127.0.0.1 -p 4888",
     "lint": "eslint .",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
