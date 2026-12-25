@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/ui/", "src/app/orders/page.tsx", "src/app/page.
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T15 — Зробити сторінку списку замовлень із боргом і відборами

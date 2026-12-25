@@ -322,7 +322,7 @@
         "tests/integration/app.smoke.test.ts"
       ],
       "file": "docs/features/cooling-crm/tasks/orders-list-page.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T16",

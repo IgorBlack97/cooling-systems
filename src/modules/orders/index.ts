@@ -5,3 +5,5 @@ export { setOrderStatus, updateOrder } from "./actions/update-order";
 export { cancelOrder, deleteOrder, setOrderPaid } from "./actions/close-order";
 export { getDebt, listOrders } from "./data/list";
 export type { ListFilters } from "./domain/list-filters";
+export { isFiltered, parseListFilters } from "./domain/list-filters";
+export { OrdersView } from "./ui/orders-view";

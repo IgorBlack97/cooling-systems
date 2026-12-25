@@ -49,17 +49,26 @@ afterAll(() => {
 });
 
 // fetch() does not let a caller replace Host, so the requests go through node:http.
-function request(host: string, path = "/"): Promise<{ status?: number; body: string }> {
+type Reply = { status?: number; body: string; location?: string };
+
+function request(host: string, path = "/orders"): Promise<Reply> {
   return new Promise((resolve, reject) => {
     get({ host: "127.0.0.1", port, path, headers: { host } }, (response) => {
       let body = "";
       response.on("data", (chunk) => (body += chunk));
-      response.on("end", () => resolve({ status: response.statusCode, body }));
+      response.on("end", () => resolve({ status: response.statusCode, body, location: response.headers.location }));
     }).on("error", reject);
   });
 }
 
-test.each(["127.0.0.1:4888", "localhost:4888"])("serves the home page to %s", async (host) => {
+test("opens the order list from the start page", async () => {
+  const response = await request("127.0.0.1:4888", "/");
+
+  expect(response.status).toBe(307);
+  expect(response.location).toBe("/orders");
+});
+
+test.each(["127.0.0.1:4888", "localhost:4888"])("serves the application to %s", async (host) => {
   const response = await request(host);
 
   expect(response.status).toBe(200);
