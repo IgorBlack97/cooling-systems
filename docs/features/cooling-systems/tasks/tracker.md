@@ -58,5 +58,15 @@
 | T48 | Додати заголовки безпеки й прибрати X-Powered-By | infra | Igor Black | S | T26 | done | COMMIT |
 | T49 | Сесії й пароль: logout відкликає всі сесії, cookie продовжується й видаляється з Secure, CLI зміни пароля, ліміт двох акаунтів | app | Igor Black | M | T12, T26 | done | COMMIT |
 | T50 | Прибрати розбіжності: AC-64 про пресет, цілі picks у planAllocation, одна функція вартості друку | app | Igor Black | S | T7, T17 | done | COMMIT |
+| T51 | Рахувати залишок виплати в domain і показувати «віддано X, лишилось Y»; панель скасування за givenKop | ui | Igor Black | S | T40 | todo | SELECT |
+| T52 | Знімати «віддано» лише в межах останньої відмітки (закрити TBD-5) | app | Igor Black | M | T51 | todo | SELECT |
+| T53 | Preview і поля редагування перенесеного замовлення показують збережені гроші | ui | Igor Black | S | T41, T45 | todo | SELECT |
+| T54 | Показувати помилку preview замість «0,00 ₴» у формі замовлення | ui | Igor Black | S | T53 | todo | SELECT |
+| T55 | Форми редагування пропонують лише активні записи плюс поточний | ui | Igor Black | S | T42 | todo | SELECT |
+| T56 | Довести імпорт: валідація рішень, список пропущених, блок у pending, рішення для партій, шум у коефіцієнті | app | Igor Black | L | T44 | todo | SELECT |
+| T57 | Вхід: не блокувати після 9 невдач + успіху, чистити прострочені блоки, не пережити зміну пароля | app | Igor Black | M | T43, T49 | todo | SELECT |
+| T58 | Бекап поза репозиторієм і ignore для *.db | infra | Igor Black | S | T47 | todo | SELECT |
+| T59 | Закрити залишок слабких тестів: e2e AC-54 і AC-68, перевірка в AC-11, guard Server Actions, чесні назви | tests | Igor Black | M | T51, T52, T53, T54, T55 | todo | SELECT |
+| T60 | Узгодити документи з поведінкою: orders.title, login_locks, AC-64, AC-67, пароль, ліміт акаунтів, «Віддати решту» | docs | Igor Black | M | T52, T53, T56, T57 | todo | SELECT |
 
-**Total:** 50 tasks (T39–T50 — follow-up з review-2026-12-25), ~19.75 person-days для T1–T38 (S = 0,25 дня, M = 0,5, L = 1).
+**Total:** 60 tasks (T39–T50 — follow-up з review-2026-12-25, T51–T60 — з review-2026-12-25-r2), ~19.75 person-days для T1–T38 (S = 0,25 дня, M = 0,5, L = 1).

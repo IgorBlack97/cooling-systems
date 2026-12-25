@@ -1224,6 +1224,226 @@
       ],
       "file": "docs/features/cooling-systems/tasks/t50-review-fix-g11-g12.md",
       "status": "done"
+    },
+    {
+      "id": "T51",
+      "title": "Рахувати залишок виплати в domain і показувати «віддано X, лишилось Y»; панель скасування за givenKop",
+      "layer": "ui",
+      "deps": [
+        "T40"
+      ],
+      "acs": [
+        "AC-50",
+        "AC-57",
+        "AC-71",
+        "AC-32"
+      ],
+      "dod": "Залишок рахується в payouts/domain тим самим правилом, що markGiven (з урахуванням погашеного боргу); рядок не показує «ще належить» і «Віддати решту», коли залишку немає; рядок «не віддано» показує вже зараховану суму; панель скасування спирається на givenKop>0; тест «борг → Віддано → залишку й кнопки немає»; тест «Зняти відмітку» може впасти.",
+      "files_hint": [
+        "src/modules/payouts/domain",
+        "src/modules/payouts/app/service.ts",
+        "src/app/(app)/payouts",
+        "src/app/(app)/orders/[id]/page.tsx",
+        "tests/payouts.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t51-review2-fix-r1-payout-rest.md",
+      "status": "todo"
+    },
+    {
+      "id": "T52",
+      "title": "Знімати «віддано» лише в межах останньої відмітки (закрити TBD-5)",
+      "layer": "app",
+      "deps": [
+        "T51"
+      ],
+      "acs": [
+        "AC-70",
+        "AC-71",
+        "AC-54"
+      ],
+      "dod": "Зберігається сума, додана останньою відміткою «віддано»; unmarkGiven знімає лише її; сценарії «681 віддано → оплату знято → оплачено → Віддано → Зняти відмітку» і «Віддати решту → Зняти» не стирають раніше віддане; міграція оборотна; ADR-0006, sad §11, TBD-5, data-model оновлено; інтеграційні тести.",
+      "files_hint": [
+        "src/modules/payouts",
+        "src/shared/db/schema",
+        "migrations",
+        "tests/payouts.test.ts",
+        "tests/migrations.test.ts",
+        "docs/features/cooling-systems/adr",
+        "docs/features/cooling-systems/data-model.md",
+        "docs/features/cooling-systems/sad.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t52-review2-fix-r3-unmark-last.md",
+      "status": "todo"
+    },
+    {
+      "id": "T53",
+      "title": "Preview і поля редагування перенесеного замовлення показують збережені гроші",
+      "layer": "ui",
+      "deps": [
+        "T41",
+        "T45"
+      ],
+      "acs": [
+        "AC-40",
+        "AC-51",
+        "AC-67"
+      ],
+      "dod": "previewFieldsEdit для origin=imported повертає збережені netProfitKop/payoutKop; поля суми й «Без податку» read-only з поясненням; тест із ненульовими сумами; e2e більше не закріплює редагованість суми.",
+      "files_hint": [
+        "src/modules/orders/app/write.ts",
+        "src/app/(app)/orders/new/order-form.tsx",
+        "src/app/_lib/order-form.ts",
+        "tests/orders-edit.test.ts",
+        "tests/e2e/order-edit-cancel.spec.ts",
+        "tests/e2e/seed.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t53-review2-fix-r2-imported-preview.md",
+      "status": "todo"
+    },
+    {
+      "id": "T54",
+      "title": "Показувати помилку preview замість «0,00 ₴» у формі замовлення",
+      "layer": "ui",
+      "deps": [
+        "T53"
+      ],
+      "acs": [
+        "AC-75",
+        "AC-10"
+      ],
+      "dod": "При error у відповіді preview прибуток і виплата показують «—» і повідомлення; тест стану помилки.",
+      "files_hint": [
+        "src/app/(app)/orders/new/order-form.tsx",
+        "src/app/_lib/order-form.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t54-review2-fix-r5-preview-error.md",
+      "status": "todo"
+    },
+    {
+      "id": "T55",
+      "title": "Форми редагування пропонують лише активні записи плюс поточний",
+      "layer": "ui",
+      "deps": [
+        "T42"
+      ],
+      "acs": [
+        "AC-64"
+      ],
+      "dod": "Список компонентів у формі замовлення й магазинів у формі партії містить активні записи плюс поточний (як для джерел); тест.",
+      "files_hint": [
+        "src/app/(app)/orders/[id]/page.tsx",
+        "src/app/(app)/orders/new/order-form.tsx",
+        "src/app/(app)/stock/batches/[id]/page.tsx"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t55-review2-fix-r10-archived-options.md",
+      "status": "todo"
+    },
+    {
+      "id": "T56",
+      "title": "Довести імпорт: валідація рішень, список пропущених, блок у pending, рішення для партій, шум у коефіцієнті",
+      "layer": "app",
+      "deps": [
+        "T44"
+      ],
+      "acs": [
+        "AC-39",
+        "AC-40",
+        "AC-41"
+      ],
+      "dod": "Рішення без стану не вигадують стан (правило кольору або pending); skip лише при === true; config перевіряється на вході з AppError; звіт називає пропущені рядки; PendingRow має блок, USAGE описує skip/values/batchDecisions; партії без назви/ціни можна доповнити values, batchesCount у звірці; hundredths поглинає двійковий шум; spec AC-39/AC-41 доповнено; питання про BJ повернуто Власнику.",
+      "files_hint": [
+        "src/modules/import",
+        "src/cli/import.ts",
+        "tests/import.test.ts",
+        "docs/features/cooling-systems/spec.md",
+        "docs/features/cooling-systems/import-mapping.md"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t56-review2-fix-r4-import.md",
+      "status": "todo"
+    },
+    {
+      "id": "T57",
+      "title": "Вхід: не блокувати після 9 невдач + успіху, чистити прострочені блоки, не пережити зміну пароля",
+      "layer": "app",
+      "deps": [
+        "T43",
+        "T49"
+      ],
+      "acs": [
+        "AC-03",
+        "AC-04"
+      ],
+      "dod": "Успішна спроба знімає блок, поставлений паралельною резервацією; прострочені login_locks прибираються; перед insertSession у транзакції звіряється passwordHash; тести на 9+1 паралельних і на passwd під час входу.",
+      "files_hint": [
+        "src/modules/auth",
+        "tests/auth.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t57-review2-fix-r6-login.md",
+      "status": "todo"
+    },
+    {
+      "id": "T58",
+      "title": "Бекап поза репозиторієм і ignore для *.db",
+      "layer": "infra",
+      "deps": [
+        "T47"
+      ],
+      "acs": [],
+      "dod": "deploy/README.md копіює базу в теку поза репозиторієм; *.db, *.db-wal, *.db-shm у .gitignore і .dockerignore; перевірка в tests/deploy-hygiene.test.ts.",
+      "files_hint": [
+        ".gitignore",
+        ".dockerignore",
+        "deploy/README.md",
+        "tests/deploy-hygiene.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t58-review2-fix-r8-backup.md",
+      "status": "todo"
+    },
+    {
+      "id": "T59",
+      "title": "Закрити залишок слабких тестів: e2e AC-54 і AC-68, перевірка в AC-11, guard Server Actions, чесні назви",
+      "layer": "tests",
+      "deps": [
+        "T51",
+        "T52",
+        "T53",
+        "T54",
+        "T55"
+      ],
+      "acs": [
+        "AC-54",
+        "AC-68",
+        "AC-11",
+        "AC-02",
+        "AC-32",
+        "AC-57"
+      ],
+      "dod": "E2E відкриває /payouts після зняття оплати й перевіряє «Коригування»; e2e скидання ручного вибору партії; відмова зберегти в AC-11 чекає alert; guard дозволяє лише export async function/type і обходить весь src; назви AC-32/AC-57 відповідають кроками.",
+      "files_hint": [
+        "tests/e2e",
+        "tests/server-actions-guard.test.ts",
+        "tests/orders-status.test.ts"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t59-review2-fix-r7-tests.md",
+      "status": "todo"
+    },
+    {
+      "id": "T60",
+      "title": "Узгодити документи з поведінкою: orders.title, login_locks, AC-64, AC-67, пароль, ліміт акаунтів, «Віддати решту»",
+      "layer": "docs",
+      "deps": [
+        "T52",
+        "T53",
+        "T56",
+        "T57"
+      ],
+      "acs": [],
+      "dod": "data-model, test-plan, ux-flows, screens, sad Flow 6, spec §6.1/§8 і ADR-0003 відповідають коду; жодних застарілих формулювань про AC-64 і AC-67.",
+      "files_hint": [
+        "docs/features/cooling-systems"
+      ],
+      "file": "docs/features/cooling-systems/tasks/t60-review2-fix-r9-docs.md",
+      "status": "todo"
     }
   ]
 }
