@@ -278,7 +278,7 @@
         "tests/integration/"
       ],
       "file": "docs/features/cooling-crm/tasks/orders-cancel-delete-paid.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T14",

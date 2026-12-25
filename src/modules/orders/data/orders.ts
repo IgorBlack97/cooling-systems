@@ -128,3 +128,25 @@ export async function findByTtn(ttn: string, excludeId: number): Promise<{ id: n
 export async function writeStatus(connection: PoolConnection, id: number, status: OrderStatus): Promise<void> {
   await connection.execute("UPDATE orders SET status = ? WHERE id = ?", [status, id]);
 }
+
+// Weight and rates stay: only the money becomes zero.
+export async function writeCancelled(connection: PoolConnection, id: number): Promise<void> {
+  await connection.execute(
+    `UPDATE orders SET status = 'cancelled', sale_price = 0, cost_amount = 0, after_tax_amount = 0,
+       margin_amount = 0, contractor_auto_amount = 0, contractor_manual_amount = NULL
+     WHERE id = ?`,
+    [id],
+  );
+}
+
+export async function writeDeleted(connection: PoolConnection, id: number): Promise<void> {
+  await connection.execute("UPDATE orders SET deleted_at = UTC_TIMESTAMP() WHERE id = ?", [id]);
+}
+
+// The first payment date is kept when the mark is set again.
+export async function writePaid(connection: PoolConnection, id: number, paid: boolean): Promise<void> {
+  await connection.execute(
+    "UPDATE orders SET paid_at = IF(?, COALESCE(paid_at, UTC_TIMESTAMP()), NULL) WHERE id = ?",
+    [paid ? 1 : 0, id],
+  );
+}
