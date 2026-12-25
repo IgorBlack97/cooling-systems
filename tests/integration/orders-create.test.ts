@@ -173,3 +173,9 @@ test("finds a repeated TTN in orders that are not deleted (AC-11)", async () => 
   expect(await checkTtn("TEST-7", done)).toEqual([]);
   expect(await checkTtn("TEST-8")).toEqual([]);
 });
+
+test("stores the extra spending as part of the cost (AC-34)", async () => {
+  const id = await create(orderForm({ extraCost: "49,85" }));
+
+  expect(await getOrder(id)).toMatchObject({ extraCost: "49.85", cost: "121.85", margin: "1366.15" });
+});

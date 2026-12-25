@@ -16,6 +16,7 @@ export type AmountsInput = {
   taxPercent: string;
   taxExempt: boolean;
   ownerFeePerKit: string;
+  extraCost: string;
   kitCount: number;
   parts: readonly CostPart[];
 };
@@ -33,7 +34,7 @@ export function calculateAmounts(input: AmountsInput): Amounts {
   const cost = roundMoney(
     input.parts.reduce(
       (sum, part) => sum.plus(lineCost(part.priceMode, part.priceAmount, part.batchQuantity, part.quantity)),
-      printing,
+      printing.plus(input.extraCost),
     ),
   );
   const taxPercent = input.taxExempt ? 0 : input.taxPercent;

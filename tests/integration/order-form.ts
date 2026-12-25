@@ -14,6 +14,7 @@ export function orderForm(overrides: Record<string, unknown> = {}) {
     taxPercent: "7",
     taxExempt: false,
     ownerFeePerKit: "100",
+    extraCost: "",
     contractorManual: "",
     parts: [] as { batchId: number; quantity: string }[],
     ...overrides,

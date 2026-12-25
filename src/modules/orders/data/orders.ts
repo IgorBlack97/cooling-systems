@@ -21,6 +21,7 @@ export type Order = Amounts & {
   taxPercent: string;
   taxExempt: boolean;
   ownerFeePerKit: string;
+  extraCost: string;
   contractorManual: string | null;
   paidAt: Date | null;
   deletedAt: Date | null;
@@ -29,8 +30,8 @@ export type Order = Amounts & {
 
 export const ORDER_COLUMNS = `id, status, ttn, kit_name AS kitName, customer_name AS customerName, phone, source,
   comment, kit_count AS kitCount, weight_grams AS weightGrams, sale_price AS salePrice, gram_price AS gramPrice,
-  tax_percent AS taxPercent, tax_exempt AS taxExempt, owner_fee_per_kit AS ownerFeePerKit, cost_amount AS cost,
-  after_tax_amount AS afterTax, margin_amount AS margin, contractor_auto_amount AS contractorAuto,
+  tax_percent AS taxPercent, tax_exempt AS taxExempt, owner_fee_per_kit AS ownerFeePerKit, extra_cost AS extraCost,
+  cost_amount AS cost, after_tax_amount AS afterTax, margin_amount AS margin, contractor_auto_amount AS contractorAuto,
   contractor_manual_amount AS contractorManual, paid_at AS paidAt, deleted_at AS deletedAt, created_at AS createdAt`;
 
 export function toOrder(row: RowDataPacket): Order {
@@ -66,6 +67,7 @@ function formValues(data: OrderData) {
     data.taxPercent,
     data.taxExempt,
     data.ownerFeePerKit,
+    data.extraCost,
     data.contractorManual,
   ];
 }
@@ -84,6 +86,7 @@ const FORM_COLUMNS = [
   "tax_percent",
   "tax_exempt",
   "owner_fee_per_kit",
+  "extra_cost",
   "contractor_manual_amount",
 ];
 
@@ -132,8 +135,8 @@ export async function writeStatus(connection: PoolConnection, id: number, status
 // Weight and rates stay: only the money becomes zero.
 export async function writeCancelled(connection: PoolConnection, id: number): Promise<void> {
   await connection.execute(
-    `UPDATE orders SET status = 'cancelled', sale_price = 0, cost_amount = 0, after_tax_amount = 0,
-       margin_amount = 0, contractor_auto_amount = 0, contractor_manual_amount = NULL
+    `UPDATE orders SET status = 'cancelled', sale_price = 0, extra_cost = 0, cost_amount = 0,
+       after_tax_amount = 0, margin_amount = 0, contractor_auto_amount = 0, contractor_manual_amount = NULL
      WHERE id = ?`,
     [id],
   );

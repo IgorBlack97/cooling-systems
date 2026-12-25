@@ -36,6 +36,7 @@ test.each([
   ["weightGrams", "abc"],
   ["salePrice", "-1"],
   ["taxPercent", "120"],
+  ["extraCost", "-1"],
   ["kitCount", "1,5"],
 ])("shows nothing instead of a wrong number for %s = %j", (field, value) => {
   expect(previewAmounts({ ...values, [field]: value }, [])).toBeNull();
@@ -65,6 +66,7 @@ test("an opened order shows its saved values, unchanged when saved again (AC-16,
     taxPercent: "7.00",
     taxExempt: true,
     ownerFeePerKit: "90.00",
+    extraCost: "0.00",
     contractorManual: "-40.50",
   };
 

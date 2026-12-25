@@ -42,7 +42,10 @@ export function OrderFields({
       disabled={readOnly}
     />
   );
-  const money = (name: "weightGrams" | "salePrice" | "gramPrice" | "ownerFeePerKit" | "kitCount", label: string) => (
+  const money = (
+    name: "weightGrams" | "salePrice" | "gramPrice" | "ownerFeePerKit" | "extraCost" | "kitCount",
+    label: string,
+  ) => (
     <TextField
       label={label}
       inputMode="decimal"
@@ -101,6 +104,7 @@ export function OrderFields({
         </Label>
       </div>
       {money("ownerFeePerKit", "Комісія за комплект, грн")}
+      {money("extraCost", "Додаткові витрати, грн")}
     </div>
   );
 }

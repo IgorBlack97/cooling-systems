@@ -31,7 +31,7 @@ const NO_PRESET = "none";
 // The fields a paid order does not let change.
 function amountFields(values: OrderInput): Partial<OrderInput> {
   const { kitCount, weightGrams, salePrice, gramPrice, taxPercent, taxExempt, ownerFeePerKit } = values;
-  const { contractorManual, parts } = values;
+  const { extraCost, contractorManual, parts } = values;
   return {
     kitCount,
     weightGrams,
@@ -40,6 +40,7 @@ function amountFields(values: OrderInput): Partial<OrderInput> {
     taxPercent,
     taxExempt,
     ownerFeePerKit,
+    extraCost,
     contractorManual,
     parts,
   };

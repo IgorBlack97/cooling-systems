@@ -70,3 +70,15 @@ test("a chosen batch that disappears does not break the page", async () => {
   await page.getByRole("button", { name: "Прибрати партію, якої немає" }).click();
   await waitFor(async () => (await page.getByText("Партії вже немає").count()) === 0);
 });
+
+test("extra spending changes the calculation and is shown again after saving (AC-34)", async () => {
+  const page = await app.open("/orders/new");
+
+  await fill(page, { "ТТН*": "TEST-34", "Вага, г*": "120", "Ціна продажу, грн*": "1600", "Додаткові витрати, грн": "49,85" });
+  await see(page.getByRole("region", { name: "Розрахунок" }).getByText("121,85 грн"));
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await page.getByRole("row").filter({ hasText: "TEST-34" }).getByRole("link").first().click();
+  await page.waitForURL(/orders\/\d+/);
+
+  expect(await page.getByLabel("Додаткові витрати, грн").inputValue()).toBe("49,85");
+});

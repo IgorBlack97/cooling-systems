@@ -22,6 +22,7 @@ export function newOrderValues(rates: Rates): OrderInput {
     taxPercent: formatPlain(rates.taxPercent),
     taxExempt: false,
     ownerFeePerKit: formatPlain(rates.ownerFeePerKit, 2),
+    extraCost: "",
     contractorManual: "",
     parts: [],
   };
@@ -40,6 +41,7 @@ export function previewAmounts(values: OrderInput, parts: readonly CostPart[]): 
   const salePrice = amount(values.salePrice);
   const taxPercent = amount(values.taxPercent, 100);
   const ownerFeePerKit = amount(values.ownerFeePerKit);
+  const extraCost = amount(values.extraCost);
   const kitCount = /^\d*$/.test(values.kitCount.trim()) ? Number(values.kitCount) : null;
 
   if (
@@ -48,6 +50,7 @@ export function previewAmounts(values: OrderInput, parts: readonly CostPart[]): 
     salePrice === null ||
     taxPercent === null ||
     ownerFeePerKit === null ||
+    extraCost === null ||
     kitCount === null
   ) {
     return null;
@@ -59,6 +62,7 @@ export function previewAmounts(values: OrderInput, parts: readonly CostPart[]): 
     taxPercent,
     taxExempt: values.taxExempt,
     ownerFeePerKit,
+    extraCost,
     kitCount,
     parts,
   });
@@ -86,6 +90,7 @@ export type SavedOrder = {
   taxPercent: string;
   taxExempt: boolean;
   ownerFeePerKit: string;
+  extraCost: string;
   contractorManual: string | null;
 };
 
@@ -104,6 +109,7 @@ export function orderValues(order: SavedOrder, parts: readonly PartRequest[]): O
     taxPercent: formatPlain(order.taxPercent),
     taxExempt: order.taxExempt,
     ownerFeePerKit: formatPlain(order.ownerFeePerKit, 2),
+    extraCost: Number(order.extraCost) === 0 ? "" : formatPlain(order.extraCost, 2),
     contractorManual: order.contractorManual === null ? "" : formatPlain(order.contractorManual, 2),
     parts: parts.map(({ batchId, quantity }) => ({ batchId, quantity: String(quantity) })),
   };

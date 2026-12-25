@@ -29,6 +29,12 @@ const manualAmount = z.string().transform((input, context) => {
   return value.toFixed(2);
 });
 
+// Empty means there was no extra spending.
+const extraCost = z
+  .string()
+  .transform((input) => input.trim() || "0")
+  .pipe(decimalField("Додаткові витрати — число від 0", { max: "99999999.99", scale: 2 }));
+
 const partSchema = z.object({
   batchId: z.number().int().positive(),
   quantity: integerField("Кількість — ціле число від 1", { min: 1 }),
@@ -52,6 +58,7 @@ export const orderSchema = z.object({
   taxPercent: decimalField("Податок — від 0 до 100%", { max: "100", scale: 2 }),
   taxExempt: z.boolean(),
   ownerFeePerKit: decimalField("Комісія — число від 0", { max: MONEY_MAX, scale: 2 }),
+  extraCost,
   contractorManual: manualAmount,
   parts: z
     .array(partSchema)

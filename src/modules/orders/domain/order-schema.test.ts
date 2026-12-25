@@ -14,6 +14,7 @@ const form = {
   taxPercent: "7",
   taxExempt: false,
   ownerFeePerKit: "100",
+  extraCost: "",
   contractorManual: "",
   parts: [] as { batchId: number; quantity: string }[],
 };
@@ -43,6 +44,8 @@ test.each([
   ["taxPercent", "101"],
   ["gramPrice", "-1"],
   ["ownerFeePerKit", "-1"],
+  ["extraCost", "-1"],
+  ["extraCost", "abc"],
   ["kitCount", "0"],
   ["kitCount", "1,5"],
   ["source", "instagram"],
@@ -56,6 +59,13 @@ test.each([
   ["-40,5", "-40.50"],
 ])("accepts the manual contractor amount %j (AC-13, AC-15)", (input, stored) => {
   expect(orderSchema.parse({ ...form, contractorManual: input }).contractorManual).toBe(stored);
+});
+
+test.each([
+  ["", "0.00"],
+  ["49,85", "49.85"],
+])("reads the extra spending %j as %s (AC-34)", (input, stored) => {
+  expect(orderSchema.parse({ ...form, extraCost: input }).extraCost).toBe(stored);
 });
 
 test("points at the part with a wrong quantity", () => {

@@ -44,6 +44,7 @@ erDiagram
         decimal tax_percent
         boolean tax_exempt
         decimal owner_fee_per_kit
+        decimal extra_cost
         decimal cost_amount
         decimal after_tax_amount
         decimal margin_amount
@@ -129,6 +130,7 @@ erDiagram
 | `tax_percent` | DECIMAL(5,2) | NOT NULL, CHECK 0..100 | ставка цього замовлення; лишається, коли ввімкнено «без податку» |
 | `tax_exempt` | BOOLEAN | NOT NULL DEFAULT FALSE | «без податку»: діюча ставка 0 (AC-12) |
 | `owner_fee_per_kit` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | ставка цього замовлення |
+| `extra_cost` | DECIMAL(12,2) | NOT NULL DEFAULT 0, CHECK >= 0 | додаткові витрати, входять у собівартість (AC-34) |
 | `cost_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | собівартість |
 | `after_tax_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | продано після податку |
 | `margin_amount` | DECIMAL(12,2) | NOT NULL | націнка, може бути від'ємною |

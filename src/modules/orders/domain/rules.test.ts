@@ -41,6 +41,7 @@ describe("amountsChanged", () => {
     taxPercent: "7.00",
     taxExempt: false,
     ownerFeePerKit: "100.00",
+    extraCost: "0.00",
     contractorManual: null,
     parts: [
       { batchId: 1, quantity: 3 },
@@ -60,6 +61,7 @@ describe("amountsChanged", () => {
     { taxPercent: "8.00" },
     { taxExempt: true },
     { ownerFeePerKit: "90.00" },
+    { extraCost: "1.00" },
     { contractorManual: "0.00" },
     { parts: [{ batchId: 1, quantity: 3 }] },
     { parts: [{ batchId: 1, quantity: 2 }, { batchId: 2, quantity: 1 }] },

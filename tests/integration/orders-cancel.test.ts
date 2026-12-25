@@ -25,13 +25,14 @@ async function savedOrder(overrides: Record<string, unknown> = {}) {
 const stockOf = async (id: number) => (await listBatches()).find((batch) => batch.id === id)!.remaining;
 
 test("cancelling zeroes the amounts and returns the parts (AC-18)", async () => {
-  const { id, batch } = await savedOrder({ contractorManual: "300" });
+  const { id, batch } = await savedOrder({ contractorManual: "300", extraCost: "50" });
 
   expect((await cancelOrder(id)).ok).toBe(true);
 
   expect(await getOrder(id)).toMatchObject({
     status: "cancelled",
     salePrice: "0.00",
+    extraCost: "0.00",
     cost: "0.00",
     afterTax: "0.00",
     margin: "0.00",

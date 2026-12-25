@@ -14,6 +14,7 @@ const input: AmountsInput = {
   taxPercent: "7",
   taxExempt: false,
   ownerFeePerKit: "100",
+  extraCost: "0",
   kitCount: 1,
   parts: [...parts],
 };
@@ -29,6 +30,15 @@ test("calculates the spreadsheet example (AC-07)", () => {
 
 test("tax exemption keeps the whole price (AC-12)", () => {
   expect(calculateAmounts({ ...input, taxExempt: true })).toMatchObject({ afterTax: "1600.00", margin: "808.00" });
+});
+
+test("extra spending is part of the cost (AC-34)", () => {
+  expect(calculateAmounts({ ...input, extraCost: "49.85" })).toEqual({
+    cost: "841.85",
+    afterTax: "1488.00",
+    margin: "646.15",
+    contractorAuto: "546.15",
+  });
 });
 
 test("takes the owner fee for every kit (AC-08)", () => {

@@ -26,6 +26,7 @@ export type AmountFields = {
   taxPercent: string;
   taxExempt: boolean;
   ownerFeePerKit: string;
+  extraCost: string;
   contractorManual: string | null;
   parts: readonly { batchId: number; quantity: number }[];
 };
@@ -43,6 +44,7 @@ function fingerprint(fields: AmountFields): string {
     fields.taxPercent,
     fields.taxExempt,
     fields.ownerFeePerKit,
+    fields.extraCost,
     fields.contractorManual,
     parts,
   ]);
