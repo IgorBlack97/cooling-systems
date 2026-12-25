@@ -36,6 +36,15 @@ describe("dashboard read model", () => {
   const order = (componentId: string, quantity: number, saleAmount: string) =>
     write().createOrder({ sourceId: "prom", items: [{ componentId, quantity }], printWeight: "0", saleAmount }).orderId;
 
+  it("review G3 (AC-36, AC-64): an archived component is not listed as running low", () => {
+    batch("fan", 2, 8500);
+    batch("ctl", 1, 5000);
+    t.db.$client.prepare("UPDATE components SET low_stock_threshold = 3 WHERE id IN ('fan', 'ctl')").run();
+    expect(dash().getDashboard().lowStock.map((l) => l.componentId).sort()).toEqual(["ctl", "fan"]);
+    t.db.$client.prepare("UPDATE components SET archived_at = ? WHERE id = 'ctl'").run("2026-12-20T00:00:00.000Z");
+    expect(dash().getDashboard().lowStock.map((l) => l.componentId)).toEqual(["fan"]);
+  });
+
   it("AC-34: remaining per component, purchased from all batches, sold without cancelled, paid on its own line", () => {
     batch("fan", 10, 8500);
     batch("psu", 4, 30000);

@@ -41,7 +41,8 @@ export function createDashboardService({ db }: DashboardDeps) {
           name: preset.name,
           ...computeKits(preset.items, remaining, names),
         })),
-        lowStock: selectLowStock(overview.components),
+        // An archived component can no longer be bought, so it is never "running low" (AC-36, AC-64).
+        lowStock: selectLowStock(overview.components.filter((c) => !c.archived)),
       };
     },
   };

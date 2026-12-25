@@ -304,6 +304,28 @@ describe("edit order", () => {
     });
   });
 
+  describe("review G3 (AC-64, AC-67): an archived reference that is not changed does not block saving", () => {
+    it("keeps editing an order whose source was archived afterwards, but refuses to move it to an archived source", () => {
+      batch("fan", 2, 8500);
+      const { orderId } = create({ sourceId: "olx" });
+      t.db.$client.prepare("UPDATE order_sources SET archived_at = ? WHERE id IN ('olx', 'prom')").run("2026-12-20T00:00:00.000Z");
+      write().updateOrder(orderId, { sourceId: "olx", trackingNumber: "TTN-1", saleAmount: "1800" });
+      expect(row(orderId)).toMatchObject({ source_id: "olx", tracking_number: "TTN-1" });
+      expect(errorOf(() => write().updateOrder(orderId, { sourceId: "prom" })).code).toBe("validation.source");
+    });
+
+    it("lets the quantity of another component change while the kit holds an archived component", () => {
+      batch("fan", 5, 8500);
+      batch("psu", 5, 4000);
+      const { orderId } = create({ items: [{ componentId: "fan", quantity: 1 }, { componentId: "psu", quantity: 1 }] });
+      t.db.$client.prepare("UPDATE components SET archived_at = ? WHERE id = 'psu'").run("2026-12-20T00:00:00.000Z");
+      write().updateOrder(orderId, { items: [{ componentId: "fan", quantity: 2 }, { componentId: "psu", quantity: 1 }] });
+      expect(allocations(orderId).filter((a) => !a.released).reduce((n, a) => n + a.quantity, 0)).toBe(3);
+      const other = create({ items: [{ componentId: "fan", quantity: 1 }] }).orderId;
+      expect(errorOf(() => write().updateOrder(other, { items: [{ componentId: "fan", quantity: 1 }, { componentId: "psu", quantity: 1 }] })).code).toBe("validation.component");
+    });
+  });
+
   describe("AC-52 imported orders", () => {
     it("blocks a kit change but allows tracking, customer and source, with cost and money left as transferred", () => {
       seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", saleKop: 100000, netKop: 930, payoutKop: 0 });

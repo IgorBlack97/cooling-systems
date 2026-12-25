@@ -98,12 +98,14 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
   const reader = createOrdersReadService({ db });
 
   /** The checks that need the database; run inside the transaction. */
-  function checkReferences(tx: Db, sourceId: string, items: readonly OrderItemInput[]): void {
+  function checkReferences(tx: Db, sourceId: string, items: readonly OrderItemInput[], unchanged?: { sourceId: string; componentIds: ReadonlySet<string> }): void {
     const source = findSourceRow(tx, sourceId);
-    if (!source || source.archivedAt) throw validationError("source", "Оберіть джерело замовлення");
+    if (!source || (source.archivedAt && sourceId !== unchanged?.sourceId)) throw validationError("source", "Оберіть джерело замовлення");
     const active = new Set(catalog.listComponents().map((c) => c.id));
     for (const item of items) {
-      if (!active.has(item.componentId)) throw validationError("component", "Оберіть компонент зі складу");
+      if (!active.has(item.componentId) && !unchanged?.componentIds.has(item.componentId)) {
+        throw validationError("component", "Оберіть компонент зі складу");
+      }
     }
   }
 
@@ -265,7 +267,8 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         const weightChanged = newWeightDg !== undefined && newWeightDg !== row.printWeightDg;
         if (itemsChanged || weightChanged) assertCanEditComposition(state);
 
-        if (patch.sourceId !== undefined) {
+        // A reference that is not changed stays valid even if it was archived afterwards (AC-64).
+        if (patch.sourceId !== undefined && patch.sourceId !== row.sourceId) {
           const source = findSourceRow(tx, patch.sourceId);
           if (!source || source.archivedAt) throw validationError("source", "Оберіть джерело замовлення");
         }
@@ -275,7 +278,8 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         let allocationsCostKop = row.costKop - row.printCostKop;
         if (itemsChanged) {
           const items = patch.items as OrderItemInput[];
-          checkReferences(tx, patch.sourceId ?? row.sourceId, items);
+          const keptComponents = new Set(orderItemRows(tx, orderId).map((i) => i.componentId));
+          checkReferences(tx, patch.sourceId ?? row.sourceId, items, { sourceId: row.sourceId, componentIds: keptComponents });
           inventory.releaseAllocations(uow, orderId);
           allocationsCostKop = inventory.allocate(uow, orderId, items).costKop;
           deleteOrderItemRows(tx, orderId);

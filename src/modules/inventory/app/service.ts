@@ -128,7 +128,8 @@ export function createInventoryService({ db, now = () => new Date() }: Inventory
         };
         validateBatchChange(batch, change);
         if (changes.purchaseDate !== undefined) checkDate(changes.purchaseDate);
-        if (changes.storeId !== undefined) checkStore(changes.storeId);
+        // The store of the batch stays valid even if it was archived afterwards (AC-64); only a move is checked.
+        if (changes.storeId !== undefined && changes.storeId !== batch.storeId) checkStore(changes.storeId);
         updateBatchRow(tx, batchId, { ...changes, updatedAt: now().toISOString() });
       });
     },

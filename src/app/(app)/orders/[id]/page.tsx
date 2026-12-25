@@ -83,7 +83,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
             initial={orderToFormState({ ...order, taxExempt: order.taxExempt === 1 })}
             limited={limited}
             components={inventory().listComponents({ includeArchived: true }).map((c) => ({ id: c.id, name: c.name }))}
-            sources={orders().listSources().map((s) => ({ id: s.id, name: s.name }))}
+            sources={orders()
+              .listSources({ includeArchived: true })
+              .filter((s) => !s.archivedAt || s.id === order.sourceId)
+              .map((s) => ({ id: s.id, name: s.archivedAt ? `${s.name} (в архіві)` : s.name }))}
             batches={batchesForEdit(order.allocations)}
           />
         </div>

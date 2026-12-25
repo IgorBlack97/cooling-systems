@@ -62,6 +62,17 @@ describe("inventory scenarios", () => {
     });
   });
 
+  describe("review G3 (AC-59, AC-07): an archived store of the batch does not block editing it", () => {
+    it("saves a new price when the unchanged store was archived, but refuses a move to an archived store", () => {
+      seedStore(t.db, "other", "Інший");
+      const { batchId } = add();
+      t.db.$client.prepare("UPDATE stores SET archived_at = ? WHERE id IN ('shop', 'other')").run("2026-12-20T00:00:00.000Z");
+      inv().updateBatch(batchId, { unitPriceKop: 9000, storeId: "shop" });
+      expect(t.db.$client.prepare("SELECT unit_price_kop AS p, store_id AS s FROM batches WHERE id = ?").get(batchId)).toEqual({ p: 9000, s: "shop" });
+      expect(errorOf(() => inv().updateBatch(batchId, { storeId: "other" })).code).toBe("validation.store");
+    });
+  });
+
   describe("AC-06 validation", () => {
     it.each([0, -3, 1.5])("blocks quantity %s and saves nothing", (quantity) => {
       expect(errorOf(() => add({ quantity })).code).toBe("validation.quantity");

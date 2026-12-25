@@ -1050,7 +1050,7 @@
         "src/modules/dashboard/app/get-dashboard.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t42-review-fix-g3.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T43",

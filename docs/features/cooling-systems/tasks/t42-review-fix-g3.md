@@ -8,8 +8,8 @@ acs: ["AC-64", "AC-67", "AC-59", "AC-07", "AC-36"]
 files_hint: ["src/modules/orders/app/write.ts", "src/modules/inventory/app/service.ts", "src/app/(app)/orders/[id]/page.tsx", "src/modules/dashboard/app/get-dashboard.ts"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T42 — Перевіряти активність довідника лише при зміні посилання; виключити архівовані зі «Закінчується»
