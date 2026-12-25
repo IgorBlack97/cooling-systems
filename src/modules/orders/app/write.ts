@@ -56,7 +56,8 @@ export type PreviewItem = {
   topUp: AllocationLine[];
   error?: { code: string; message: string };
 };
-export type OrderPreview = OrderMoney & { items: PreviewItem[]; allocationsCostKop: number };
+/** `incomplete`: some item has a shortage or an error, so the cost, profit and payout would be wrong and are not to be shown. */
+export type OrderPreview = OrderMoney & { items: PreviewItem[]; allocationsCostKop: number; incomplete: boolean };
 
 type Parsed = { saleAmountKop: number; printWeightDg: number; taxExempt: boolean; items: OrderItemInput[] };
 
@@ -125,7 +126,19 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
       const editing = options.editingOrderId ? findOrderRow(db, options.editingOrderId) : undefined;
       if (options.editingOrderId && !editing) throw new AppError("order.not_found", "Замовлення не знайдено");
       const settings = editing ?? getSettingsRow(db);
+      // An edit that keeps the kit and chooses nothing by hand keeps the order's own batches, as saving does.
+      const keptKit =
+        options.editingOrderId !== undefined &&
+        sameKit(parsed.items, orderItemRows(db, options.editingOrderId)) &&
+        parsed.items.every((i) => i.picks === undefined);
+      const own = keptKit ? reader.getOrder(options.editingOrderId as string).allocations.filter((a) => !a.released) : [];
       const items: PreviewItem[] = parsed.items.map((item) => {
+        if (keptKit) {
+          const lines = own
+            .filter((a) => a.componentId === item.componentId)
+            .map((a) => ({ batchId: a.batchId, quantity: a.quantity, unitPriceKop: a.unitPriceKop }));
+          return { componentId: item.componentId, lines, costKop: lines.reduce((sum, l) => sum + l.quantity * l.unitPriceKop, 0), missing: 0, topUp: [] };
+        }
         try {
           const plan = inventory.suggestAllocation(item.componentId, item.quantity, item.picks, { ignoreOrderId: options.editingOrderId });
           return { componentId: item.componentId, lines: plan.lines, costKop: plan.costKop, missing: plan.missing, topUp: plan.topUp };
@@ -143,7 +156,7 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         printWeightDg: parsed.printWeightDg,
         pricePerGramKop: settings.pricePerGramKop,
       });
-      return { ...money, items, allocationsCostKop };
+      return { ...money, items, allocationsCostKop, incomplete: items.some((i) => i.error !== undefined || i.missing > 0) };
     },
 
     /**
@@ -264,7 +277,7 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
 
         const itemsChanged =
           patch.items !== undefined &&
-          (patch.items.some((i) => (i.picks?.length ?? 0) > 0) || !sameKit(patch.items, orderItemRows(tx, orderId)));
+          (patch.items.some((i) => i.picks !== undefined) || !sameKit(patch.items, orderItemRows(tx, orderId)));
         const weightChanged = newWeightDg !== undefined && newWeightDg !== row.printWeightDg;
         if (itemsChanged || weightChanged) assertCanEditComposition(state);
 

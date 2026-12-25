@@ -8,8 +8,8 @@ acs: ["AC-10", "AC-11", "AC-12", "AC-21", "AC-67", "AC-68", "AC-75"]
 files_hint: ["src/app/_lib/order-form.ts", "src/modules/orders/app/write.ts", "src/app/(app)/orders/new/order-form.tsx"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T45 — Виправити розрахунок у формі замовлення: ручний вибір, нестача, помилки preview, preview редагування

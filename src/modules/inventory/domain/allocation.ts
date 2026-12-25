@@ -37,15 +37,15 @@ function fillFifo(batches: readonly Batch[], needed: number, taken: Map<string, 
 
 /**
  * Plans how `quantity` pieces are taken from batches.
- * Without `picks` the oldest batches with stock are used in FIFO order (AC-08, AC-60).
- * With `picks` the chosen batches are used as they are (AC-11); if they cover less than needed the
- * rest is reported in `missing` and `suggestTopUp` proposes where to take it (AC-12).
+ * Without `picks` (undefined) the oldest batches with stock are used in FIFO order (AC-08, AC-60).
+ * With `picks`, even an empty list, the chosen batches are used as they are (AC-11); if they cover less than
+ * needed the rest is reported in `missing` and `suggestTopUp` proposes where to take it (AC-12).
  * Throws `stock.insufficient` when the whole stock cannot cover the quantity (AC-10).
  */
 export function planAllocation(
   batches: readonly Batch[],
   quantity: number,
-  picks: readonly AllocationPick[] = [],
+  picks?: readonly AllocationPick[],
   componentId?: string,
 ): AllocationPlan {
   if (!Number.isInteger(quantity) || quantity <= 0) {
@@ -56,7 +56,7 @@ export function planAllocation(
   const available = pool.reduce((total, b) => total + Math.max(remaining(b), 0), 0);
   if (available < quantity) throw insufficient(quantity - available);
 
-  if (picks.length === 0) {
+  if (picks === undefined) {
     const lines = fillFifo(pool, quantity, new Map());
     return { lines, costKop: costOf(lines), missing: 0 };
   }

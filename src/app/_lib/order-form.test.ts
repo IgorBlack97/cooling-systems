@@ -23,6 +23,11 @@ describe("kitFromPreset (AC-14)", () => {
 });
 
 describe("toOrderInput", () => {
+  it("review G6: a component in manual mode with nothing chosen sends an empty picks list, not FIFO", () => {
+    const input = toOrderInput(state({ kit: [{ componentId: "fan", quantity: "3", manual: true, picks: { a: 0 } }] }));
+    expect(input.items).toEqual([{ componentId: "fan", quantity: 3, picks: [] }]);
+  });
+
   it("sends the typed text as it is: the server parses money, weight and quantity", () => {
     const input = toOrderInput(state({ saleAmount: "1700,555", printWeight: "12,34" }));
     expect(input.saleAmount).toBe("1700,555");

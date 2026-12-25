@@ -168,7 +168,7 @@ export function createInventoryService({ db, now = () => new Date() }: Inventory
      * Read-only proposal; `topUp` says where to take what manual picks leave missing (AC-12).
      * `ignoreOrderId`: the order being edited, whose own pieces count as back in their batches (AC-68).
      */
-    suggestAllocation(componentId: string, quantity: number, picks: AllocationPick[] = [], options: { ignoreOrderId?: string } = {}): AllocationSuggestion {
+    suggestAllocation(componentId: string, quantity: number, picks?: AllocationPick[], options: { ignoreOrderId?: string } = {}): AllocationSuggestion {
       const pool = loadBatches(db, { componentId, ignoreOrderId: options.ignoreOrderId });
       const plan = planAllocation(pool, quantity, picks, componentId);
       return { ...plan, topUp: suggestTopUp(pool, plan.missing, picks) };

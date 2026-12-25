@@ -111,6 +111,13 @@ describe("planAllocation — manual picks", () => {
     expect(plan.missing).toBe(2);
   });
 
+  it("review G6: an empty list of picks is a manual choice of nothing: everything is missing, FIFO is not used", () => {
+    const older = batch({ id: "a", initialQuantity: 5 });
+    const plan = planAllocation([older], 3, []);
+    expect(plan).toEqual({ lines: [], costKop: 0, missing: 3 });
+    expect(planAllocation([older], 3).lines).toEqual([{ batchId: "a", quantity: 3, unitPriceKop: 8500 }]);
+  });
+
   it("rejects picking an exhausted batch", () => {
     const dead = batch({ id: "dead", initialQuantity: 2, activeAllocated: 2 });
     const live = batch({ id: "live", purchaseDate: "2026-12-09" });

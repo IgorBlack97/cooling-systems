@@ -80,6 +80,35 @@ describe("edit order", () => {
       expect(row(orderId).cost_kop).toBe(36000);
     });
 
+    it("review G6 (AC-21, AC-68): an edit that keeps the kit shows the cost of the batches the order really has, even if chosen by hand", () => {
+      batch("fan", 5, 8500);
+      const newer = batch("fan", 5, 9500, "2026-12-05");
+      const { orderId } = create({ items: [{ componentId: "fan", quantity: 1, picks: [{ batchId: newer, quantity: 1 }] }] });
+      expect(row(orderId).cost_kop).toBe(9500);
+      const preview = write().previewOrder(kit(1), { editingOrderId: orderId });
+      expect(preview.allocationsCostKop).toBe(9500);
+      expect(preview.items[0].lines.map((l) => [l.batchId, l.quantity])).toEqual([[newer, 1]]);
+      // Saving without touching the kit gives what the preview showed.
+      write().updateOrder(orderId, { items: [{ componentId: "fan", quantity: 1 }], saleAmount: "1800" });
+      expect(row(orderId).cost_kop).toBe(9500);
+    });
+
+    it("review G6 (AC-10, AC-11): the preview says when it is incomplete, so no profit is shown for a shortage or a manual choice of nothing", () => {
+      batch("fan", 2, 8500);
+      const ok = write().previewOrder(kit(1));
+      expect(ok.incomplete).toBe(false);
+      expect(write().previewOrder(kit(5)).incomplete).toBe(true); // more than the stock
+      const none = write().previewOrder({ ...kit(1), items: [{ componentId: "fan", quantity: 1, picks: [] }] });
+      expect(none.items[0]).toMatchObject({ missing: 1, lines: [] });
+      expect(none.incomplete).toBe(true);
+    });
+
+    it("review G6 (AC-11): saving a manual choice of nothing is refused, it does not fall back to FIFO", () => {
+      batch("fan", 2, 8500);
+      expect(errorOf(() => create({ items: [{ componentId: "fan", quantity: 1, picks: [] }] })).code).toBe("stock.insufficient");
+      expect(inv().getStock().components.find((c) => c.componentId === "fan")!.remaining).toBe(2);
+    });
+
     it("frees only that order's pieces, never another order's, and writes nothing", () => {
       batch("fan", 2, 8500);
       batch("fan", 10, 9500, "2026-12-05");

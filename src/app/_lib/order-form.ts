@@ -40,12 +40,11 @@ export function toOrderInput(state: OrderFormState, options: { forPreview?: bool
     trackingNumber: state.trackingNumber.trim() || null,
     items: state.kit.map((row) => {
       const quantity = wholeNumber(row.quantity);
-      const picks = row.manual
-        ? Object.entries(row.picks)
-            .filter(([, q]) => q > 0)
-            .map(([batchId, q]) => ({ batchId, quantity: q }))
-        : [];
-      return picks.length > 0 ? { componentId: row.componentId, quantity, picks } : { componentId: row.componentId, quantity };
+      const picks = Object.entries(row.picks)
+        .filter(([, q]) => q > 0)
+        .map(([batchId, q]) => ({ batchId, quantity: q }));
+      // Manual mode with nothing chosen still sends the empty list: it must not turn into FIFO.
+      return row.manual ? { componentId: row.componentId, quantity, picks } : { componentId: row.componentId, quantity };
     }),
     printWeight: preview && blank(state.printWeight) ? "0" : state.printWeight,
     saleAmount: preview && blank(state.saleAmount) ? "0" : state.saleAmount,

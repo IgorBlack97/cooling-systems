@@ -1120,7 +1120,7 @@
         "src/app/(app)/orders/new/order-form.tsx"
       ],
       "file": "docs/features/cooling-systems/tasks/t45-review-fix-g6.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T46",

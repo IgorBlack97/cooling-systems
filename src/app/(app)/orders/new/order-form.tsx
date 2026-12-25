@@ -18,7 +18,7 @@ import type { OrderMoney, PreviewItem } from "../../../../modules/orders/app";
 import { createOrderAction, previewFieldsAction, previewOrderAction } from "../actions";
 
 /** What the calculation card shows; `items` (batches per component) only comes with a full preview. */
-type Calc = OrderMoney & { items?: PreviewItem[] };
+type Calc = OrderMoney & { items?: PreviewItem[]; incomplete?: boolean };
 
 export type OrderFormProps = {
   components: { id: string; name: string }[];
@@ -78,7 +78,9 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
         limited && edit
           ? await previewFieldsAction(edit.orderId, { saleAmount: state.saleAmount.trim() === "" ? "0" : state.saleAmount, taxExempt: state.taxExempt })
           : await previewOrderAction(toOrderInput(state, { forPreview: true }), edit?.orderId);
-      if (ticket === latest.current && "preview" in reply) setPreview(reply.preview);
+      if (ticket !== latest.current) return;
+      // An answer with an error (a half-typed amount, a bad weight) must not leave the numbers of the previous input.
+      setPreview("preview" in reply ? reply.preview : null);
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [state, limited, edit]);
@@ -87,6 +89,9 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
   const updateRow = (componentId: string, changes: Partial<KitRow>) =>
     setKit(state.kit.map((row) => (row.componentId === componentId ? { ...row, ...changes } : row)));
 
+  // A shortage or an error leaves cost, profit and payout meaningless: they are not shown instead of a wrong figure.
+  const incomplete = preview?.incomplete === true;
+  const shown = incomplete ? null : preview;
   const planOf = (componentId: string) => preview?.items?.find((i) => i.componentId === componentId);
   const addable = components.filter((c) => !state.kit.some((row) => row.componentId === c.id));
 
@@ -221,11 +226,16 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
         <Card title="Розрахунок" className="xl:sticky xl:top-4">
           <dl className="flex flex-col gap-2 text-sm">
             <Row label="Друк" kop={preview?.printCostKop ?? 0} />
-            <Row label="Собівартість" kop={preview?.costKop ?? 0} />
-            <Row label="Чистий прибуток" kop={preview?.netProfitKop ?? 0} strong />
-            <Row label="Виплата" kop={preview?.payoutKop ?? 0} strong />
+            <Row label="Собівартість" kop={shown?.costKop ?? 0} hidden={incomplete} />
+            <Row label="Чистий прибуток" kop={shown?.netProfitKop ?? 0} strong hidden={incomplete} />
+            <Row label="Виплата" kop={shown?.payoutKop ?? 0} strong hidden={incomplete} />
           </dl>
-          {preview?.payoutBelowThreshold ? (
+          {incomplete ? (
+            <div className="mt-3">
+              <Alert variant="warning">Розрахунок буде, коли склад покриє кількість: оберіть партії або додайте бракуюче.</Alert>
+            </div>
+          ) : null}
+          {!incomplete && preview?.payoutBelowThreshold ? (
             <div className="mt-3">
               <Alert variant="warning">Чистий прибуток замовлення менший за 100 грн: виплата 0.</Alert>
             </div>
@@ -247,13 +257,11 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
   );
 }
 
-function Row({ label, kop, strong = false }: { label: string; kop: number; strong?: boolean }) {
+function Row({ label, kop, strong = false, hidden = false }: { label: string; kop: number; strong?: boolean; hidden?: boolean }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 ${strong ? "font-semibold" : ""}`}>
       <dt className="text-muted">{label}</dt>
-      <dd>
-        <Money kop={kop} />
-      </dd>
+      <dd>{hidden ? "—" : <Money kop={kop} />}</dd>
     </div>
   );
 }
