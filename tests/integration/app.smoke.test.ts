@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { get } from "node:http";
 import { connect, createServer } from "node:net";
 import { networkInterfaces } from "node:os";
@@ -80,6 +80,13 @@ test.each(["evil.example:4888", "192.168.1.5:4888", "127.0.0.1"])("refuses the h
 
   expect(response.status).toBe(403);
   expect(response.body).not.toContain("cooling-crm");
+});
+
+// The test starts the server with its own flags, so the real commands are checked here.
+test.each(["dev", "start"])("the %s command listens on this computer only (AC-25)", (name) => {
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+
+  expect(scripts[name]).toContain("-H 127.0.0.1 ");
 });
 
 const networkAddress = Object.values(networkInterfaces())

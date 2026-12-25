@@ -6,7 +6,7 @@ import { formatMoney, unitPrice } from "@/shared/money";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { batchStatus, type StockBatch } from "../domain/batch";
+import { batchStatus, type StockBatch, totalRemaining } from "../domain/batch";
 import { BatchDialog, DeleteBatchDialog, FrozenBatchDialog, RemainingDialog } from "./batch-dialogs";
 
 type OpenDialog =
@@ -59,7 +59,7 @@ function KindSection({
   batches: StockBatch[];
   open: (dialog: OpenDialog) => void;
 }) {
-  const total = batches.reduce((sum, batch) => sum + batch.remaining, 0);
+  const total = totalRemaining(batches);
 
   return (
     <section className="flex flex-col gap-2">

@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { listBatches, setRemaining } from "@/modules/inventory";
-import { cancelOrder, createOrder, deleteOrder, getOrder, setOrderPaid } from "@/modules/orders";
+import { cancelOrder, createOrder, deleteOrder, getDebt, getOrder, listOrders, setOrderPaid } from "@/modules/orders";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
 import { orderForm } from "./order-form";
@@ -73,6 +73,19 @@ test("deleting hides the order, keeps its amounts and returns the parts once (AC
   expect(await stockOf(batch)).toBe(10);
 });
 
+test("a deleted order leaves the list and the debt, and is found among the deleted (AC-20)", async () => {
+  const kept = await savedOrder({ ttn: "KEPT-1", contractorManual: "100" });
+  const { id } = await savedOrder({ ttn: "GONE-1", customerName: "Test Olena", contractorManual: "300" });
+
+  await deleteOrder(id);
+
+  expect((await listOrders({})).map((order) => order.id)).toEqual([kept.id]);
+  expect(await getDebt()).toBe("100.00");
+  for (const search of ["gone", "olena"]) {
+    expect((await listOrders({ deleted: true, search })).map((order) => order.id)).toEqual([id]);
+  }
+});
+
 test("deleting a cancelled order returns nothing again", async () => {
   const { id, batch } = await savedOrder();
   await cancelOrder(id);
@@ -86,9 +99,25 @@ test("a paid order can be cancelled or deleted (AC-27)", async () => {
   const second = await savedOrder();
   await setOrderPaid(first.id, true);
   await setOrderPaid(second.id, true);
+  await savedOrder({ contractorManual: "100" });
 
   expect((await cancelOrder(first.id)).ok).toBe(true);
   expect((await deleteOrder(second.id)).ok).toBe(true);
+
+  expect(await getDebt()).toBe("100.00");
+});
+
+test("marking an order paid takes it out of the debt and back (AC-21)", async () => {
+  const first = await makeOrder({ contractor_auto_amount: "596.00" });
+  await makeOrder({ contractor_auto_amount: "300.00" });
+  await makeOrder({ contractor_auto_amount: "-40.00" });
+  expect(await getDebt()).toBe("856.00");
+
+  await setOrderPaid(first, true);
+  expect(await getDebt()).toBe("260.00");
+
+  await setOrderPaid(first, false);
+  expect(await getDebt()).toBe("856.00");
 });
 
 test("sets and clears the paid mark (AC-21)", async () => {

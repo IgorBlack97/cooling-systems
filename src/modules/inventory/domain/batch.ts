@@ -41,6 +41,10 @@ export function batchStatus(remaining: number): "active" | "used" {
   return remaining === 0 ? "used" : "active";
 }
 
+export function totalRemaining(batches: readonly { remaining: number }[]): number {
+  return batches.reduce((sum, batch) => sum + batch.remaining, 0);
+}
+
 // What the two price inputs show: the one typed last stays, the other follows it.
 export function linkedPrices(quantity: string, priceMode: PriceMode, priceAmount: string) {
   const count = /^\d+$/.test(quantity.trim()) ? Number(quantity) : 0;

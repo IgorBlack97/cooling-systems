@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { fieldErrorsFrom } from "@/shared/lib/validation";
-import { batchSchema, batchStatus, correctedStock, linkedPrices, remainingSchema } from "./batch";
+import { batchSchema, batchStatus, correctedStock, linkedPrices, remainingSchema, totalRemaining } from "./batch";
 
 const valid = {
   kind: "cooler",
@@ -79,4 +79,9 @@ describe("stock correction", () => {
 
     expect(fieldErrorsFrom(result.error!)).toEqual({ remaining: "Залишок — ціле число від 0" });
   });
+});
+
+test("sums the stock of one kind across its batches (AC-04)", () => {
+  expect(totalRemaining([{ remaining: 27 }, { remaining: 0 }, { remaining: 5 }])).toBe(32);
+  expect(totalRemaining([])).toBe(0);
 });

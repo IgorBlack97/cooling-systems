@@ -1,6 +1,6 @@
 # T26 — Посилити перевірки в наявних тестах
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25](../_review/review-2026-12-25.md)
 - **AC:** AC-04, AC-20, AC-21, AC-25, AC-27
 - **Blocked by:** —
