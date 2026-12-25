@@ -1,6 +1,6 @@
 # T27 — Доробити та записати перевірки T20
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25](../_review/review-2026-12-25.md)
 - **AC:** —
 - **Blocked by:** T21

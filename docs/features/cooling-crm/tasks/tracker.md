@@ -34,6 +34,6 @@
 | T24 | Виправити поведінку форми замовлення | ui | Igor Black | S | T21 | done | COMMIT |
 | T25 | Виправити фільтри, видалене замовлення та 404 | ui | Igor Black | S | T21 | done | COMMIT |
 | T26 | Посилити перевірки в наявних тестах | test | Igor Black | S | — | done | COMMIT |
-| T27 | Доробити та записати перевірки T20 | test | Igor Black | S | T21 | todo | — |
+| T27 | Доробити та записати перевірки T20 | test | Igor Black | S | T21 | done | COMMIT |
 
 **Total:** 20 tasks, ~17 person-days.
