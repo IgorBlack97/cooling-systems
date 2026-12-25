@@ -170,6 +170,7 @@ erDiagram
         text order_id FK
         integer due_kop
         integer given_kop
+        integer last_given_kop
         integer is_given
         text given_at
         text created_at
@@ -381,6 +382,7 @@ erDiagram
 | `order_id` | TEXT | NOT NULL, UNIQUE, FK → `orders(id)` | по одному рядку на замовлення |
 | `due_kop` | INTEGER | NOT NULL, CHECK `>= 0` | що належить: `orders.payout_kop`, якщо оплачено й не скасовано, інакше 0; для перенесених «як перенесено» (ADR-0006) |
 | `given_kop` | INTEGER | NOT NULL DEFAULT 0, CHECK `>= 0` | фактично віддана готівка; може перевищувати `due_kop` після скасування/зняття оплати — це і є борг Батька |
+| `last_given_kop` | INTEGER | NOT NULL DEFAULT 0 | готівка, яку додала остання відмітка «віддано»; «Зняти відмітку» віднімає від `given_kop` лише її (ADR-0006, міграція 0008; для вже відмічених рядків дорівнює `given_kop`) |
 | `is_given` | INTEGER | NOT NULL DEFAULT 0, CHECK IN (0, 1) | статус «віддано» |
 | `given_at` | TEXT | NULL | момент відмітки «віддано» |
 | `created_at` | TEXT | NOT NULL | |
@@ -437,5 +439,5 @@ erDiagram
 - **TBD-2:** початкова ціна грама в `settings` — 0 (власник вносить у налаштуваннях); коефіцієнт 93 за spec.
 - **TBD-3:** дата замовлення. Spec не називає поля «дата замовлення»; `created_at` для перенесених — момент перенесення. Якщо Excel має дату продажу, потрібна колонка `ordered_on` (міграція-доповнення).
 - **TBD-4 (закрито, review-2026-12-25 G4):** блок триває рівно 15 хв від десятої невдачі; для цього додано `login_locks(login, blocked_until)` (міграція 0006).
-- **TBD-5 (ADR-0006, §11):** зняття «віддано», коли `given_kop` уже містить готівку після AC-54 і AC-71, у схемі не вирішується (це правило `domain`); `payouts.given_kop` і `is_given` достатні для будь-якого з варіантів, що їх `clarify` ухвалить.
+- **TBD-5 (ADR-0006, §11) — закрито 2026-12-25 (review R3):** зняття «віддано» відкочує лише останню відмітку; для цього `payouts.last_given_kop` (міграція `0008_add_payout_last_given`, зворотна, із заповненням для вже відмічених рядків).
 - **TBD-6:** регістр назв довідників (`Кулер` / `кулер`): частковий унікальний індекс порівнює точно; нормалізацію (trim) робить `app`, ігнорування регістра для кирилиці SQLite `NOCASE` не вміє.

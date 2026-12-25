@@ -81,6 +81,47 @@ describe("payouts", () => {
     it("reports an unknown order", () => {
       expect(errorOf(() => pay().unmarkGiven(fact("nope", 100, true))).code).toBe("payout.not_found");
     });
+
+    it("review R3: unmarking a mark that added no cash leaves the cash given before it (AC-54, AC-71, AC-70)", () => {
+      const paid = fact("o1", 68100, true);
+      create(paid);
+      pay().markGiven(paid); // 681 handed over
+      sync(fact("o1", 68100, false)); // payment taken off
+      sync(paid); // paid again
+      pay().markGiven(paid); // nothing more to hand over
+      expect(row("o1")).toMatchObject({ due: 68100, given: 68100, isGiven: 1 });
+
+      pay().unmarkGiven(paid);
+      expect(row("o1")).toMatchObject({ due: 68100, given: 68100, isGiven: 0 });
+      expect(pay().getPayouts([paid]).balance.balanceKop).toBe(0);
+    });
+
+    it("review R3: unmarking a «rest» that was given by mistake keeps the first payment", () => {
+      const first = fact("o1", 68100, true);
+      create(first);
+      pay().markGiven(first);
+      const grown = fact("o1", 86700, true);
+      sync(grown);
+      pay().markGiven(grown); // the rest, 186 UAH
+      expect(row("o1")).toMatchObject({ given: 86700, isGiven: 1 });
+
+      pay().unmarkGiven(grown);
+      expect(row("o1")).toMatchObject({ given: 68100, isGiven: 0 });
+      expect(pay().getPayouts([grown]).balance.balanceKop).toBe(18600);
+    });
+
+    it("review R3: unmarking a debt-offset mark returns only the real cash", () => {
+      const first = fact("o1", 68100, true);
+      create(first);
+      pay().markGiven(first);
+      const cancelled = fact("o1", 68100, true, true);
+      sync(cancelled);
+      const second = fact("o2", 78100, true);
+      create(second);
+      pay().markGiven(second); // 100 UAH cash, the rest offsets the debt
+      pay().unmarkGiven(second);
+      expect(row("o2")).toMatchObject({ due: 78100, given: 0, isGiven: 0 });
+    });
   });
 
   describe("AC-32/AC-54/AC-71 unpaying and paying again", () => {
@@ -223,7 +264,7 @@ describe("payouts", () => {
   describe("AC-53 imported payouts", () => {
     it("counts a stored imported payout as it was saved", () => {
       t.db.$client
-        .prepare("INSERT INTO payouts VALUES ('p-imp', 'o1', 50000, 0, 0, NULL, '2026-12-24T00:00:00.000Z', '2026-12-24T00:00:00.000Z')")
+        .prepare("INSERT INTO payouts (id, order_id, due_kop, given_kop, is_given, given_at, created_at, updated_at) VALUES ('p-imp', 'o1', 50000, 0, 0, NULL, '2026-12-24T00:00:00.000Z', '2026-12-24T00:00:00.000Z')")
         .run();
       const imported = fact("o1", 50000, true);
       expect(pay().getPayouts([imported]).balance.owedKop).toBe(50000);

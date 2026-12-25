@@ -4,6 +4,8 @@ import { AppError } from "../../../shared/errors";
 export type PayoutRow = {
   dueKop: number;
   givenKop: number;
+  /** The cash the last «віддано» mark added to `givenKop`: the only part «Зняти відмітку» takes back (ADR-0006). */
+  lastGivenKop: number;
   isGiven: boolean;
   paid: boolean;
   cancelled: boolean;
@@ -44,16 +46,21 @@ export function markGiven(row: PayoutRow, balanceWithoutThisKop: number): Payout
   if (!row.paid || row.cancelled) {
     throw new AppError("payout.not_payable", "Виплата належить лише тоді, коли замовлення оплачене");
   }
-  return { ...row, givenKop: row.givenKop + restToGiveKop(row, balanceWithoutThisKop), isGiven: true };
+  const addedKop = restToGiveKop(row, balanceWithoutThisKop);
+  return { ...row, givenKop: row.givenKop + addedKop, lastGivenKop: addedKop, isGiven: true };
 }
 
-/** Undoing a mistaken "given": back to "not given" and due again (AC-70). Only a given, payable row can be undone. */
+/**
+ * Undoing a mistaken "given": back to "not given" and due again (AC-70). Only what the last mark added is taken back,
+ * so cash handed over before it (e.g. before an unpay and a repay, AC-54, AC-71) stays in `givenKop` (ADR-0006, TBD-5).
+ * Only a given, payable row can be undone.
+ */
 export function unmarkGiven(row: PayoutRow): PayoutRow {
   if (!row.paid || row.cancelled) {
     throw new AppError("payout.not_payable", "Виплата належить лише тоді, коли замовлення оплачене");
   }
   if (!row.isGiven) throw new AppError("payout.not_given", "Виплату не позначено як віддану");
-  return { ...row, givenKop: 0, isGiven: false };
+  return { ...row, givenKop: row.givenKop - Math.min(row.lastGivenKop, row.givenKop), lastGivenKop: 0, isGiven: false };
 }
 
 /** The order was unpaid or cancelled: nothing is due, the given amount stays as a separate line (AC-54, AC-32). */

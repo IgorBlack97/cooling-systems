@@ -189,13 +189,13 @@ describe("migrations", () => {
 
     it("allows only one payout per order", () => {
       const { c } = open();
-      c.exec(`INSERT INTO payouts VALUES ('p1', 'o1', 1000, 0, 0, NULL, '${NOW}', '${NOW}')`);
-      expect(() => c.exec(`INSERT INTO payouts VALUES ('p2', 'o1', 1000, 0, 0, NULL, '${NOW}', '${NOW}')`)).toThrow(/UNIQUE/);
+      c.exec(`INSERT INTO payouts (id, order_id, due_kop, given_kop, is_given, given_at, created_at, updated_at) VALUES ('p1', 'o1', 1000, 0, 0, NULL, '${NOW}', '${NOW}')`);
+      expect(() => c.exec(`INSERT INTO payouts (id, order_id, due_kop, given_kop, is_given, given_at, created_at, updated_at) VALUES ('p2', 'o1', 1000, 0, 0, NULL, '${NOW}', '${NOW}')`)).toThrow(/UNIQUE/);
     });
 
     it("lets given_kop exceed due_kop (the father's debt)", () => {
       const { c } = open();
-      c.exec(`INSERT INTO payouts VALUES ('p1', 'o1', 0, 5000, 1, '${NOW}', '${NOW}', '${NOW}')`);
+      c.exec(`INSERT INTO payouts (id, order_id, due_kop, given_kop, is_given, given_at, created_at, updated_at) VALUES ('p1', 'o1', 0, 5000, 1, '${NOW}', '${NOW}', '${NOW}')`);
     });
 
     it("reverts both migrations and applies them again", () => {
@@ -236,6 +236,29 @@ describe("migrations", () => {
       expect(columns()).toEqual([]);
       execMigrationFile(db, "./migrations/0007_add_order_title.sql");
       expect(columns()).toHaveLength(1);
+    });
+  });
+  describe("0008_add_payout_last_given", () => {
+    it("adds last_given_kop, backfills it for rows already given, drops it and adds it again", () => {
+      const db = createDb(join(dir, "last-given.db"));
+      migrate(db, { migrationsFolder: "./migrations" });
+      const c = db.$client;
+      const column = () => (c.pragma("table_info(payouts)") as { name: string; notnull: number }[]).filter((x) => x.name === "last_given_kop");
+      expect(column()).toEqual([expect.objectContaining({ name: "last_given_kop", notnull: 1 })]);
+
+      execMigrationFile(db, "./migrations/0008_add_payout_last_given.down.sql");
+      expect(column()).toEqual([]);
+      c.pragma("foreign_keys = OFF");
+      c.exec(
+        "INSERT INTO payouts (id, order_id, due_kop, given_kop, is_given, given_at, created_at, updated_at) VALUES " +
+          "('p1', 'o1', 68100, 68100, 1, '2026-12-24T00:00:00.000Z', 't', 't'), ('p2', 'o2', 68100, 68100, 0, NULL, 't', 't')",
+      );
+      execMigrationFile(db, "./migrations/0008_add_payout_last_given.sql");
+      const rows = c.prepare("SELECT id, last_given_kop AS last FROM payouts ORDER BY id").all();
+      expect(rows).toEqual([
+        { id: "p1", last: 68100 }, // given before the migration: the mark can still be undone (AC-70)
+        { id: "p2", last: 0 },
+      ]);
     });
   });
 });

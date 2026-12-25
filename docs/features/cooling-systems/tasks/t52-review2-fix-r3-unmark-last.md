@@ -8,8 +8,8 @@ acs: ["AC-70", "AC-71", "AC-54"]
 files_hint: ["src/modules/payouts", "src/shared/db/schema", "migrations", "tests/payouts.test.ts", "tests/migrations.test.ts", "docs/features/cooling-systems/adr", "docs/features/cooling-systems/data-model.md", "docs/features/cooling-systems/sad.md"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T52 — Знімати «віддано» лише в межах останньої відмітки (закрити TBD-5)

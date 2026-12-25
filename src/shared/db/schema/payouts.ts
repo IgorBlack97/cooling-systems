@@ -11,6 +11,8 @@ export const payouts = sqliteTable(
       .references(() => orders.id),
     dueKop: integer("due_kop").notNull(),
     givenKop: integer("given_kop").notNull().default(0),
+    /** The cash the last «віддано» mark added to given_kop: «Зняти відмітку» takes back only this (ADR-0006). */
+    lastGivenKop: integer("last_given_kop").notNull().default(0),
     isGiven: integer("is_given").notNull().default(0),
     givenAt: text("given_at"),
     createdAt: text("created_at").notNull(),

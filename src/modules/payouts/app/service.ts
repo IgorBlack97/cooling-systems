@@ -45,6 +45,7 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
       orderId: fact.orderId,
       dueKop: dueFor(fact),
       givenKop: 0,
+      lastGivenKop: 0,
       isGiven: 0,
       givenAt: null,
       createdAt: stamp(),
@@ -55,6 +56,7 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
   const asRow = (record: PayoutRecord, fact: OrderFact): PayoutRow => ({
     dueKop: record.dueKop,
     givenKop: record.givenKop,
+    lastGivenKop: record.lastGivenKop,
     isGiven: record.isGiven === 1,
     paid: fact.paid,
     cancelled: fact.cancelled,
@@ -89,7 +91,7 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
         if (!record) throw notFound();
         const next = markGiven(asRow(record, fact), balanceExcluding(tx, fact.orderId));
         if (record.isGiven === 1 && next.givenKop === record.givenKop) return;
-        updatePayoutRow(tx, fact.orderId, { givenKop: next.givenKop, isGiven: 1, givenAt: stamp(), updatedAt: stamp() });
+        updatePayoutRow(tx, fact.orderId, { givenKop: next.givenKop, lastGivenKop: next.lastGivenKop, isGiven: 1, givenAt: stamp(), updatedAt: stamp() });
       });
     },
 
@@ -99,7 +101,7 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
         const record = findPayoutByOrder(tx, fact.orderId);
         if (!record) throw notFound();
         const next = unmarkGiven(asRow(record, fact));
-        updatePayoutRow(tx, fact.orderId, { givenKop: next.givenKop, isGiven: 0, givenAt: null, updatedAt: stamp() });
+        updatePayoutRow(tx, fact.orderId, { givenKop: next.givenKop, lastGivenKop: next.lastGivenKop, isGiven: 0, givenAt: null, updatedAt: stamp() });
       });
     },
 
@@ -111,7 +113,7 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
       const rows: PayoutView[] = records.map((r) => {
         const fact = byOrder.get(r.orderId) ?? { orderId: r.orderId, payoutKop: r.dueKop, paid: r.dueKop > 0, cancelled: false };
         const balanceRow: BalanceRow = { dueKop: r.dueKop, givenKop: r.givenKop, paid: fact.paid, cancelled: fact.cancelled, payoutKop: fact.payoutKop };
-        const payoutRow: PayoutRow = { dueKop: r.dueKop, givenKop: r.givenKop, isGiven: r.isGiven === 1, paid: fact.paid, cancelled: fact.cancelled };
+        const payoutRow: PayoutRow = { dueKop: r.dueKop, givenKop: r.givenKop, lastGivenKop: r.lastGivenKop, isGiven: r.isGiven === 1, paid: fact.paid, cancelled: fact.cancelled };
         return {
           orderId: r.orderId,
           dueKop: r.dueKop,

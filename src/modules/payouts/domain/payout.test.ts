@@ -5,6 +5,7 @@ import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, restToGiveKop, unm
 const row = (over: Partial<PayoutRow> = {}): PayoutRow => ({
   dueKop: 68100,
   givenKop: 0,
+  lastGivenKop: 0,
   isGiven: false,
   paid: true,
   cancelled: false,
@@ -109,20 +110,43 @@ describe("unmarkGiven state check", () => {
   });
 
   it.each([{ paid: false }, { cancelled: true }])("refuses when the order is no longer payable %j", (over) => {
-    expect(codeOf(() => unmarkGiven(row({ isGiven: true, givenKop: 68100, ...over })))).toBe("payout.not_payable");
+    expect(codeOf(() => unmarkGiven(row({ isGiven: true, givenKop: 68100, lastGivenKop: 68100, ...over })))).toBe("payout.not_payable");
   });
 });
 
-describe("unmarkGiven (AC-70)", () => {
-  it("zeroes the given amount and returns the payout to 'not given'", () => {
-    const next = unmarkGiven(row({ givenKop: 68100, isGiven: true }));
-    expect(next).toMatchObject({ givenKop: 0, isGiven: false, dueKop: 68100 });
+describe("markGiven remembers what the last mark added (review R3)", () => {
+  it("is the cash added by this mark", () => {
+    expect(markGiven(row({ dueKop: 78100 }), -68100)).toMatchObject({ givenKop: 10000, lastGivenKop: 10000 });
+  });
+  it("is zero when everything was already given before (paid again after an unpay)", () => {
+    expect(markGiven(row({ dueKop: 68100, givenKop: 68100 }), 0)).toMatchObject({ givenKop: 68100, lastGivenKop: 0 });
+  });
+  it("is only the missing part when the due grew after the first mark", () => {
+    expect(markGiven(row({ dueKop: 86700, givenKop: 68100, isGiven: true, lastGivenKop: 68100 }), 0)).toMatchObject({
+      givenKop: 86700,
+      lastGivenKop: 18600,
+    });
+  });
+});
+
+describe("unmarkGiven (AC-70, review R3)", () => {
+  it("takes back what the last mark added and returns the payout to 'not given'", () => {
+    const next = unmarkGiven(row({ givenKop: 68100, lastGivenKop: 68100, isGiven: true }));
+    expect(next).toMatchObject({ givenKop: 0, lastGivenKop: 0, isGiven: false, dueKop: 68100 });
   });
 
-  // Open question (sad §11, ADR-0006): after AC-54 → AC-71 this also wipes cash that was really
-  // handed over. The rule stays as the ADR defines it until /sdd:clarify decides otherwise.
-  it("follows ADR-0006 literally: given goes to 0 even if it held real cash", () => {
-    expect(unmarkGiven(row({ dueKop: 78100, givenKop: 10000, isGiven: true })).givenKop).toBe(0);
+  it("keeps cash that was handed over before the last mark (TBD-5 closed: only the last mark is rolled back)", () => {
+    const next = unmarkGiven(row({ dueKop: 68100, givenKop: 68100, lastGivenKop: 0, isGiven: true }));
+    expect(next).toMatchObject({ givenKop: 68100, lastGivenKop: 0, isGiven: false });
+  });
+
+  it("rolls back only the rest that was given last", () => {
+    const next = unmarkGiven(row({ dueKop: 86700, givenKop: 86700, lastGivenKop: 18600, isGiven: true }));
+    expect(next.givenKop).toBe(68100);
+  });
+
+  it("never takes back more than was given", () => {
+    expect(unmarkGiven(row({ givenKop: 1000, lastGivenKop: 5000, isGiven: true })).givenKop).toBe(0);
   });
 });
 

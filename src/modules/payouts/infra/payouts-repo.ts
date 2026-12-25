@@ -15,7 +15,7 @@ export function insertPayoutRow(db: Db, row: PayoutRecord): void {
 export function updatePayoutRow(
   db: Db,
   orderId: string,
-  patch: Partial<Pick<PayoutRecord, "dueKop" | "givenKop" | "isGiven" | "givenAt">> & { updatedAt: string },
+  patch: Partial<Pick<PayoutRecord, "dueKop" | "givenKop" | "lastGivenKop" | "isGiven" | "givenAt">> & { updatedAt: string },
 ): void {
   db.update(payouts).set(patch).where(eq(payouts.orderId, orderId)).run();
 }

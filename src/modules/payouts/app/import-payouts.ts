@@ -13,6 +13,7 @@ export function importPayoutRows(uow: UnitOfWork, rows: readonly ImportPayoutRow
       orderId: row.orderId,
       dueKop: row.dueKop,
       givenKop: row.givenKop,
+      lastGivenKop: row.isGiven ? row.givenKop : 0, // a transferred «given» row can still be undone (AC-70)
       isGiven: row.isGiven ? 1 : 0,
       givenAt: row.isGiven ? stamp : null,
       createdAt: stamp,
