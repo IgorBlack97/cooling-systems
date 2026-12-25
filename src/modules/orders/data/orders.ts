@@ -124,3 +124,7 @@ export async function findByTtn(ttn: string, excludeId: number): Promise<{ id: n
   );
   return rows.map((row) => ({ id: row.id, status: row.status }));
 }
+
+export async function writeStatus(connection: PoolConnection, id: number, status: OrderStatus): Promise<void> {
+  await connection.execute("UPDATE orders SET status = ? WHERE id = ?", [status, id]);
+}

@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/data/", "src/modules/orders/actions/", "tests/i
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Реалізувати зміну замовлення та його стану
