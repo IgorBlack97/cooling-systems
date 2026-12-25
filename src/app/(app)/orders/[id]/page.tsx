@@ -8,6 +8,7 @@ import { OrderCardView } from "../../../_components/order-card-view";
 import { Alert } from "../../../_components/ui/alert";
 import { ConfirmPanel } from "../../../_components/ui/confirm-panel";
 import { Money } from "../../../_components/ui/money";
+import { activeOrCurrent } from "../../../_lib/archived-options";
 import { kopToInput } from "../../../_lib/format";
 import { requireSession } from "../../../_lib/session";
 import { orderToFormState } from "../../../_lib/order-form";
@@ -83,11 +84,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
             initial={orderToFormState({ ...order, taxExempt: order.taxExempt === 1 })}
             limited={limited}
             moneyLocked={order.origin === "imported"}
-            components={inventory().listComponents({ includeArchived: true }).map((c) => ({ id: c.id, name: c.name }))}
-            sources={orders()
-              .listSources({ includeArchived: true })
-              .filter((s) => !s.archivedAt || s.id === order.sourceId)
-              .map((s) => ({ id: s.id, name: s.archivedAt ? `${s.name} (в архіві)` : s.name }))}
+            components={activeOrCurrent(inventory().listComponents({ includeArchived: true }), order.items.map((i) => i.componentId))}
+            sources={activeOrCurrent(orders().listSources({ includeArchived: true }), [order.sourceId])}
             batches={batchesForEdit(order.allocations)}
           />
         </div>

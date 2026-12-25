@@ -8,8 +8,8 @@ acs: ["AC-64"]
 files_hint: ["src/app/(app)/orders/[id]/page.tsx", "src/app/(app)/orders/new/order-form.tsx", "src/app/(app)/stock/batches/[id]/page.tsx"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T55 — Форми редагування пропонують лише активні записи плюс поточний

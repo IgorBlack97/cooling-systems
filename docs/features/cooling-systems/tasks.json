@@ -1336,7 +1336,7 @@
         "src/app/(app)/stock/batches/[id]/page.tsx"
       ],
       "file": "docs/features/cooling-systems/tasks/t55-review2-fix-r10-archived-options.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T56",

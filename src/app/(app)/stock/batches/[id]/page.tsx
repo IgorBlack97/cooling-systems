@@ -5,6 +5,7 @@ import { BatchForm } from "../../../../_components/batch-form";
 import { Alert } from "../../../../_components/ui/alert";
 import { Card } from "../../../../_components/ui/card";
 import { ConfirmPanel } from "../../../../_components/ui/confirm-panel";
+import { activeOrCurrent } from "../../../../_lib/archived-options";
 import { requireSession } from "../../../../_lib/session";
 import { deleteBatchAction, updateBatchAction } from "../../actions";
 
@@ -28,7 +29,7 @@ export default async function BatchPage({ params, searchParams }: Props) {
       batchId={id}
       used={batch.used}
       components={[{ value: component.componentId, label: component.name }]}
-      stores={api.listStores({ includeArchived: true }).map((s) => ({ value: s.id, label: s.name }))}
+      stores={activeOrCurrent(api.listStores({ includeArchived: true }), batch.storeId ? [batch.storeId] : []).map((s) => ({ value: s.id, label: s.name }))}
       defaults={{
         componentId: component.componentId,
         quantity: String(batch.initialQuantity),
