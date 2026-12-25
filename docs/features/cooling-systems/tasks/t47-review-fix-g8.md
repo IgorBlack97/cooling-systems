@@ -8,8 +8,8 @@ acs: []
 files_hint: [".gitignore", ".dockerignore", "deploy/README.md"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T47 — Закрити витік приватних файлів: .gitignore, .dockerignore, резервна копія з WAL

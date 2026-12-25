@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 .env*
 dist/
+# Real spreadsheets hold customer data (spec §6.1); the import file is put in deploy/import/ on the server.
+*.xlsx
+deploy/import/
