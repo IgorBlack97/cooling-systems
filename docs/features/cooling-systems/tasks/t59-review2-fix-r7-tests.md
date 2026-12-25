@@ -8,8 +8,8 @@ acs: ["AC-54", "AC-68", "AC-11", "AC-02", "AC-32", "AC-57"]
 files_hint: ["tests/e2e", "tests/server-actions-guard.test.ts", "tests/orders-status.test.ts"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T59 — Закрити залишок слабких тестів: e2e AC-54 і AC-68, перевірка в AC-11, guard Server Actions, чесні назви

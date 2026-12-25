@@ -1425,7 +1425,7 @@
         "tests/orders-status.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t59-review2-fix-r7-tests.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T60",

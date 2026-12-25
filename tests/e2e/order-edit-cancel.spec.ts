@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { cancelOrdersMadeByTests } from "./cleanup";
 import { PASSWORD } from "./db";
-import { makeOrder } from "./fixtures";
+import { makeOrder, orderNumberOf } from "./fixtures";
 
 const clean = (s: string) => s.replaceAll("\u00a0", " ");
 const main = (page: Page) => page.locator("main");
@@ -9,6 +9,9 @@ const card = (page: Page, title: string) => page.locator("section", { has: page.
 const calcText = async (page: Page) => clean(await card(page, "Розрахунок").innerText());
 const moneyText = async (page: Page) => clean(await card(page, "Гроші").innerText());
 const formAlert = (page: Page) => page.locator("form").getByRole("alert");
+/** The visible row (table row or card) of an order on the payouts screen. */
+const payoutRow = (page: Page, orderId: string) =>
+  page.locator("main tr:visible, main li:visible").filter({ hasText: new RegExp(`#${orderNumberOf(orderId)}(?!\\d)`) });
 
 async function signIn(page: Page) {
   await page.goto("/login");
@@ -88,7 +91,7 @@ test("AC-67: after shipping the sale amount, tracking number and customer change
   await expect(card(page, "Склад комплекту")).toContainText("Контролер × 4");
 });
 
-test("AC-57: a paid, unshipped order whose payout is given is recalculated; the given amount is not rewritten", async ({ page }) => {
+test("AC-57: a paid, unshipped order whose payout is given is recalculated, and the difference of 186 ₴ is a line of the father's balance, not a rewrite of the given amount", async ({ page }) => {
   const id = makeOrder({ component: "Контролер", quantity: 4, saleAmount: "1700", payment: "paid", given: true }); // payout 681,00 ₴ given
   await page.goto(`/orders/${id}`);
   await expect.poll(async () => moneyText(page)).toMatch(/Виплата\s*681,00 ₴/);
@@ -99,6 +102,12 @@ test("AC-57: a paid, unshipped order whose payout is given is recalculated; the 
   await expect(page).toHaveURL(new RegExp(`/orders/${id}$`));
   await expect.poll(async () => moneyText(page)).toMatch(/Чистий прибуток\s*595,00 ₴/);
   await expect.poll(async () => moneyText(page)).toMatch(/Виплата\s*495,00 ₴/);
+
+  // The given 681 ₴ is not rewritten: the 186 ₴ difference is a line of the father's balance (AC-57).
+  await page.goto("/payouts");
+  await expect(payoutRow(page, id)).toContainText("суму змінено");
+  await expect(payoutRow(page, id)).toContainText("віддано 681,00 ₴");
+  await expect(payoutRow(page, id)).toContainText("−186,00 ₴");
 });
 
 test("AC-75: in the edit form a sale amount with three decimals is refused beside the field and nothing is saved", async ({ page }) => {
@@ -140,13 +149,21 @@ test("AC-29: cancelling a shipped order asks first; «Не скасовуват�
   expect(await remaining(page, "Контролер")).toBe(before);
 });
 
-test("AC-32: cancelling an order whose payout is given names the given amount and keeps it as a line of the balance", async ({ page }) => {
+test("AC-32: cancelling an order whose payout is given names the given amount, and after the confirmation keeps it as a line of the balance", async ({ page }) => {
   const id = makeOrder({ payment: "paid", delivery: "shipped", given: true });
   await page.goto(`/orders/${id}`);
   await page.getByRole("link", { name: "Скасувати" }).click();
   const panel = page.getByRole("group", { name: /Скасувати замовлення/ });
   await expect(panel).toContainText("165,00 ₴");
   await expect(panel).toContainText("лишиться окремим рядком у балансі Батька");
+
+  // Confirming does what the panel promised: the 165 ₴ stays as a line of the balance, the payout of the order is annulled (AC-32).
+  await panel.getByRole("button", { name: "Так, скасувати" }).click();
+  await expect(main(page).locator('[data-status="cancelled"]')).toBeVisible();
+  await page.goto("/payouts");
+  await expect(payoutRow(page, id)).toContainText("скасовано");
+  await expect(payoutRow(page, id)).toContainText("віддано 165,00 ₴");
+  await expect(payoutRow(page, id)).toContainText("−165,00 ₴");
 });
 
 test("AC-52: an imported order cannot be cancelled and says why; its edit has no kit", async ({ page }) => {

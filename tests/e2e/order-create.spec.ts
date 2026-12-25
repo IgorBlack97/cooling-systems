@@ -141,14 +141,30 @@ test("AC-11: a newer batch can be chosen instead of the proposed oldest one and 
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
 });
 
-test("AC-68: a manual choice of no batch is not turned into FIFO: no figures are shown and saving is refused", async ({ page }) => {
+test("AC-11: a manual choice of no batch is not turned into FIFO: no figures are shown and saving is refused", async ({ page }) => {
   await addComponent(page, "Радіатор", "1");
   await page.getByRole("button", { name: "Обрати іншу партію" }).click();
   await page.getByLabel("Радіатор: партія 07.12.2026, взяти").fill("");
   await fillSale(page, { source: "ОЛХ", amount: "100" });
   await expect(calc(page)).toContainText("Розрахунок буде, коли склад покриє кількість");
   await page.getByRole("button", { name: "Зберегти" }).click();
-  await expect(page).not.toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+  // Wait for the refusal itself first: a URL that has not changed yet proves nothing.
+  await expect(formAlert(page).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/orders\/new$/);
+});
+
+test("AC-68: changing the quantity drops the batch chosen by hand, FIFO is proposed again and the choice can be made once more", async ({ page }) => {
+  await addComponent(page, "Радіатор", "1");
+  await page.getByRole("button", { name: "Обрати іншу партію" }).click();
+  await page.getByLabel("Радіатор: партія 07.12.2026, взяти").fill("");
+  await page.getByLabel("Радіатор: партія 08.12.2026, взяти").fill("1");
+  await expect.poll(() => calcText(page)).toMatch(/Собівартість\s*20,00 ₴/); // the newer batch, chosen by hand
+
+  await page.getByLabel("Радіатор: кількість").fill("2");
+  await expect.poll(() => calcText(page)).toMatch(/Собівартість\s*35,00 ₴/); // FIFO again: 1 × 15 + 1 × 20
+  await expect(page.getByLabel("Радіатор: партія 08.12.2026, взяти")).toHaveCount(0); // the manual choice is gone
+  await page.getByRole("button", { name: "Обрати іншу партію" }).click(); // and can be made again
+  await expect(page.getByLabel("Радіатор: партія 08.12.2026, взяти")).toBeVisible();
 });
 
 test("AC-12: the exhausted batch is not offered and a batch with 1 left for 3 needed says to take 2 more from another", async ({ page }) => {

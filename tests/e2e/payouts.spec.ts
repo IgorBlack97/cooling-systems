@@ -87,6 +87,21 @@ test("AC-71 / AC-54: an order paid again after a cancelled one does not wipe the
   expect(await owedKop(page)).toBe(base);
 });
 
+test("AC-54: taking the payment off after the payout was given leaves the 681 ₴ handed over as a line of «Коригування» with the reason and the difference", async ({ page }) => {
+  const id = makeOrder({ ...SALE_681, payment: "paid", given: true });
+  await page.goto(`/orders/${id}`);
+  await page.getByRole("link", { name: "Зняти оплату" }).click();
+  await page.getByRole("button", { name: "Так, зняти оплату" }).click();
+  await expect(main(page).locator('[data-status="unpaid"]')).toBeVisible();
+
+  await page.goto("/payouts");
+  await expect(page.getByRole("heading", { name: "Коригування" })).toBeVisible();
+  await expect(rowOf(page, id)).toContainText("оплату знято");
+  await expect(rowOf(page, id)).toContainText("віддано 681,00 ₴");
+  await expect(rowOf(page, id)).toContainText("−681,00 ₴");
+  await expect(rowOf(page, id).locator('[data-status="given"]')).toHaveCount(0); // it is not listed as a payout still to give
+});
+
 test("AC-27: the payout of an unpaid order is listed apart as expected and is not part of what is owed", async ({ page }) => {
   const base = await owedKop(page);
   const id = makeOrder({ ...SALE_681 });
