@@ -9,7 +9,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { ACTIONS_CELL, RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
 import { ToneLegend } from "@/shared/ui/tone";
-import { batchStatus, type StockBatch, totalRemaining } from "../domain/batch";
+import { batchStatus, type StockBatch, stockWarning, totalRemaining } from "../domain/batch";
 import { BatchDialog, DeleteBatchDialog, FrozenBatchDialog, RemainingDialog } from "./batch-dialogs";
 
 type OpenDialog =
@@ -70,9 +70,13 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
       {dialog?.type === "create" && <BatchDialog kind={dialog.kind} onSaved={expand} onClose={close} />}
       {dialog?.type === "remaining" && <RemainingDialog batch={dialog.batch} onClose={close} />}
       {(dialog?.type === "edit" || dialog?.type === "delete") &&
-        // A batch that orders took from only explains the rule.
+        // A batch that orders took from explains the rule and offers the correction.
         (dialog.batch.taken > 0 ? (
-          <FrozenBatchDialog batch={dialog.batch} onClose={close} />
+          <FrozenBatchDialog
+            batch={dialog.batch}
+            onCorrect={() => setDialog({ type: "remaining", batch: dialog.batch })}
+            onClose={close}
+          />
         ) : dialog.type === "edit" ? (
           <BatchDialog batch={dialog.batch} kind={dialog.batch.kind} onSaved={expand} onClose={close} />
         ) : (
@@ -95,8 +99,13 @@ function KindSection({
   onToggle: () => void;
   open: (dialog: OpenDialog) => void;
 }) {
-  const total = totalRemaining(batches);
   const contentId = useId();
+  const [showUsed, setShowUsed] = useState(false);
+  const warning = stockWarning(batches);
+  const active = batches.filter((batch) => batchStatus(batch.remaining) === "active");
+  const used = batches.filter((batch) => batchStatus(batch.remaining) === "used");
+  // The active ones come first even when the used ones are shown.
+  const shown = showUsed ? [...active, ...used] : active;
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-3 md:px-6 md:py-4">
@@ -113,8 +122,13 @@ function KindSection({
               aria-hidden
               className={cn("size-5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-90")}
             />
-            <span>
-              {PART_KIND_LABELS[kind].many} — разом {total}
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                {PART_KIND_LABELS[kind].many} — разом {totalRemaining(batches)}
+              </span>
+              {warning && (
+                <Badge variant="destructive">{warning === "out" ? "закінчились" : "закінчуються"}</Badge>
+              )}
             </span>
           </button>
         </h2>
@@ -122,17 +136,19 @@ function KindSection({
           Додати партію
         </Button>
       </div>
-      <div id={contentId} hidden={!expanded}>
-        {batches.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Партій ще немає</p>
+      <div id={contentId} hidden={!expanded} className="flex flex-col items-stretch gap-3">
+        {shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {batches.length === 0 ? "Партій ще немає" : "Активних партій немає"}
+          </p>
         ) : (
           <RecordTable columns={COLUMNS}>
-            {batches.map((batch) => {
-              const used = batchStatus(batch.remaining) === "used";
+            {shown.map((batch) => {
+              const usedUp = batchStatus(batch.remaining) === "used";
               return (
                 <RecordRow
                   key={batch.id}
-                  tone={used ? "done" : "waiting"}
+                  tone={usedUp ? "done" : "waiting"}
                   // A batch that orders took from keeps its data; only its remaining units change.
                   onOpen={() => open({ type: batch.taken > 0 ? "remaining" : "edit", batch })}
                 >
@@ -162,7 +178,7 @@ function KindSection({
                   </RecordCell>
                   <RecordCell className="max-md:-order-1 max-md:col-span-2 max-md:items-end">
                     <Badge variant="outline" className="bg-card">
-                      {used ? "використана" : "активна"}
+                      {usedUp ? "використана" : "активна"}
                     </Badge>
                   </RecordCell>
                   <RecordCell controls className={ACTIONS_CELL}>
@@ -180,6 +196,11 @@ function KindSection({
               );
             })}
           </RecordTable>
+        )}
+        {used.length > 0 && (
+          <Button variant="ghost" className="self-start" aria-expanded={showUsed} onClick={() => setShowUsed(!showUsed)}>
+            {showUsed ? "Сховати використані" : `Показати використані (${used.length})`}
+          </Button>
         )}
       </div>
     </section>

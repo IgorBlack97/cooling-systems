@@ -2,50 +2,49 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { ActionResult } from "@/shared/lib/validation";
 import { formatMoney } from "@/shared/money";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { FormAlert } from "@/shared/ui/form-alert";
 import { RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
-import { ToneLegend } from "@/shared/ui/tone";
+import { notify } from "@/shared/ui/toast";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { setOrderPaid } from "../actions/close-order";
 import { setOrderStatus } from "../actions/update-order";
-import { isFiltered, type ListFilters } from "../domain/list-filters";
-import { STATUS_LABELS } from "../domain/order";
+import { isFiltered, listAddress, type ListFilters } from "../domain/list-filters";
 import { type OrderTone, orderTone } from "../domain/tone";
 import { useHiddenColumns } from "./column-choice";
 import { type Column, COLUMNS, type OrderRow, type RowControls } from "./columns";
 import { ColumnsDialog } from "./columns-dialog";
 import { FilterBar } from "./filter-bar";
-
-function toQuery({ search, status, paid, deleted }: ListFilters): string {
-  const query = new URLSearchParams();
-  if (search) query.set("q", search);
-  if (status) query.set("status", status);
-  if (paid) query.set("paid", paid);
-  if (deleted) query.set("deleted", "1");
-  return query.size ? `/orders?${query}` : "/orders";
-}
-
-const LEGEND = [
-  { tone: "waiting", label: STATUS_LABELS.in_progress },
-  { tone: "done", label: STATUS_LABELS.done },
-  { tone: "paid", label: "Виконане й виплачене" },
-] satisfies { tone: OrderTone; label: string }[];
+import { rememberListAddress } from "./list-address";
+import { ToneFilter } from "./tone-filter";
 
 const COLUMN_KEYS = COLUMNS.map((column) => column.key);
 
-export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt: string; filters: ListFilters }) {
+export function OrdersView({
+  orders,
+  debt,
+  toneCounts,
+  filters,
+}: {
+  orders: OrderRow[];
+  debt: string;
+  toneCounts: Record<OrderTone, number>;
+  filters: ListFilters;
+}) {
   const router = useRouter();
   const [navigating, startTransition] = useTransition();
   // The inputs answer at once; the address and the rows follow.
   const [current, setCurrent] = useState(filters);
   // Next keeps this state when only the address changes, as after a click in the navigation.
-  if (!navigating && toQuery(filters) !== toQuery({ ...current, search: current.search?.trim() })) {
+  if (!navigating && listAddress(filters) !== listAddress({ ...current, search: current.search?.trim() })) {
     setCurrent(filters);
   }
+
+  const address = listAddress(filters);
+  useEffect(() => rememberListAddress(address), [address]);
 
   const { hidden, setHidden } = useHiddenColumns(COLUMN_KEYS);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -55,7 +54,8 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
     setRefusal(null);
     run(async () => {
       const result = await action();
-      if (!result.ok) setRefusal(`Замовлення №${order.id}: ${result.message}`);
+      if (!result.ok) return setRefusal(`Замовлення №${order.id}: ${result.message}`);
+      notify("Збережено");
     });
   }
 
@@ -67,7 +67,7 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
 
   function apply(next: ListFilters) {
     setCurrent(next);
-    startTransition(() => router.replace(toQuery({ ...next, search: next.search?.trim() })));
+    startTransition(() => router.replace(listAddress({ ...next, search: next.search?.trim() })));
   }
 
   const newOrder = (
@@ -79,9 +79,14 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-        <p className="text-lg">
+        <button
+          type="button"
+          title="Показати невиплачені замовлення"
+          onClick={() => apply({ paid: "unpaid" })}
+          className="cursor-pointer rounded-md text-left text-lg underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
           Борг підряднику: <strong className="tabular-nums">{formatMoney(debt)} грн</strong>
-        </p>
+        </button>
         {newOrder}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-card p-4">
@@ -93,16 +98,17 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
         />
         <ColumnsDialog columns={COLUMNS} hidden={hidden} onChange={setHidden} />
       </div>
+      {(orders.length > 0 || isFiltered(filters)) && (
+        <ToneFilter counts={toneCounts} filters={current} onChange={(patch) => apply({ ...current, ...patch })} />
+      )}
       <FormAlert message={refusal} fault={fault} />
       {orders.length > 0 ? (
-        <>
-          <ToneLegend label="Кольори замовлень" items={LEGEND} />
-          <OrdersTable
-            orders={orders}
-            columns={COLUMNS.filter((column) => !hidden.includes(column.key))}
-            controls={controls}
-          />
-        </>
+        <OrdersTable
+          orders={orders}
+          columns={COLUMNS.filter((column) => !hidden.includes(column.key))}
+          controls={controls}
+          address={address}
+        />
       ) : isFiltered(filters) ? (
         <div className="flex flex-col items-start gap-3">
           <p>Нічого не знайдено.</p>
@@ -124,10 +130,12 @@ function OrdersTable({
   orders,
   columns,
   controls,
+  address,
 }: {
   orders: OrderRow[];
   columns: Column[];
   controls: RowControls;
+  address: string;
 }) {
   const router = useRouter();
 
@@ -138,6 +146,7 @@ function OrdersTable({
 
   return (
     <RecordTable
+      scrollKey={address}
       columns={[{ key: "id", label: "№" }, ...columns.map(({ key, label, money }) => ({ key, label, numeric: money }))]}
     >
       {orders.map((order) => (

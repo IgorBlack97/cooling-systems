@@ -37,7 +37,7 @@ export function BatchDialog({
   const { errors, message, pending, fault, submit } = useSubmit(() => {
     onSaved(values.kind);
     onClose();
-  });
+  }, "Партія збережена");
   const prices = linkedPrices(values.quantity, values.priceMode, values.priceAmount);
 
   function change(patch: Partial<typeof values>) {
@@ -91,7 +91,7 @@ export function BatchDialog({
 
 export function RemainingDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
   const [remaining, setValue] = useState(String(batch.remaining));
-  const { errors, message, pending, fault, submit } = useSubmit(onClose);
+  const { errors, message, pending, fault, submit } = useSubmit(onClose, "Залишок збережений");
 
   function save(event: FormEvent) {
     event.preventDefault();
@@ -119,7 +119,7 @@ export function RemainingDialog({ batch, onClose }: { batch: StockBatch; onClose
 }
 
 export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
-  const { message, pending, fault, submit } = useSubmit(onClose);
+  const { message, pending, fault, submit } = useSubmit(onClose, "Партія видалена");
 
   function remove(event: FormEvent) {
     event.preventDefault();
@@ -136,13 +136,25 @@ export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClo
   );
 }
 
-export function FrozenBatchDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
+// Only the remaining units of such a batch can change, so that is what it offers.
+export function FrozenBatchDialog({
+  batch,
+  onCorrect,
+  onClose,
+}: {
+  batch: StockBatch;
+  onCorrect: () => void;
+  onClose: () => void;
+}) {
   return (
     <Modal title={batch.name} onClose={onClose}>
       <DialogDescription>Партія, з якої вже брали, незмінна. Взято {batch.taken} шт.</DialogDescription>
-      <Button className="justify-self-end" onClick={onClose}>
-        Зрозуміло
-      </Button>
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={onClose}>
+          Зрозуміло
+        </Button>
+        <Button onClick={onCorrect}>Виправити залишок</Button>
+      </div>
     </Modal>
   );
 }

@@ -1,25 +1,49 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
+import { type MouseEvent, type ReactNode, useLayoutEffect, useRef } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { type Tone, toneClass } from "@/shared/ui/tone";
 
+// Where each long table was left, so opening a record and coming back keeps the place.
+const scrollPlaces = new Map<string, number>();
+
+export function forgetScroll(key: string) {
+  scrollPlaces.delete(key);
+}
+
 // A list of records: a table on a wide screen, a column of cards on a narrow one.
 export function RecordTable({
   columns,
+  scrollKey,
   children,
 }: {
   columns: { key: string; label: string; numeric?: boolean }[];
+  // Names the list whose scroll place is kept.
+  scrollKey?: string;
   children: ReactNode;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (scrollKey && box.current) box.current.scrollTop = scrollPlaces.get(scrollKey) ?? 0;
+  }, [scrollKey]);
+
   return (
     <div className="md:overflow-hidden md:rounded-xl md:border md:bg-card">
-      <Table className="max-md:block">
+      <Table
+        className="max-md:block"
+        // A long table scrolls inside the screen, which keeps its header in sight.
+        container={{
+          ref: box,
+          onScroll: (event) => scrollKey && scrollPlaces.set(scrollKey, event.currentTarget.scrollTop),
+          className: "md:max-h-[calc(100dvh-4rem)] md:overflow-y-auto",
+        }}
+      >
         <TableHeader className="max-md:hidden">
           <TableRow className="border-l-4 border-l-muted bg-muted hover:bg-muted">
             {columns.map(({ key, label, numeric }) => (
-              <TableHead key={key} className={cn("px-2.5 text-xs text-muted-foreground", numeric && "text-right")}>
+              <TableHead key={key} className={cn("sticky top-0 z-10 bg-muted px-2 text-xs text-muted-foreground", numeric && "text-right")}>
                 {label}
               </TableHead>
             ))}
@@ -94,7 +118,7 @@ export function RecordCell({
       data-label={label}
       data-controls={controls ? "" : undefined}
       className={cn(
-        "px-2.5 py-2.5 max-md:col-span-3 max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:whitespace-normal max-md:wrap-anywhere",
+        "px-2 py-2.5 max-md:col-span-3 max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:whitespace-normal max-md:wrap-anywhere",
         label && "max-md:before:text-xs max-md:before:font-normal max-md:before:text-foreground/65 max-md:before:content-[attr(data-label)]",
         title && "font-semibold max-md:text-base",
         numeric && "text-right tabular-nums max-md:col-span-2",

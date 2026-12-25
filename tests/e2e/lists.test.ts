@@ -90,6 +90,10 @@ test("stock rows are coloured by state and open what can be changed", async () =
   const row = (name: string) => page.getByRole("row").filter({ hasText: name });
 
   await expand(page, "Кулери");
+  // Used batches stay out of the way until they are asked for.
+  await see(row("Fresh"));
+  expect(await row("Used up").count()).toBe(0);
+  await page.getByRole("button", { name: "Показати використані (1)" }).click();
   expect(await row("Fresh").getAttribute("class")).toContain("bg-tone-waiting ");
   expect(await row("Used up").getAttribute("class")).toContain("bg-tone-done ");
 

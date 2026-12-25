@@ -1,6 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { getPool } from "@/shared/db";
 import type { ListFilters } from "../domain/list-filters";
+import type { OrderTone } from "../domain/tone";
 import { type Order, ORDER_COLUMNS, toOrder } from "./orders";
 
 export async function listOrders(filters: ListFilters): Promise<Order[]> {
@@ -26,6 +27,18 @@ export async function listOrders(filters: ListFilters): Promise<Order[]> {
     values,
   );
   return rows.map(toOrder);
+}
+
+// Independent of the list filters, like the debt. The conditions follow orderTone().
+export async function countTones(): Promise<Record<OrderTone, number>> {
+  const [rows] = await getPool().query<RowDataPacket[]>(
+    `SELECT COUNT(IF(status = 'in_progress', 1, NULL)) AS waiting,
+       COUNT(IF(status = 'done' AND paid_at IS NULL, 1, NULL)) AS done,
+       COUNT(IF(status = 'done' AND paid_at IS NOT NULL, 1, NULL)) AS paid
+     FROM orders WHERE deleted_at IS NULL`,
+  );
+  const { waiting, done, paid } = rows[0];
+  return { waiting, done, paid };
 }
 
 // Independent of the list filters: everything still owed to the contractor.

@@ -33,7 +33,8 @@ export function PartsSection({
   const byId = new Map(options.map((option) => [option.batchId, option]));
 
   return (
-    <div className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4">
+      <h2 className="text-lg font-semibold">Запчастини</h2>
       <FieldError>{errors.parts}</FieldError>
       {lines
         .filter((line) => !byId.has(line.batchId))
@@ -54,7 +55,7 @@ export function PartsSection({
       {PART_KINDS.map((kind) => (
         <KindLines key={kind} kind={kind} {...{ options, byId, lines, errors, onChange, locked }} />
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -91,7 +92,7 @@ function KindLines({
   return (
     <div role="group" aria-label={PART_KIND_LABELS[kind].many} className="flex flex-col gap-2 border-t pt-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-medium">{PART_KIND_LABELS[kind].many}</h2>
+        <h3 className="font-medium">{PART_KIND_LABELS[kind].many}</h3>
         {!locked && free.length > 0 && (
           <Button
             type="button"

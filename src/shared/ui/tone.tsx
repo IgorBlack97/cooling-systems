@@ -30,12 +30,16 @@ export function toneClass(tone: Tone | null, { hover = false } = {}): string {
   );
 }
 
+export function ToneDot({ tone }: { tone: Tone }) {
+  return <span aria-hidden className={cn("size-3 shrink-0 rounded-full", TONES[tone].dot)} />;
+}
+
 export function ToneLegend({ label, items }: { label: string; items: { tone: Tone; label: string }[] }) {
   return (
     <ul aria-label={label} className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
       {items.map((item) => (
         <li key={item.tone} className="flex items-center gap-1.5">
-          <span aria-hidden className={cn("size-3 rounded-full", TONES[item.tone].dot)} />
+          <ToneDot tone={item.tone} />
           {item.label}
         </li>
       ))}

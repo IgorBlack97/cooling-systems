@@ -41,6 +41,17 @@ export function batchStatus(remaining: number): "active" | "used" {
   return remaining === 0 ? "used" : "active";
 }
 
+// Fewer units than this, in all batches of a kind, is worth a warning.
+const LOW_STOCK = 5;
+
+// Null while there is enough, and for a kind that was never bought.
+export function stockWarning(batches: readonly { remaining: number }[]): "low" | "out" | null {
+  if (batches.length === 0) return null;
+  const total = totalRemaining(batches);
+  if (total === 0) return "out";
+  return total < LOW_STOCK ? "low" : null;
+}
+
 export function totalRemaining(batches: readonly { remaining: number }[]): number {
   return batches.reduce((sum, batch) => sum + batch.remaining, 0);
 }

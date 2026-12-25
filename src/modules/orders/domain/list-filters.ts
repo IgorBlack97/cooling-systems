@@ -18,6 +18,15 @@ export function parseListFilters(params: Record<string, string | string[] | unde
   };
 }
 
+export function listAddress({ search, status, paid, deleted }: ListFilters): string {
+  const query = new URLSearchParams();
+  if (search) query.set("q", search);
+  if (status) query.set("status", status);
+  if (paid) query.set("paid", paid);
+  if (deleted) query.set("deleted", "1");
+  return query.size ? `/orders?${query}` : "/orders";
+}
+
 export function isFiltered(filters: ListFilters): boolean {
   return Boolean(filters.search || filters.status || filters.paid || filters.deleted);
 }

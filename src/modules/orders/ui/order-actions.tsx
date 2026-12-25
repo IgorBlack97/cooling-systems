@@ -1,20 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ActionResult } from "@/shared/lib/validation";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button, buttonVariants } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-alert";
 import { Label } from "@/shared/ui/label";
+import { notify } from "@/shared/ui/toast";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { cancelOrder, deleteOrder, setOrderPaid } from "../actions/close-order";
 import { setOrderStatus } from "../actions/update-order";
 import type { Order } from "../data/orders";
 import { STATUS_LABELS } from "../domain/order";
 import { refusal } from "../domain/rules";
+import { useListAddress } from "./list-address";
 import { StatusSelect } from "./status-select";
 
 const CONFIRMATIONS = {
@@ -22,12 +25,14 @@ const CONFIRMATIONS = {
     title: "Скасувати замовлення",
     text: "Запчастини повернуться на склад, суми стануть 0. Відновити не можна.",
     button: "Скасувати",
+    done: "Замовлення скасоване",
     action: cancelOrder,
   },
   delete: {
     title: "Видалити замовлення",
     text: "Воно зникне зі списку й боргу. Відновити не можна.",
     button: "Видалити",
+    done: "Замовлення видалене",
     action: deleteOrder,
   },
 };
@@ -35,17 +40,19 @@ const CONFIRMATIONS = {
 // The switches and buttons of a saved order. They act at once, without "Save".
 export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolean }) {
   const router = useRouter();
+  const listAddress = useListAddress();
   const [confirming, setConfirming] = useState<keyof typeof CONFIRMATIONS | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const { pending, fault, run } = useServerAction();
 
-  function act(action: () => Promise<ActionResult>, leave = false) {
+  function act(action: () => Promise<ActionResult>, done = "Збережено", leave = false) {
     setMessage(null);
     run(async () => {
       const result = await action();
       setConfirming(null);
       if (!result.ok) return setMessage(result.message);
-      if (leave) router.push("/orders");
+      notify(done);
+      if (leave) router.push(listAddress);
     });
   }
 
@@ -87,7 +94,10 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
           {unsaved && <span className="text-sm text-muted-foreground">Спершу збережіть зміни</span>}
         </>
       )}
-      <div className="ml-auto flex gap-2">
+      <div className="ml-auto flex flex-wrap justify-end gap-2">
+        <Link href={`/orders/new?from=${order.id}`} className={buttonVariants({ variant: "outline" })}>
+          Дублювати
+        </Link>
         {!refusal(order, "cancel") && (
           <Button type="button" variant="outline" onClick={() => setConfirming("cancel")}>
             Скасувати
@@ -110,7 +120,7 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
               <Button type="button" variant="outline" onClick={() => setConfirming(null)}>
                 Назад
               </Button>
-              <Button type="button" disabled={pending} onClick={() => act(() => confirmation.action(order.id), true)}>
+              <Button type="button" disabled={pending} onClick={() => act(() => confirmation.action(order.id), confirmation.done, true)}>
                 {confirmation.button}
               </Button>
             </div>

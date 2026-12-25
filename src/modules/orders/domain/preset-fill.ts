@@ -5,10 +5,12 @@ import { formatPlain } from "@/shared/money";
 import type { OrderInput } from "./order-schema";
 import type { PartOption } from "./part-options";
 
+// Units the stock could not give.
+export type MissingParts = { kind: PartKind; quantity: number }[];
+
 export type PresetFill = {
   patch: Pick<OrderInput, "kitName" | "weightGrams" | "parts">;
-  // Units the stock could not give.
-  missing: { kind: PartKind; quantity: number }[];
+  missing: MissingParts;
 };
 
 // Takes the parts from the oldest batches first, as many as the stock has.

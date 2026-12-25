@@ -35,12 +35,14 @@ test("an exemption with an emptied rate can still be saved (AC-12)", async () =>
   const id = await makeOrder();
   const page = await app.open(`/orders/${id}`);
 
+  await page.getByRole("button", { name: "Ставки" }).click();
   await fill(page, { "Податок, %": "" });
   await page.getByRole("checkbox", { name: "без податку" }).click();
   await page.getByRole("button", { name: "Зберегти" }).click();
 
   await page.waitForURL("**/orders");
   await page.goto(`/orders/${id}`);
+  await page.getByRole("button", { name: "Ставки" }).click();
   await page.getByRole("checkbox", { name: "без податку" }).click();
   expect(await page.getByLabel("Податок, %").inputValue()).toBe("7");
 });

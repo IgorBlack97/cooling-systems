@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { formatMoney } from "@/shared/money";
 import { Badge } from "@/shared/ui/badge";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { CopyButton } from "@/shared/ui/copy-button";
 import type { Order } from "../data/orders";
 import { STATUS_LABELS } from "../domain/order";
 import { refusal } from "../domain/rules";
@@ -44,9 +45,18 @@ const money = (
 // Every column of the list except the order number.
 export const COLUMNS: Column[] = [
   { key: "date", label: "Дата", render: (order) => order.date },
-  { key: "ttn", label: "ТТН", render: (order) => order.ttn },
+  {
+    key: "ttn",
+    label: "ТТН",
+    render: (order) => (
+      <span className="flex items-center gap-0.5">
+        <span>{order.ttn}</span>
+        <CopyButton value={order.ttn} label={`Скопіювати ТТН ${order.ttn}`} className="-my-1 size-6 max-md:size-7" />
+      </span>
+    ),
+  },
   { key: "customer", label: "Клієнт", render: (order) => order.customerName ?? "—", className: "md:whitespace-normal" },
-  { key: "kit", label: "Назва", render: (order) => order.kitName ?? "—", className: "max-md:col-span-6 md:min-w-36 md:whitespace-normal" },
+  { key: "kit", label: "Назва", render: (order) => order.kitName ?? "—", className: "max-md:col-span-6 md:min-w-44 md:whitespace-normal" },
   money("sale", "Ціна", (order) => order.salePrice, "font-medium max-md:col-start-1"),
   money("cost", "Собівартість", (order) => order.cost),
   money("afterTax", "Після податку", (order) => order.afterTax),

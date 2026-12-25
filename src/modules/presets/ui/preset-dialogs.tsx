@@ -23,7 +23,7 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
       extension_cord: count("extension_cord"),
     },
   });
-  const { errors, message, pending, fault, submit } = useSubmit(onClose);
+  const { errors, message, pending, fault, submit } = useSubmit(onClose, "Шаблон збережений");
 
   function change(patch: Partial<PresetInput>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -64,7 +64,7 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
 }
 
 export function DeletePresetDialog({ preset, onClose }: { preset: Preset; onClose: () => void }) {
-  const { message, pending, fault, submit } = useSubmit(onClose);
+  const { message, pending, fault, submit } = useSubmit(onClose, "Шаблон видалений");
 
   function remove(event: FormEvent) {
     event.preventDefault();

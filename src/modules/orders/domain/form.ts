@@ -4,7 +4,7 @@ import type { Source } from "./order";
 import { type Amounts, calculateAmounts, type CostPart } from "./amounts";
 import type { OrderInput } from "./order-schema";
 
-type Rates = { gramPrice: string; taxPercent: string; ownerFeePerKit: string };
+export type Rates = { gramPrice: string; taxPercent: string; ownerFeePerKit: string };
 
 // The settings only prefill a new order.
 export function newOrderValues(rates: Rates): OrderInput {
@@ -66,6 +66,11 @@ export function previewAmounts(values: OrderInput, parts: readonly CostPart[]): 
     kitCount,
     parts,
   });
+}
+
+// What the contractor gets: the owner's own sum, or the calculated one.
+export function contractorAmount(manual: string, amounts: Amounts | null): string | undefined {
+  return manual.trim() ? parseDecimal(manual)?.toString() : amounts?.contractorAuto;
 }
 
 // The rate field is locked while exempt, so a rate the schema refuses could not be corrected there.

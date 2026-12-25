@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import type { ActionResult, FieldErrors } from "@/shared/lib/validation";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
+import { notify } from "@/shared/ui/toast";
 import { useServerAction } from "@/shared/ui/use-server-action";
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -18,7 +19,8 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 // Keeps the outcome of one server action: field errors, a refusal or a fault.
-export function useSubmit(onDone: () => void) {
+// `done` is the confirmation shown after a success.
+export function useSubmit(onDone: () => void, done: string) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const { pending, fault, run } = useServerAction();
@@ -26,7 +28,10 @@ export function useSubmit(onDone: () => void) {
   function submit(action: () => Promise<ActionResult>) {
     run(async () => {
       const result = await action();
-      if (result.ok) return onDone();
+      if (result.ok) {
+        notify(done);
+        return onDone();
+      }
       setErrors(result.fieldErrors);
       setMessage(result.message);
     });

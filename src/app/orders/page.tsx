@@ -1,4 +1,4 @@
-import { getDebt, listOrders, OrdersView, parseListFilters } from "@/modules/orders";
+import { countTones, getDebt, listOrders, OrdersView, parseListFilters } from "@/modules/orders";
 
 // Reads the database on every request; the build runs without one.
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export default async function OrdersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseListFilters(await searchParams);
-  const [orders, debt] = await Promise.all([listOrders(filters), getDebt()]);
+  const [orders, debt, toneCounts] = await Promise.all([listOrders(filters), getDebt(), countTones()]);
 
   return (
     <main className="flex flex-col gap-4 p-4 md:p-8">
@@ -19,6 +19,7 @@ export default async function OrdersPage({
       <OrdersView
         orders={orders.map((order) => ({ ...order, date: shortDate.format(order.createdAt) }))}
         debt={debt}
+        toneCounts={toneCounts}
         filters={filters}
       />
     </main>

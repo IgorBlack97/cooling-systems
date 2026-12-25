@@ -1,5 +1,6 @@
 import { listPresets, PresetsView } from "@/modules/presets";
 import { getSettings, SettingsForm } from "@/modules/settings";
+import { ThemeField } from "@/shared/ui/theme-field";
 
 // Reads the database on every request; the build runs without one.
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export default async function SettingsPage() {
       <h1 className="text-2xl font-semibold">Налаштування</h1>
       <SettingsForm settings={settings} />
       <PresetsView presets={presets} />
+      <ThemeField />
     </main>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { formatMoney, parseDecimal } from "@/shared/money";
+import { formatMoney } from "@/shared/money";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { TextField } from "@/shared/ui/form-field";
 import type { Amounts } from "../domain/amounts";
+import { contractorAmount } from "../domain/form";
 
 function Line({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -33,8 +34,6 @@ export function AmountsPanel({
   error?: string;
 }) {
   const isManual = manual.trim() !== "";
-  const manualValue = parseDecimal(manual)?.toString();
-  const effective = isManual ? manualValue : amounts?.contractorAuto;
 
   return (
     <section className="flex flex-col gap-3" aria-label="Розрахунок">
@@ -43,7 +42,7 @@ export function AmountsPanel({
         <Line label="Собівартість" value={amounts?.cost} />
         <Line label="Після податку" value={amounts?.afterTax} />
         <Line label="Націнка" value={amounts?.margin} />
-        <Line label="Підряднику" value={effective} />
+        <Line label="Підряднику" value={contractorAmount(manual, amounts)} />
       </dl>
       {priced && amounts && Number(amounts.contractorAuto) < 0 && (
         <Alert variant="destructive">

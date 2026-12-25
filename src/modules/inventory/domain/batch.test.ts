@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { fieldErrorsFrom } from "@/shared/lib/validation";
-import { batchSchema, batchStatus, correctedStock, linkedPrices, remainingSchema, totalRemaining } from "./batch";
+import { batchSchema, batchStatus, correctedStock, linkedPrices, remainingSchema, stockWarning, totalRemaining } from "./batch";
 
 const valid = {
   kind: "cooler",
@@ -84,4 +84,13 @@ describe("stock correction", () => {
 test("sums the stock of one kind across its batches (AC-04)", () => {
   expect(totalRemaining([{ remaining: 27 }, { remaining: 0 }, { remaining: 5 }])).toBe(32);
   expect(totalRemaining([])).toBe(0);
+});
+
+test.each([
+  [[], null],
+  [[0], "out"],
+  [[0, 4], "low"],
+  [[2, 3], null],
+])("warns about the stock %j: %s", (remaining, warning) => {
+  expect(stockWarning(remaining.map((units) => ({ remaining: units })))).toBe(warning);
 });
