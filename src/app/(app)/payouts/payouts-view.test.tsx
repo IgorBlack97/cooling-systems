@@ -16,6 +16,7 @@ const line = (over: Partial<PayoutLine>): PayoutLine => ({
   isGiven: false,
   paid: true,
   cancelled: false,
+  payoutBelowThreshold: false,
   ...over,
 });
 const base: PayoutsViewProps = { owedKop: 114300, debtKop: 0, pendingKop: 0, due: [line({})], pending: [], adjustments: [] };
@@ -53,7 +54,7 @@ describe("PayoutsView", () => {
   });
 
   it("zero-payout: a payout of 0 comes with the warning and cannot be given", () => {
-    const out = html({ due: [line({ payoutKop: 0, dueKop: 0 })] });
+    const out = html({ due: [line({ payoutKop: 0, dueKop: 0, payoutBelowThreshold: true })] });
     expect(out).toContain("0,00 ₴");
     expect(out).toContain("прибуток замовлення менший за 100 грн");
     expect(out).not.toContain("Віддано");
@@ -95,5 +96,28 @@ describe("PayoutsView", () => {
   it("AC-28: nothing in the view depends on who is signed in", () => {
     expect(html()).toBe(html());
     expect(PayoutsView.length).toBe(1); // a single props argument: no account, no role
+  });
+
+  it("review G11: a zero payout without the below-threshold flag (profit exactly 100 UAH or imported) carries no warning", () => {
+    const out = html({ due: [line({ payoutKop: 0, dueKop: 0, payoutBelowThreshold: false })] });
+    expect(out).not.toContain("прибуток замовлення менший за 100 грн");
+  });
+
+  it("review G1 (AC-57): a given payout whose due grew shows what is still owed and offers to give the rest", () => {
+    const out = html({ due: [line({ dueKop: 86700, payoutKop: 86700, givenKop: 68100, isGiven: true })] });
+    expect(out).toContain("ще належить");
+    expect(out).toContain("186,00 ₴");
+    expect(out).toContain("Віддати решту");
+    expect(out).toContain("Зняти відмітку");
+  });
+
+  it("review G1 (AC-70): an adjustment of a payable order keeps a way to take the mark off", () => {
+    const out = html({ adjustments: [line({ dueKop: 49500, givenKop: 68100, isGiven: true })] });
+    expect(out).toContain("Зняти відмітку");
+  });
+
+  it("review G1: an adjustment of a cancelled order has no action", () => {
+    const out = html({ adjustments: [line({ dueKop: 0, givenKop: 68100, cancelled: true })] });
+    expect(out).not.toContain("Зняти відмітку");
   });
 });

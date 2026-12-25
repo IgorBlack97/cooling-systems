@@ -1,6 +1,7 @@
 import type { Db } from "../../../shared/db/client";
 import { AppError } from "../../../shared/errors";
 import { createCatalogService, createInventoryService, type OrderAllocationRow } from "../../inventory/app";
+import { isPayoutBelowThreshold } from "../domain/money";
 import {
   findOrderRow,
   listOrderRows,
@@ -24,6 +25,8 @@ export type OrderSummary = {
   saleAmountKop: number;
   netProfitKop: number;
   payoutKop: number;
+  /** A new order whose profit is under the 100 UAH deduction, so its payout is 0 (AC-26). */
+  payoutBelowThreshold: boolean;
   createdAt: string;
 };
 
@@ -47,6 +50,7 @@ const toSummary = (r: OrderListRow): OrderSummary => ({
   saleAmountKop: r.saleAmountKop,
   netProfitKop: r.netProfitKop,
   payoutKop: r.payoutKop,
+  payoutBelowThreshold: r.origin !== "imported" && isPayoutBelowThreshold(r.netProfitKop),
   createdAt: r.createdAt,
 });
 

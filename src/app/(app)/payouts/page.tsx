@@ -9,6 +9,7 @@ export default async function PayoutsPage() {
   const all = orders();
   const facts = all.listOrders().map((o) => ({ orderId: o.id, payoutKop: o.payoutKop, paid: o.paymentStatus === "paid", cancelled: o.cancelled }));
   const overview = payouts().getPayouts(facts);
+  const belowThreshold = new Set(all.listOrders().filter((o) => o.payoutBelowThreshold).map((o) => o.id));
   const people = new Map(all.getOrderSummaries(overview.rows.map((r) => r.orderId)).map((s) => [s.id, s]));
 
   const lineOf = (row: (typeof overview.rows)[number]): PayoutLine => ({
@@ -21,6 +22,7 @@ export default async function PayoutsPage() {
     isGiven: row.isGiven,
     paid: row.paid,
     cancelled: row.cancelled,
+    payoutBelowThreshold: belowThreshold.has(row.orderId),
   });
   const newestFirst = (a: PayoutLine, b: PayoutLine) => b.orderNumber - a.orderNumber;
   const rows = overview.rows.map((row) => ({ line: lineOf(row), kind: row.kind }));

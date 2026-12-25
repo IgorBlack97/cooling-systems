@@ -18,6 +18,7 @@ const order = (over: Partial<OrderSummary>): OrderSummary => ({
   saleAmountKop: 170000,
   netProfitKop: 0,
   payoutKop: 0,
+  payoutBelowThreshold: false,
   createdAt: "x",
   ...over,
 });

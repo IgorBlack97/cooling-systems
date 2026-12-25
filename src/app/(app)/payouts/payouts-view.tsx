@@ -19,6 +19,8 @@ export type PayoutLine = {
   isGiven: boolean;
   paid: boolean;
   cancelled: boolean;
+  /** The payout is 0 only because the profit is under the 100 UAH deduction (AC-26). */
+  payoutBelowThreshold: boolean;
 };
 
 export type PayoutsViewProps = {
@@ -45,6 +47,9 @@ function adjustmentReason(line: PayoutLine): string {
   return "суму змінено";
 }
 
+/** What is still owed on a row marked as given, e.g. after the sale price was raised (AC-57). */
+const restKop = (l: PayoutLine) => (l.isGiven ? Math.max(0, l.dueKop - l.givenKop) : 0);
+
 const dueColumns: Column<PayoutLine>[] = [
   { key: "number", header: "№", primary: true, render: (l) => `#${l.orderNumber}` },
   { key: "customer", header: "Клієнт", render: who },
@@ -54,12 +59,29 @@ const dueColumns: Column<PayoutLine>[] = [
     render: (l) => (
       <span className="flex flex-col gap-1">
         <Money kop={l.payoutKop} />
-        {l.payoutKop === 0 ? <span className="text-xs text-muted">прибуток замовлення менший за 100 грн: виплата 0</span> : null}
+        {l.payoutKop === 0 && l.payoutBelowThreshold ? <span className="text-xs text-muted">прибуток замовлення менший за 100 грн: виплата 0</span> : null}
       </span>
     ),
   },
-  { key: "status", header: "Статус", render: (l) => <StatusBadge status={l.isGiven ? "given" : "not_given"} /> },
-  { key: "action", header: "", render: (l) => (l.payoutKop === 0 ? null : <PayoutAction orderId={l.orderId} isGiven={l.isGiven} />) },
+  {
+    key: "status",
+    header: "Статус",
+    render: (l) => (
+      <span className="flex flex-col gap-1">
+        <StatusBadge status={l.isGiven ? "given" : "not_given"} />
+        {restKop(l) > 0 ? (
+          <span className="text-xs text-muted">
+            ще належить <Money kop={restKop(l)} />
+          </span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    key: "action",
+    header: "",
+    render: (l) => (l.payoutKop === 0 ? null : <PayoutAction orderId={l.orderId} isGiven={l.isGiven} restKop={restKop(l)} />),
+  },
 ];
 
 const pendingColumns: Column<PayoutLine>[] = [
@@ -75,6 +97,11 @@ const adjustmentColumns: Column<PayoutLine>[] = [
   { key: "reason", header: "Чому", render: adjustmentReason },
   { key: "given", header: "Віддано", render: (l) => `віддано ${formatKop(l.givenKop)}` },
   { key: "diff", header: "Різниця", render: (l) => <Money kop={l.dueKop - l.givenKop} /> },
+  {
+    key: "action",
+    header: "",
+    render: (l) => (l.isGiven && l.paid && !l.cancelled ? <PayoutAction orderId={l.orderId} isGiven /> : null),
+  },
 ];
 
 /** SCR-08: the same for every account (AC-28); the payout buttons work for whoever is signed in. */

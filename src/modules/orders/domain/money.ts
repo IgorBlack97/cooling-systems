@@ -3,6 +3,11 @@ import { divRoundHalfUp } from "../../../shared/money";
 /** Payouts to the father start after this much net profit (100 UAH). */
 export const PAYOUT_DEDUCTION_KOP = 10_000;
 
+/** The payout is 0 because the profit does not cover the 100 UAH deduction (AC-26). */
+export function isPayoutBelowThreshold(netProfitKop: number): boolean {
+  return netProfitKop < PAYOUT_DEDUCTION_KOP;
+}
+
 export type OrderMoneyInput = {
   saleAmountKop: number;
   taxCoeffHundredths: number;
@@ -34,7 +39,7 @@ export function computeProfit(input: {
   return {
     netProfitKop,
     payoutKop: Math.max(0, netProfitKop - PAYOUT_DEDUCTION_KOP),
-    payoutBelowThreshold: netProfitKop < PAYOUT_DEDUCTION_KOP,
+    payoutBelowThreshold: isPayoutBelowThreshold(netProfitKop),
   };
 }
 

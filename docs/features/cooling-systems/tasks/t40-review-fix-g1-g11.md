@@ -8,8 +8,8 @@ acs: ["AC-57", "AC-26", "AC-70"]
 files_hint: ["src/app/(app)/payouts/payouts-view.tsx", "src/modules/payouts/domain/balance.ts", "src/modules/payouts/app/service.ts"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T40 — Показати на екрані виплат різницю due≠given і дії «довіддати» та «зняти відмітку»; попередження «100 грн» з domain
