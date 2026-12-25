@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/ui/", "src/app/orders/new/"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T17 — Зробити форму нового замовлення з розрахунком

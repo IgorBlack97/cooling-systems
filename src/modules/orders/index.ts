@@ -7,3 +7,5 @@ export { getDebt, listOrders } from "./data/list";
 export type { ListFilters } from "./domain/list-filters";
 export { isFiltered, parseListFilters } from "./domain/list-filters";
 export { OrdersView } from "./ui/orders-view";
+export { newOrderValues } from "./domain/form";
+export { OrderForm } from "./ui/order-form";
