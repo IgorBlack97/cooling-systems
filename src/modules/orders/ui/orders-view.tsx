@@ -3,11 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import type { ActionResult } from "@/shared/lib/validation";
 import { formatMoney } from "@/shared/money";
 import { Button, buttonVariants } from "@/shared/ui/button";
+import { FormAlert } from "@/shared/ui/form-alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { useServerAction } from "@/shared/ui/use-server-action";
+import { setOrderPaid } from "../actions/close-order";
+import { setOrderStatus } from "../actions/update-order";
 import { isFiltered, type ListFilters } from "../domain/list-filters";
-import { type Column, COLUMNS, type OrderRow } from "./columns";
+import { useHiddenColumns } from "./column-choice";
+import { type Column, COLUMNS, type OrderRow, type RowControls } from "./columns";
+import { ColumnsDialog } from "./columns-dialog";
 import { FilterBar } from "./filter-bar";
 
 function toQuery({ search, status, paid, deleted }: ListFilters): string {
@@ -19,11 +26,31 @@ function toQuery({ search, status, paid, deleted }: ListFilters): string {
   return query.size ? `/orders?${query}` : "/orders";
 }
 
+const COLUMN_KEYS = COLUMNS.map((column) => column.key);
+
 export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt: string; filters: ListFilters }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   // The inputs answer at once; the address and the rows follow.
   const [current, setCurrent] = useState(filters);
+
+  const { hidden, setHidden } = useHiddenColumns(COLUMN_KEYS);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const { pending, fault, run } = useServerAction();
+
+  function change(order: OrderRow, action: () => Promise<ActionResult>) {
+    setRefusal(null);
+    run(async () => {
+      const result = await action();
+      if (!result.ok) setRefusal(`Замовлення №${order.id}: ${result.message}`);
+    });
+  }
+
+  const controls: RowControls = {
+    busy: pending,
+    setStatus: (order, status) => change(order, () => setOrderStatus(order.id, status)),
+    setPaid: (order, paid) => change(order, () => setOrderPaid(order.id, paid)),
+  };
 
   function apply(next: ListFilters) {
     setCurrent(next);
@@ -44,14 +71,22 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
         </p>
         {newOrder}
       </div>
-      <FilterBar
-        filters={current}
-        search={current.search ?? ""}
-        onSearch={(search) => apply({ ...current, search })}
-        onChange={(patch) => apply({ ...current, ...patch })}
-      />
+      <div className="flex items-end justify-between gap-4">
+        <FilterBar
+          filters={current}
+          search={current.search ?? ""}
+          onSearch={(search) => apply({ ...current, search })}
+          onChange={(patch) => apply({ ...current, ...patch })}
+        />
+        <ColumnsDialog columns={COLUMNS} hidden={hidden} onChange={setHidden} />
+      </div>
+      <FormAlert message={refusal} fault={fault} />
       {orders.length > 0 ? (
-        <OrdersTable orders={orders} columns={COLUMNS} />
+        <OrdersTable
+          orders={orders}
+          columns={COLUMNS.filter((column) => !hidden.includes(column.key))}
+          controls={controls}
+        />
       ) : isFiltered(filters) ? (
         <div className="flex flex-col items-start gap-3">
           <p>Нічого не знайдено.</p>
@@ -69,7 +104,15 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
   );
 }
 
-function OrdersTable({ orders, columns }: { orders: OrderRow[]; columns: Column[] }) {
+function OrdersTable({
+  orders,
+  columns,
+  controls,
+}: {
+  orders: OrderRow[];
+  columns: Column[];
+  controls: RowControls;
+}) {
   return (
     <Table>
       <TableHeader>
@@ -92,7 +135,7 @@ function OrdersTable({ orders, columns }: { orders: OrderRow[]; columns: Column[
             </TableCell>
             {columns.map((column) => (
               <TableCell key={column.key} className={column.money ? "text-right tabular-nums" : undefined}>
-                {column.render(order)}
+                {column.render(order, controls)}
               </TableCell>
             ))}
           </TableRow>

@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/ui/"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T16 — Додати перемикачі в рядках списку та вибір колонок

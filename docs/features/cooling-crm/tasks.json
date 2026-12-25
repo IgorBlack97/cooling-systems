@@ -342,7 +342,7 @@
         "src/modules/orders/ui/"
       ],
       "file": "docs/features/cooling-crm/tasks/orders-list-actions.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T17",
