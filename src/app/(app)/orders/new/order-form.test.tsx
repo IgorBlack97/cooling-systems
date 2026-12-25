@@ -115,5 +115,38 @@ describe("OrderForm editing (SCR-07)", () => {
     expect(out).not.toContain("Склад комплекту");
     expect(out).toContain('name="saleAmount"');
   });
+  describe("review R2: an imported order's money is locked in its edit form", () => {
+    const initial: OrderFormState = {
+      presetId: "",
+      kit: [],
+      printWeight: "0,0",
+      saleAmount: "1000,00",
+      sourceId: "olx",
+      customerName: "",
+      trackingNumber: "",
+      taxExempt: false,
+    };
+    const edit = (over: Partial<NonNullable<OrderFormProps["edit"]>> = {}): OrderFormProps["edit"] => ({
+      orderId: "o1",
+      initial,
+      limited: true,
+      cancelHref: "/orders/o1",
+      save: vi.fn(),
+      ...over,
+    });
+
+    it("makes the sale amount read-only, disables «Без податку» and explains why", () => {
+      const out = html({ edit: edit({ moneyLocked: true }) });
+      expect(out).toMatch(/<input[^>]*name="saleAmount"[^>]*readOnly=""|<input[^>]*readOnly=""[^>]*name="saleAmount"/);
+      expect(out).toMatch(/<input[^>]*name="taxExempt"[^>]*disabled=""|<input[^>]*disabled=""[^>]*name="taxExempt"/);
+      expect(out).toContain("прибуток і виплата збережені як перенесено");
+    });
+
+    it("leaves both editable for an ordinary shipped order", () => {
+      const out = html({ edit: edit({ moneyLocked: false }) });
+      expect(out).not.toContain("readOnly");
+      expect(out).not.toContain("прибуток і виплата збережені як перенесено");
+    });
+  });
 });
 

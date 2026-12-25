@@ -399,6 +399,27 @@ describe("edit order", () => {
       seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported" });
       expect(errorOf(() => write().updateOrder("imp", { printWeight: "50" })).code).toBe("order.imported_locked");
     });
+
+    it("review R2: the edit preview of an imported order shows the stored profit and payout, not a recalculation", () => {
+      seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", saleKop: 100000, netKop: 80000, payoutKop: 70000 });
+      // recalculated it would be 1 000 × 0,93 = 930 and 830 (AC-40, AC-51, ADR-0005)
+      expect(write().previewFieldsEdit("imp", { saleAmount: "1000", taxExempt: false })).toMatchObject({
+        netProfitKop: 80000,
+        payoutKop: 70000,
+        payoutBelowThreshold: false,
+      });
+    });
+
+    it("review R2: the preview of an imported order refuses a changed amount or tax flag, as saving does", () => {
+      seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", saleKop: 100000, netKop: 80000, payoutKop: 70000 });
+      expect(errorOf(() => write().previewFieldsEdit("imp", { saleAmount: "1200", taxExempt: false })).code).toBe("order.imported_locked");
+      expect(errorOf(() => write().previewFieldsEdit("imp", { saleAmount: "1000", taxExempt: true })).code).toBe("order.imported_locked");
+    });
+
+    it("review R2: a zero stored payout of an imported order carries no «below 100 UAH» warning", () => {
+      seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", saleKop: 100000, netKop: 930, payoutKop: 0 });
+      expect(write().previewFieldsEdit("imp", { saleAmount: "1000", taxExempt: false })).toMatchObject({ netProfitKop: 930, payoutKop: 0, payoutBelowThreshold: false });
+    });
   });
 
   describe("guards", () => {

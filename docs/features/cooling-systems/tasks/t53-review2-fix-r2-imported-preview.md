@@ -8,8 +8,8 @@ acs: ["AC-40", "AC-51", "AC-67"]
 files_hint: ["src/modules/orders/app/write.ts", "src/app/(app)/orders/new/order-form.tsx", "src/app/_lib/order-form.ts", "tests/orders-edit.test.ts", "tests/e2e/order-edit-cancel.spec.ts", "tests/e2e/seed.ts"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T53 — Preview і поля редагування перенесеного замовлення показують збережені гроші

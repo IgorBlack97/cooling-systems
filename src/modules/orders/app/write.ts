@@ -161,16 +161,26 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
     /**
      * Live calculation for an order that is already shipped (or imported): only the sale amount and the tax flag
      * can change, so the stored cost stays and profit and payout follow the order's own coefficient (AC-67).
+     * An imported order keeps the profit and payout it was transferred with; asking to change what is locked
+     * is refused exactly as saving would refuse it (AC-40, AC-51, ADR-0005).
      */
     previewFieldsEdit(orderId: string, input: { saleAmount: string | number; taxExempt: boolean }): OrderMoney {
       const row = findOrderRow(db, orderId);
       if (!row) throw new AppError("order.not_found", "Замовлення не знайдено");
-      const profit = computeProfit({
-        saleAmountKop: parseKopecks(input.saleAmount ?? "", "sale_amount"),
-        taxCoeffHundredths: row.taxCoeffHundredths,
-        taxExempt: input.taxExempt === true,
-        costKop: row.costKop,
-      });
+      const saleAmountKop = parseKopecks(input.saleAmount ?? "", "sale_amount");
+      const taxExempt = input.taxExempt === true;
+      if (row.origin === "imported") {
+        if (saleAmountKop !== row.saleAmountKop || taxExempt !== (row.taxExempt === 1)) {
+          assertCanChangeMoney({
+            origin: "imported",
+            paymentStatus: row.paymentStatus as OrderState["paymentStatus"],
+            deliveryStatus: row.deliveryStatus as OrderState["deliveryStatus"],
+            cancelledAt: row.cancelledAt,
+          });
+        }
+        return { printCostKop: row.printCostKop, costKop: row.costKop, netProfitKop: row.netProfitKop, payoutKop: row.payoutKop, payoutBelowThreshold: false };
+      }
+      const profit = computeProfit({ saleAmountKop, taxCoeffHundredths: row.taxCoeffHundredths, taxExempt, costKop: row.costKop });
       return { printCostKop: row.printCostKop, costKop: row.costKop, ...profit };
     },
 

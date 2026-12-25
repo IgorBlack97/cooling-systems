@@ -10,6 +10,8 @@ export type EditFormProps = {
   initial: OrderFormState;
   /** After shipping, or imported: only the fields change (AC-22, AC-52). */
   limited: boolean;
+  /** Imported: the sale amount and the tax flag are locked (AC-40, AC-51). */
+  moneyLocked?: boolean;
   components: { id: string; name: string }[];
   sources: { id: string; name: string }[];
   /** Batches of each component with their own pieces counted as back on the shelf. */
@@ -17,7 +19,7 @@ export type EditFormProps = {
 };
 
 /** SCR-07 edit: the order form of SCR-06 filled with the order, saving through `updateOrderAction`. */
-export function EditForm({ orderId, initial, limited, components, sources, batches }: EditFormProps) {
+export function EditForm({ orderId, initial, limited, moneyLocked = false, components, sources, batches }: EditFormProps) {
   return (
     <OrderForm
       components={components}
@@ -25,7 +27,7 @@ export function EditForm({ orderId, initial, limited, components, sources, batch
       sources={sources}
       batches={batches}
       initialPresetId=""
-      edit={{ orderId, initial, limited, cancelHref: `/orders/${orderId}`, save: (state) => updateOrderAction(orderId, toOrderPatch(state, { limited })) }}
+      edit={{ orderId, initial, limited, moneyLocked, cancelHref: `/orders/${orderId}`, save: (state) => updateOrderAction(orderId, toOrderPatch(state, { limited })) }}
     />
   );
 }

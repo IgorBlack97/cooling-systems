@@ -35,6 +35,8 @@ export type OrderFormProps = {
     orderId: string;
     initial: OrderFormState;
     limited: boolean;
+    /** An imported order: the sale amount and «Без податку» stay as transferred, so profit and payout do not move (AC-40, AC-51). */
+    moneyLocked?: boolean;
     cancelHref: string;
     save: (state: OrderFormState) => Promise<FormResult | void>;
   };
@@ -45,6 +47,7 @@ const DEBOUNCE_MS = 250;
 /** SCR-06: the kit, batches by FIFO, print weight, sale amount and a live calculation that the server does. */
 export function OrderForm({ components, presets, sources, batches, initialPresetId, edit }: OrderFormProps) {
   const limited = edit?.limited === true;
+  const moneyLocked = edit?.moneyLocked === true;
   const initialPreset = presets.find((p) => p.id === initialPresetId);
   const [state, setState] = useState<OrderFormState>(edit?.initial ?? {
     presetId: initialPreset?.id ?? "",
@@ -206,7 +209,17 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
               {limited ? null : (
                 <NumberField name="printWeight" label="Вага друку, г" step="0.1" value={state.printWeight} error={errors.printWeight} onChange={(e) => patch({ printWeight: e.target.value })} />
               )}
-              <MoneyField name="saleAmount" label="Сума продажу" value={state.saleAmount} error={errors.saleAmount} onChange={(e) => patch({ saleAmount: e.target.value })} />
+              {moneyLocked ? (
+                <Alert variant="info">Перенесене замовлення: прибуток і виплата збережені як перенесено, тому суму продажу й «Без податку» змінити не можна.</Alert>
+              ) : null}
+              <MoneyField
+                name="saleAmount"
+                label="Сума продажу"
+                value={state.saleAmount}
+                error={errors.saleAmount}
+                readOnly={moneyLocked}
+                onChange={(e) => patch({ saleAmount: e.target.value })}
+              />
               <SelectField
                 name="sourceId"
                 label="Джерело"
@@ -218,7 +231,7 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
               />
               <TextField name="customerName" label="Клієнт" value={state.customerName} onChange={(e) => patch({ customerName: e.target.value })} />
               <TextField name="trackingNumber" label="ТТН" value={state.trackingNumber} onChange={(e) => patch({ trackingNumber: e.target.value })} />
-              <Checkbox name="taxExempt" label="Без податку" checked={state.taxExempt} onChange={(e) => patch({ taxExempt: e.target.checked })} />
+              <Checkbox name="taxExempt" label="Без податку" checked={state.taxExempt} disabled={moneyLocked} onChange={(e) => patch({ taxExempt: e.target.checked })} />
             </div>
           </Card>
         </div>

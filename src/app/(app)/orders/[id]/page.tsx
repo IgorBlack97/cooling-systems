@@ -82,6 +82,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             orderId={id}
             initial={orderToFormState({ ...order, taxExempt: order.taxExempt === 1 })}
             limited={limited}
+            moneyLocked={order.origin === "imported"}
             components={inventory().listComponents({ includeArchived: true }).map((c) => ({ id: c.id, name: c.name }))}
             sources={orders()
               .listSources({ includeArchived: true })
