@@ -5,8 +5,9 @@ import type { FieldErrors } from "@/shared/lib/validation";
 import { formatPlain } from "@/shared/money";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
+import { FormAlert } from "@/shared/ui/form-alert";
 import { TextField } from "@/shared/ui/form-field";
-import { FAULT_MESSAGE, useServerAction } from "@/shared/ui/use-server-action";
+import { useServerAction } from "@/shared/ui/use-server-action";
 import { saveSettings } from "../actions/save-settings";
 import type { Settings } from "../domain/settings";
 
@@ -39,11 +40,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 
   return (
     <form onSubmit={submit} className="flex max-w-sm flex-col gap-4">
-      {fault && (
-        <Alert variant="destructive">
-          <AlertDescription>{FAULT_MESSAGE}</AlertDescription>
-        </Alert>
-      )}
+      <FormAlert fault={fault} />
       <TextField
         label="Ціна грама друку, грн"
         inputMode="decimal"

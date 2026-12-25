@@ -15,7 +15,7 @@
 | T5 | Реалізувати модуль налаштувань і сторінку /settings | app | Igor Black | M | T1, T2, T3 | done | COMMIT |
 | T6 | Написати доменні правила партій | domain | Igor Black | S | T2 | done | COMMIT |
 | T7 | Реалізувати SQL і серверні дії партій | app | Igor Black | M | T1, T2, T6 | done | COMMIT |
-| T8 | Зробити сторінку складу та діалоги партії | ui | Igor Black | M | T3, T7 | todo | — |
+| T8 | Зробити сторінку складу та діалоги партії | ui | Igor Black | M | T3, T7 | done | COMMIT |
 | T9 | Додати взяття та повернення запчастин замовлення | infra | Igor Black | M | T7 | todo | — |
 | T10 | Написати формулу замовлення, перевірку полів і правила станів | domain | Igor Black | M | T2 | todo | — |
 | T11 | Реалізувати створення замовлення та перевірку повтору ТТН | app | Igor Black | M | T9, T10 | todo | — |

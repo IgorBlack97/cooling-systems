@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/ui/", "src/app/inventory/"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Зробити сторінку складу та діалоги партії

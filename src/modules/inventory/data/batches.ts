@@ -1,16 +1,19 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { getPool } from "@/shared/db";
-import type { Batch, BatchData } from "../domain/batch";
+import type { Batch, BatchData, StockBatch } from "../domain/batch";
 
 const COLUMNS = `id, kind, name, shop, quantity, remaining, correction,
   price_mode AS priceMode, price_amount AS priceAmount`;
 
-export async function listBatches(): Promise<Batch[]> {
+export async function listBatches(): Promise<StockBatch[]> {
   const [rows] = await getPool().query<RowDataPacket[]>(
-    `SELECT ${COLUMNS} FROM batches ORDER BY created_at DESC, id DESC`,
+    `SELECT ${COLUMNS},
+       (SELECT COALESCE(SUM(p.quantity), 0) FROM order_parts p
+        WHERE p.batch_id = batches.id AND p.returned_at IS NULL) AS taken
+     FROM batches ORDER BY created_at DESC, id DESC`,
   );
-  return rows.map((row) => ({ ...row }) as Batch);
+  return rows.map((row) => ({ ...row, taken: Number(row.taken) }) as StockBatch);
 }
 
 export async function lockBatch(connection: PoolConnection, id: number): Promise<Batch | null> {

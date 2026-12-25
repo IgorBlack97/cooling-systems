@@ -15,6 +15,9 @@ export type Batch = {
   priceAmount: string;
 };
 
+// A batch as the stock page shows it, with the units live orders hold.
+export type StockBatch = Batch & { taken: number };
+
 export const batchSchema = z.object({
   kind: z.enum(PART_KINDS, { error: "Виберіть вид" }),
   name: z.string().trim().min(1, "Вкажіть назву").max(255, "Назва — до 255 символів"),

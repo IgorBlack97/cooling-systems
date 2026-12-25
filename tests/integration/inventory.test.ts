@@ -107,3 +107,11 @@ test("a batch that is gone is reported, not thrown", async () => {
   expect(await deleteBatch(999999)).toMatchObject(gone);
   expect(await setRemaining(999999, { remaining: "1" })).toMatchObject(gone);
 });
+
+test("the stock list reports the units held by live orders", async () => {
+  const id = await makeBatch({ remaining: 27 });
+  await makeOrderPart(await makeOrder(), id, { quantity: 13 });
+  await makeOrderPart(await makeOrder(), id, { quantity: 5, returned_at: new Date() });
+
+  expect(await listBatches()).toMatchObject([{ taken: 13 }]);
+});
