@@ -45,7 +45,7 @@ describe("migrations", () => {
     it("accepts login_failures for a login that has no account", () => {
       const db = createDb(join(dir, "test.db"));
       migrate(db, { migrationsFolder: "./migrations" });
-      db.$client.exec("INSERT INTO login_failures VALUES ('f1', 'ghost', '2026-01-01T00:00:00.000Z')");
+      db.$client.exec("INSERT INTO login_failures (id, login, failed_at) VALUES ('f1', 'ghost', '2026-01-01T00:00:00.000Z')");
     });
 
     it("deletes sessions together with their account", () => {
@@ -259,6 +259,20 @@ describe("migrations", () => {
         { id: "p1", last: 68100 }, // given before the migration: the mark can still be undone (AC-70)
         { id: "p2", last: 0 },
       ]);
+    });
+  });
+  describe("0009_add_login_failure_settled", () => {
+    it("adds settled (existing rows count as failed), drops it and adds it again", () => {
+      const db = createDb(join(dir, "settled.db"));
+      migrate(db, { migrationsFolder: "./migrations" });
+      const c = db.$client;
+      const column = () => (c.pragma("table_info(login_failures)") as { name: string; notnull: number }[]).filter((x) => x.name === "settled");
+      expect(column()).toEqual([expect.objectContaining({ name: "settled", notnull: 1 })]);
+      execMigrationFile(db, "./migrations/0009_add_login_failure_settled.down.sql");
+      expect(column()).toEqual([]);
+      c.exec("INSERT INTO login_failures (id, login, failed_at) VALUES ('f1', 'owner', '2026-12-24T12:00:00.000Z')");
+      execMigrationFile(db, "./migrations/0009_add_login_failure_settled.sql");
+      expect(c.prepare("SELECT settled FROM login_failures WHERE id = 'f1'").get()).toEqual({ settled: 1 });
     });
   });
 });

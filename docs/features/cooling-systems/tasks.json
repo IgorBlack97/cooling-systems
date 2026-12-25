@@ -1379,7 +1379,7 @@
         "tests/auth.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t57-review2-fix-r6-login.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T58",

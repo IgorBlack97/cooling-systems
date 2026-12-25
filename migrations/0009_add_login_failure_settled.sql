@@ -1,0 +1,1 @@
+ALTER TABLE `login_failures` ADD `settled` integer DEFAULT 1 NOT NULL;

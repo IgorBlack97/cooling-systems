@@ -1,4 +1,4 @@
-import { index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const accounts = sqliteTable(
   "accounts",
@@ -33,6 +33,8 @@ export const loginFailures = sqliteTable(
     id: text("id").primaryKey(),
     login: text("login").notNull(),
     failedAt: text("failed_at").notNull(),
+    /** 0 while the attempt is still being checked (it is booked first, AC-03), 1 once it has failed: only failed attempts set the block. */
+    settled: integer("settled").notNull().default(1),
   },
   (t) => [index("idx_login_failures_login_failed_at").on(t.login, t.failedAt)],
 );

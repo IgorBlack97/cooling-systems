@@ -8,10 +8,12 @@ import {
   deleteFailure,
   deleteFailuresBefore,
   deleteFailuresOf,
-  deleteLock,
+  deleteLocksUntil,
   failuresSince,
   findLockedUntil,
   insertFailure,
+  settledFailureCount,
+  settleFailure,
   upsertLock,
 } from "../infra/failures-repo";
 import {
@@ -77,12 +79,12 @@ export function createAuthService({ db, now = () => new Date(), accountLimit = A
       runInTransaction(db, (uow) => {
         const tx = uowDb(uow);
         deleteFailuresBefore(tx, windowStart);
+        deleteLocksUntil(tx, stamp); // runs out blocks of every login, also of unknown ones nobody signs in with
         const lockedUntil = findLockedUntil(tx, login);
-        if (lockedUntil !== undefined && lockedUntil <= stamp) deleteLock(tx, login);
-        if ((lockedUntil !== undefined && lockedUntil > stamp) || failuresSince(tx, login, windowStart).length >= LOCKOUT_FAILURES) {
+        if (lockedUntil !== undefined || failuresSince(tx, login, windowStart).length >= LOCKOUT_FAILURES) {
           throw new AppError("auth.locked", "Вхід заблоковано на 15 хвилин. Спробуйте пізніше");
         }
-        insertFailure(tx, { id: attemptId, login, failedAt: stamp });
+        insertFailure(tx, { id: attemptId, login, failedAt: stamp, settled: 0 });
       });
 
       const account = findAccountByLogin(db, login);
@@ -90,24 +92,34 @@ export function createAuthService({ db, now = () => new Date(), accountLimit = A
       const ok = await verifyPassword(input.password, account ? account.passwordHash : dummy);
       if (!account || !ok) {
         // The tenth failure blocks the login for 15 minutes counted from itself, whatever the spread of the failures.
+        // Only attempts that have really failed count here: one still being checked may yet be the right password.
         runInTransaction(db, (uow) => {
           const tx = uowDb(uow);
-          if (failuresSince(tx, login, windowStart).length >= LOCKOUT_FAILURES) {
+          settleFailure(tx, attemptId);
+          if (settledFailureCount(tx, login, windowStart) >= LOCKOUT_FAILURES) {
             upsertLock(tx, login, new Date(at.getTime() + LOCKOUT_WINDOW_MS).toISOString());
             deleteFailuresOf(tx, login);
           }
         });
         throw new AppError("auth.invalid_credentials", "Невірний логін або пароль");
       }
-      deleteFailure(db, attemptId);
 
       const token = randomBytes(32).toString("base64url");
-      insertSession(db, {
-        id: uuidv7(),
-        accountId: account.id,
-        tokenHash: sha256(token),
-        lastActiveAt: stamp,
-        createdAt: stamp,
+      runInTransaction(db, (uow) => {
+        const tx = uowDb(uow);
+        // The password was checked against the hash read before the slow check; if the owner changed it meanwhile,
+        // this login must not start a session that outlives the change (ADR-0003).
+        if (findAccountByLogin(tx, login)?.passwordHash !== account.passwordHash) {
+          throw new AppError("auth.invalid_credentials", "Невірний логін або пароль");
+        }
+        deleteFailure(tx, attemptId);
+        insertSession(tx, {
+          id: uuidv7(),
+          accountId: account.id,
+          tokenHash: sha256(token),
+          lastActiveAt: stamp,
+          createdAt: stamp,
+        });
       });
       return { token };
     },

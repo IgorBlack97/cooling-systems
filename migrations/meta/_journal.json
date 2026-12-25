@@ -64,6 +64,13 @@
       "when": 1798211367549,
       "tag": "0008_add_payout_last_given",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798212630357,
+      "tag": "0009_add_login_failure_settled",
+      "breakpoints": true
     }
   ]
 }

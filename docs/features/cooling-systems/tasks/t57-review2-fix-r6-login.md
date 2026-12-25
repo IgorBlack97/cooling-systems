@@ -8,8 +8,8 @@ acs: ["AC-03", "AC-04"]
 files_hint: ["src/modules/auth", "tests/auth.test.ts"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T57 — Вхід: не блокувати після 9 невдач + успіху, чистити прострочені блоки, не пережити зміну пароля

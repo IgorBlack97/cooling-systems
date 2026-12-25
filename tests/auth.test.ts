@@ -1,7 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthService } from "../src/modules/auth/app/service";
 import { AppError } from "../src/shared/errors";
 import { makeTestDb, type TestDb } from "./helpers/test-db";
+
+// Lets a test hold a login between the password check and the session (the window of review R6).
+const hold = vi.hoisted(() => ({ gate: null as Promise<void> | null }));
+vi.mock("../src/modules/auth/app/password", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../src/modules/auth/app/password")>();
+  return {
+    ...real,
+    verifyPassword: async (...args: Parameters<typeof real.verifyPassword>) => {
+      const ok = await real.verifyPassword(...args);
+      if (hold.gate) await hold.gate;
+      return ok;
+    },
+  };
+});
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -160,6 +174,31 @@ describe("auth", () => {
       expect(results.at(-1)).toBe("auth.locked");
     });
 
+    it("review R6: nine wrong attempts and one correct one in parallel do not lock the login", async () => {
+      const wrong = Array.from({ length: 9 }, () => auth().login({ login: "owner", password: "bad-password" }).then(() => "ok", (e) => (e as AppError).code));
+      const right = auth().login({ login: "owner", password: "owner-password" }).then(() => "ok", (e) => (e as AppError).code);
+      const results = await Promise.all([...wrong, right]);
+      expect(results.at(-1)).toBe("ok");
+      expect(results.filter((r) => r === "auth.invalid_credentials")).toHaveLength(9);
+      expect((t.db.$client.prepare("SELECT count(*) AS n FROM login_locks").get() as { n: number }).n).toBe(0);
+      expect((await auth().login({ login: "owner", password: "owner-password" })).token).toBeTruthy();
+    });
+
+    it("review R6: ten wrong attempts that finish in parallel still lock it", async () => {
+      const wrong = Array.from({ length: 10 }, () => auth().login({ login: "owner", password: "bad-password" }).then(() => "ok", (e) => (e as AppError).code));
+      await Promise.all(wrong);
+      expect((await errorOf(auth().login({ login: "owner", password: "owner-password" }))).code).toBe("auth.locked");
+    });
+
+    it("review R6: expired blocks, also of logins nobody owns, are removed by a later attempt", async () => {
+      await fail("ghost", 10);
+      await fail("owner", 10);
+      expect((t.db.$client.prepare("SELECT count(*) AS n FROM login_locks").get() as { n: number }).n).toBe(2);
+      clock += 16 * MIN;
+      await auth().login({ login: "father", password: "father-password" });
+      expect((t.db.$client.prepare("SELECT count(*) AS n FROM login_locks").get() as { n: number }).n).toBe(0);
+    });
+
     it("does not count failures spread out beyond the window", async () => {
       for (let i = 0; i < 12; i++) {
         await fail("owner", 1);
@@ -218,6 +257,21 @@ describe("auth", () => {
       expect((await auth().login({ login: "owner", password: "a-brand-new-password" })).token).toBeTruthy();
       expect((await errorOf(auth().setPasswordByLogin("ghost", "a-brand-new-password"))).code).toBe("validation.login");
       expect((await errorOf(auth().setPasswordByLogin("owner", "short"))).code).toBe("validation.password");
+    });
+
+    it("review R6: a login that checked the old password does not get a session when the password was changed meanwhile", async () => {
+      let release: () => void = () => {};
+      hold.gate = new Promise<void>((resolve) => (release = resolve));
+      try {
+        const slow = auth().login({ login: "owner", password: "owner-password" }).then(() => "session", (e) => (e as AppError).code);
+        await auth().setPasswordByLogin("owner", "a-brand-new-password");
+        release();
+        expect(await slow).toBe("auth.invalid_credentials");
+      } finally {
+        hold.gate = null;
+      }
+      expect((t.db.$client.prepare("SELECT count(*) AS n FROM sessions").get() as { n: number }).n).toBe(0);
+      expect((await auth().login({ login: "owner", password: "a-brand-new-password" })).token).toBeTruthy();
     });
 
     it("changing the password revokes every session of that account only", async () => {
