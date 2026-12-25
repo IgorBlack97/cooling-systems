@@ -1,0 +1,59 @@
+{
+  "slug": "_scaffold",
+  "tasks": [
+    {
+      "id": "S1",
+      "title": "Створити Next.js-застосунок, структуру модулів і точку входу на 127.0.0.1:4888",
+      "layer": "scaffold",
+      "deps": [],
+      "acs": [],
+      "dod": "pnpm build і pnpm lint проходять; застосунок стартує й відповідає на localhost:4888, не слухаючи інших інтерфейсів",
+      "files_hint": ["package.json", "src/app/", "src/modules/", "src/shared/", ".env.example", ".gitignore"]
+    },
+    {
+      "id": "S2",
+      "title": "Підняти окремий MySQL 8.4 у Docker на 127.0.0.1:3307 із робочою та тестовою базами",
+      "layer": "scaffold",
+      "deps": ["S1"],
+      "acs": [],
+      "dod": "pnpm db:up піднімає контейнер із named volume та restart unless-stopped; обидві бази доступні лише з 127.0.0.1; паролі не потрапляють у git",
+      "files_hint": ["docker-compose.yml", "db/init/", ".env.example", "src/shared/db/"]
+    },
+    {
+      "id": "S3",
+      "title": "Підключити Vitest і smoke-тести застосунку та бази",
+      "layer": "scaffold",
+      "deps": ["S1", "S2"],
+      "acs": [],
+      "dod": "pnpm test і pnpm test:integration зелені; smoke-тест підтверджує запуск застосунку та з'єднання з тестовою базою",
+      "files_hint": ["vitest.config.ts", "tests/integration/"]
+    },
+    {
+      "id": "S4",
+      "title": "Налаштувати dbmate і початкову порожню міграцію",
+      "layer": "scaffold",
+      "deps": ["S2"],
+      "acs": [],
+      "dod": "pnpm db:migrate застосовує, а pnpm db:rollback відкочує міграцію без помилок; дамп схеми не потребує локального mysqldump",
+      "files_hint": ["db/migrations/", "package.json"]
+    },
+    {
+      "id": "S5",
+      "title": "Додати CI-workflow зі збіркою, тестами та лінтом",
+      "layer": "scaffold",
+      "deps": ["S3", "S4"],
+      "acs": [],
+      "dod": "конфігурація CI валідна; команди збігаються з картою архітектури; інтеграційні тести мають MySQL 8.4",
+      "files_hint": [".github/workflows/ci.yml"]
+    },
+    {
+      "id": "S6",
+      "title": "Написати CLAUDE.md і README з обраних домовленостей",
+      "layer": "scaffold",
+      "deps": ["S1", "S2", "S4"],
+      "acs": [],
+      "dod": "CLAUDE.md відповідає карті архітектури; README пояснює запуск, підключення з MySQL Workbench і те, що down -v стирає дані",
+      "files_hint": ["CLAUDE.md", "README.md"]
+    }
+  ]
+}
