@@ -14,7 +14,7 @@ export default async function OrdersPage({
   const [orders, debt] = await Promise.all([listOrders(filters), getDebt()]);
 
   return (
-    <main className="flex flex-col gap-4 p-8">
+    <main className="flex flex-col gap-4 p-4 md:p-8">
       <h1 className="text-2xl font-semibold">Замовлення</h1>
       <OrdersView
         orders={orders.map((order) => ({ ...order, date: shortDate.format(order.createdAt) }))}

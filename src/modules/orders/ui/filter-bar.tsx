@@ -30,15 +30,15 @@ export function FilterBar({
   onChange: (patch: Partial<ListFilters>) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-4">
+    <div className="flex min-w-0 flex-1 flex-wrap items-end gap-4">
       <Input
-        className="max-w-xs"
+        className="sm:max-w-xs"
         aria-label="Пошук: ТТН або ім'я"
         placeholder="Пошук: ТТН або ім'я"
         value={search}
         onChange={(event) => onSearch(event.target.value)}
       />
-      <div className="w-40">
+      <div className="w-[calc(50%-0.5rem)] sm:w-40">
         <SelectField
           label="Стан"
           value={filters.status ?? ALL}
@@ -46,7 +46,7 @@ export function FilterBar({
           onChange={(value) => onChange({ status: ORDER_STATUSES.find((status) => status === value) })}
         />
       </div>
-      <div className="w-40">
+      <div className="w-[calc(50%-0.5rem)] sm:w-40">
         <SelectField
           label="Виплата"
           value={filters.paid ?? ALL}

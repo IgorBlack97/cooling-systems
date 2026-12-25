@@ -62,8 +62,8 @@ function KindSection({
   const total = totalRemaining(batches);
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">
           {PART_KIND_LABELS[kind].many} — разом {total}
         </h2>

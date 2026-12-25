@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { cn } from "@/shared/lib/utils";
 import type { ActionResult } from "@/shared/lib/validation";
 import { formatMoney } from "@/shared/money";
 import { Button, buttonVariants } from "@/shared/ui/button";
@@ -12,10 +13,12 @@ import { useServerAction } from "@/shared/ui/use-server-action";
 import { setOrderPaid } from "../actions/close-order";
 import { setOrderStatus } from "../actions/update-order";
 import { isFiltered, type ListFilters } from "../domain/list-filters";
+import { orderTone } from "../domain/tone";
 import { useHiddenColumns } from "./column-choice";
 import { type Column, COLUMNS, type OrderRow, type RowControls } from "./columns";
 import { ColumnsDialog } from "./columns-dialog";
 import { FilterBar } from "./filter-bar";
+import { ToneLegend, toneClass } from "./tone";
 
 function toQuery({ search, status, paid, deleted }: ListFilters): string {
   const query = new URLSearchParams();
@@ -69,13 +72,13 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
 
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <p className="text-lg">
-          Борг підряднику: <strong>{formatMoney(debt)} грн</strong>
+          Борг підряднику: <strong className="tabular-nums">{formatMoney(debt)} грн</strong>
         </p>
         {newOrder}
       </div>
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-card p-4">
         <FilterBar
           filters={current}
           search={current.search ?? ""}
@@ -86,11 +89,14 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
       </div>
       <FormAlert message={refusal} fault={fault} />
       {orders.length > 0 ? (
-        <OrdersTable
-          orders={orders}
-          columns={COLUMNS.filter((column) => !hidden.includes(column.key))}
-          controls={controls}
-        />
+        <>
+          <ToneLegend />
+          <OrdersTable
+            orders={orders}
+            columns={COLUMNS.filter((column) => !hidden.includes(column.key))}
+            controls={controls}
+          />
+        </>
       ) : isFiltered(filters) ? (
         <div className="flex flex-col items-start gap-3">
           <p>Нічого не знайдено.</p>
@@ -108,6 +114,10 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
   );
 }
 
+// On a narrow screen every row becomes a card: the header hides and the cells show their labels.
+const CARD_CELL =
+  "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:whitespace-normal max-md:wrap-anywhere max-md:before:text-xs max-md:before:text-foreground/65 max-md:before:content-[attr(data-label)]";
+
 function OrdersTable({
   orders,
   columns,
@@ -118,33 +128,45 @@ function OrdersTable({
   controls: RowControls;
 }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>№</TableHead>
-          {columns.map((column) => (
-            <TableHead key={column.key} className={column.money ? "text-right" : undefined}>
-              {column.label}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {orders.map((order) => (
-          <TableRow key={order.id}>
-            <TableCell>
-              <Link href={`/orders/${order.id}`} className="font-medium underline underline-offset-4">
-                {order.id}
-              </Link>
-            </TableCell>
+    <div className="md:overflow-hidden md:rounded-xl md:border md:bg-card">
+      <Table className="max-md:block">
+        <TableHeader className="max-md:hidden">
+          <TableRow className="border-l-4 border-l-muted bg-muted hover:bg-muted">
+            <TableHead>№</TableHead>
             {columns.map((column) => (
-              <TableCell key={column.key} className={column.money ? "text-right tabular-nums" : undefined}>
-                {column.render(order, controls)}
-              </TableCell>
+              <TableHead key={column.key} className={column.money ? "text-right" : undefined}>
+                {column.label}
+              </TableHead>
             ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody className="max-md:flex max-md:flex-col max-md:gap-3">
+          {orders.map((order) => (
+            <TableRow
+              key={order.id}
+              className={cn(
+                toneClass(orderTone(order)),
+                "max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:rounded-xl max-md:p-4 max-md:shadow-xs",
+              )}
+            >
+              <TableCell data-label="№" className={CARD_CELL}>
+                <Link href={`/orders/${order.id}`} className="font-medium underline underline-offset-4">
+                  {order.id}
+                </Link>
+              </TableCell>
+              {columns.map((column) => (
+                <TableCell
+                  key={column.key}
+                  data-label={column.label}
+                  className={cn(CARD_CELL, column.money && "text-right tabular-nums")}
+                >
+                  {column.render(order, controls)}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }

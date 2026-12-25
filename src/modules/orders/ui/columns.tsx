@@ -63,6 +63,7 @@ export const COLUMNS: Column[] = [
         order.paidAt && order.status !== "cancelled" ? "так" : "—"
       ) : (
         <Checkbox
+          className="bg-card"
           aria-label={`Виплачено за замовлення ${order.id}`}
           checked={Boolean(order.paidAt)}
           disabled={busy}

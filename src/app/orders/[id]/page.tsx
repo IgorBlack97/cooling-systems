@@ -14,7 +14,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const [parts, batches] = await Promise.all([getOrderParts(order.id), listBatches()]);
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8">
       <OrderForm order={order} initial={orderValues(order, parts)} options={partOptions(batches, parts)} />
     </main>
   );

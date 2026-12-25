@@ -39,7 +39,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-sm flex-col gap-4">
+    <form onSubmit={submit} className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:max-w-md md:p-6">
       <FormAlert fault={fault} />
       <TextField
         label="Ціна грама друку, грн"

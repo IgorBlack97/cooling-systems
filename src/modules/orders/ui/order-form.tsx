@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import type { Preset } from "@/modules/presets";
 import { PART_KIND_LABELS } from "@/shared/lib/parts";
+import { cn } from "@/shared/lib/utils";
 import { type FieldErrors, fieldErrorsFrom } from "@/shared/lib/validation";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button, buttonVariants } from "@/shared/ui/button";
@@ -20,10 +21,12 @@ import { NOT_SAVED, type OrderInput, orderSchema } from "../domain/order-schema"
 import type { PartOption } from "../domain/part-options";
 import { fillFromPreset, type PresetFill, refillPatch } from "../domain/preset-fill";
 import { refusal } from "../domain/rules";
+import { orderTone } from "../domain/tone";
 import { AmountsPanel } from "./amounts-panel";
 import { OrderActions } from "./order-actions";
 import { OrderFields } from "./order-fields";
 import { PartsSection } from "./parts-section";
+import { toneClass } from "./tone";
 import { TtnDialog } from "./ttn-dialog";
 
 const NO_PRESET = "none";
@@ -136,7 +139,13 @@ export function OrderForm({
 
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
-      <div className="flex items-center gap-4">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-4 gap-y-3",
+          order && "rounded-xl border bg-card p-4",
+          order && toneClass(orderTone(order)),
+        )}
+      >
         <Link href={order?.deletedAt ? "/orders?deleted=1" : "/orders"} className={buttonVariants({ variant: "ghost" })}>
           ← Назад
         </Link>
@@ -152,8 +161,8 @@ export function OrderForm({
       )}
       {/* The open dialog shows the fault itself. */}
       <FormAlert message={message} fault={fault && duplicates.length === 0} />
-      <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
-        <div className="flex flex-col gap-6">
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+        <div className="flex min-w-0 flex-col gap-6 rounded-xl border bg-card p-4 md:p-6">
           {presets.length > 0 && (
             <div className="flex flex-col gap-2">
               <SelectField
@@ -195,7 +204,7 @@ export function OrderForm({
             locked={locked}
           />
         </div>
-        <aside className="flex flex-col gap-4">
+        <aside className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-6 lg:sticky lg:top-8">
           <AmountsPanel
             amounts={amounts}
             manual={values.contractorManual}

@@ -1,7 +1,9 @@
+import { ClipboardList, Package, Settings } from "lucide-react";
+
 export const SECTIONS = [
-  { href: "/orders", label: "Замовлення" },
-  { href: "/inventory", label: "Склад" },
-  { href: "/settings", label: "Налаштування" },
+  { href: "/orders", label: "Замовлення", icon: ClipboardList },
+  { href: "/inventory", label: "Склад", icon: Package },
+  { href: "/settings", label: "Налаштування", icon: Settings },
 ];
 
 export function activeSection(pathname: string): string | null {

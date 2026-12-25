@@ -10,7 +10,7 @@ export default async function NewOrderPage() {
   const [settings, batches, presets] = await Promise.all([getSettings(), listBatches(), listPresets()]);
 
   return (
-    <main className="p-8">
+    <main className="p-4 md:p-8">
       <OrderForm initial={newOrderValues(settings)} options={partOptions(batches, [])} presets={presets} />
     </main>
   );

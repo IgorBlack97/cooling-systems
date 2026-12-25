@@ -77,6 +77,7 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
           />
           <Label>
             <Checkbox
+              className="bg-card"
               checked={Boolean(order.paidAt)}
               disabled={pending || unsaved}
               onCheckedChange={(paid) => act(() => setOrderPaid(order.id, paid))}

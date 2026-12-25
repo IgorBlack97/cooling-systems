@@ -8,7 +8,7 @@ export default async function SettingsPage() {
   const [settings, presets] = await Promise.all([getSettings(), listPresets()]);
 
   return (
-    <main className="flex flex-col gap-6 p-8">
+    <main className="flex flex-col gap-6 p-4 md:p-8">
       <h1 className="text-2xl font-semibold">Налаштування</h1>
       <SettingsForm settings={settings} />
       <PresetsView presets={presets} />

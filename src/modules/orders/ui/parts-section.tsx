@@ -121,7 +121,7 @@ function KindLines({
                 value={line.batchId}
                 onValueChange={(batchId) => batchId && replace(index, { batchId })}
               >
-                <SelectTrigger className="flex-1" aria-label={`Партія: ${PART_KIND_LABELS[kind].one}`}>
+                <SelectTrigger className="min-w-0 flex-1" aria-label={`Партія: ${PART_KIND_LABELS[kind].one}`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

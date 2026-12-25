@@ -17,7 +17,7 @@ export function StatusSelect({
 }) {
   return (
     <Select items={ITEMS} value={order.status} disabled={disabled} onValueChange={(next) => next && onChange(next)}>
-      <SelectTrigger size="sm" aria-label={`Стан замовлення ${order.id}`}>
+      <SelectTrigger size="sm" className="bg-card" aria-label={`Стан замовлення ${order.id}`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
