@@ -38,7 +38,7 @@ feature_size: "XL"
 | AC-01 happy path | user with valid credentials sees dashboard and all sections | integration + e2e-through-UI | вхід приймається, показано панель і всі розділи |
 | AC-02 authorization | stranger gets login page and no data on any data page | integration + e2e-through-UI | дані не показуються, пропонується лише вхід, відповідь однакова для наявного й відсутнього запису |
 | AC-03 error | tenth failed login in 15 minutes locks the account for 15 minutes | unit + integration | відмова без підказки, що саме невірне; вхід у цей акаунт заблоковано на 15 хвилин |
-| AC-04 domain invariant | both accounts can perform every action identically | integration | будь-яка дія (створити замовлення, відмітити виплату) доступна обом однаково |
+| AC-04 domain invariant | both accounts can perform every action identically | integration | будь-яка дія (створити замовлення, відмітити виплату) доступна обом однаково; третій акаунт створити не можна, пароль змінює Власник командою `accounts passwd`, усі сесії цього акаунта закінчуються |
 
 ### Група B — склад, партії, FIFO (US-02, US-03)
 
@@ -84,7 +84,7 @@ feature_size: "XL"
 | AC-54 domain invariant | removing paid mark keeps the given payout as a separate balance row | unit + integration + e2e-through-UI | оплата «не оплачено», виплата «не віддано» й не належить, 681 грн окремим рядком |
 | AC-57 domain invariant | lowering sale amount of a paid order with a given payout adds a 186 UAH adjustment row | unit + integration | прибуток 595 грн, виплата 495 грн, різниця 186 грн окремим рядком, віддана виплата не змінена мовчки |
 | AC-61 domain invariant | print cost for 120.5 g at 0.65 UAH rounds half up to 78.33 UAH | unit | 7 832,5 коп округлено до 7 833 коп |
-| AC-67 domain invariant | editing a shipped order's sale amount, TTN and client name recalculates profit and payout only | unit + integration | прибуток 595 грн, виплата 495 грн; склад, вага друку й собівартість без змін; «без податку» і джерело змінюються за правилом |
+| AC-67 domain invariant | editing a shipped order's sale amount, TTN and client name recalculates profit and payout only | unit + integration | прибуток 595 грн, виплата 495 грн; склад, вага друку й собівартість без змін; «без податку» і джерело змінюються за правилом; для перенесеного замовлення зміну суми чи «без податку» відхилено з поясненням, а форма показує збережені прибуток і виплату |
 | AC-69 error | marking payout as given on an unpaid order is rejected | unit + integration | дію заблоковано, пояснення, що виплата належить лише коли замовлення оплачено |
 | AC-70 domain invariant | removing the given mark returns payout to owed | unit + integration | виплата «не віддано» й знову входить у суму, що належить |
 | AC-71 domain invariant | paying again after un-paying marks the payout not given and nets the earlier amount to zero | unit + integration + e2e-through-UI | виплата «не віддано», віддана раніше сума зарахована, залишок за виплатою 0 грн |
@@ -114,7 +114,7 @@ feature_size: "XL"
 | AC-56 error | received order rejects removal of shipped or paid marks | unit + integration | дію заблоковано, пояснення, що для отриманого такі відмітки не знімаються |
 | AC-62 happy path | new preset, order source and store are saved and offered in new orders and batches | integration | записи збережені й запропоновані у виборі |
 | AC-63 error | empty or duplicate directory name among active records is rejected | unit + integration | збереження заблоковано, пояснення про непорожню й унікальну назву |
-| AC-64 domain invariant | used record is archived not deleted and old orders keep its name | unit + integration | запис архівований, не пропонується в нових, видалення заблоковано з поясненням |
+| AC-64 domain invariant | used record is archived not deleted and old orders keep its name | unit + integration | запис архівований, не пропонується в нових, видалення заблоковано з поясненням; пресет видаляється завжди; форми редагування пропонують лише активні записи й поточний |
 | AC-66 domain invariant | component with stock equal to its threshold is listed as running out | unit | рівність порогу потрапляє у список «закінчується» |
 | AC-72 happy path | shipped and received marks are accepted without TTN | unit + integration | обидві відмітки прийняті без ТТН |
 | AC-73 error | archiving a component with stock or inside an active preset is rejected | unit + integration | архівування заблоковано, пояснення про нульовий залишок і прибрання з пресетів |
@@ -129,6 +129,13 @@ AC-13, AC-30, AC-31, AC-43 вилучені, AC-44, AC-45, AC-46 відклад�
 Окремі від рядків AC граничні й збійні випадки; у кожного названо очікуваний результат.
 
 - Час блокування входу: 9-та невдала спроба не блокує, 10-та блокує; спроба рівно за 15 хвилин від початку вікна рахується за правилом вікна → очікується: блок лише на 10-й у межах вікна, після 15 хвилин вхід знову дозволений.
+- Невдачі, розтягнуті в часі (дев'ять, пауза 14,5 хв, десята) → очікується: блок від десятої невдачі ще на 15 хвилин (AC-03).
+- Дев'ять хибних і одна правильна спроба паралельно → очікується: правильна проходить, блоку немає; десять хибних паралельно → блок.
+- Пароль змінено, поки інший вхід перевіряв старий → очікується: той вхід сесії не отримує (AC-04).
+- Прострочений блок, також невідомого логіна → очікується: прибирається наступною спробою входу.
+- Виплата віддана, борг заліковано новою оплатою → очікується: екран показує «віддано X, лишилось Y», «Віддати решту» віддає лише лишок, а після повної виплати кнопка й «ще належить» зникають (AC-71, AC-25).
+- «Зняти відмітку» після повторної оплати (AC-54, AC-71) → очікується: віднімається лише остання відмітка, раніше віддана сума лишається (AC-70).
+- Імпорт: рішення з опечаткою (скіп-прапорець не `true`, невідомий ключ, неіснуючий блок) → очікується: відмова за назвою до перенесення; пропущені за рішенням рядки названо у звіті (AC-39, AC-41).
 - Партія зі списанням рівно на весь залишок → очікується: партія вичерпана й не пропонується (AC-12), але її ціну й дату змінювати не можна (AC-58).
 - Замовлення на кількість, що рівно дорівнює сумарному залишку всіх партій → очікується: приймається, всі партії нуль.
 - Замовлення на кількість на одиницю більшу за сумарний залишок → очікується: блок із зазначенням, що бракує 1 (AC-10).

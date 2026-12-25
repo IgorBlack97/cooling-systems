@@ -19,7 +19,7 @@ feature_size: "XL"
 | PK | `id TEXT` — UUIDv7, генерує застосунок; номер замовлення — окреме поле `order_number` | `CLAUDE.md`, sad §8 |
 | Час | момент `*_at` — ISO-8601 UTC рядок; дата `*_date` — `YYYY-MM-DD` (за `Europe/Kyiv`); значень за замовчуванням у БД для часу немає, їх ставить застосунок | sad §8 |
 | Службові колонки | `created_at` скрізь; `updated_at` лише на змінюваних рядках; журнальні таблиці (`allocations`, `sessions`, `login_failures`) без `updated_at` | відповідь власника |
-| Видалення | довідники й компоненти не видаляються, якщо використані: `archived_at`; партії й пресети без історії видаляються фізично; замовлення не видаляються (скасування — `cancelled_at`) | spec AC-58, AC-62…AC-64, CONTEXT |
+| Видалення | довідники й компоненти не видаляються, якщо використані: `archived_at`; партії без історії й будь-які пресети видаляються фізично (замовлення зберігають власну копію складу й на пресет не посилаються, AC-64); замовлення не видаляються (скасування — `cancelled_at`) | spec AC-58, AC-62…AC-64, CONTEXT |
 | Обмеження | `NOT NULL`, `UNIQUE`, `FOREIGN KEY` + прості `CHECK` лише в межах одного рядка (діапазони, переліки); жодних тригерів і `CHECK` між таблицями | відповідь власника, ADR-0004, `CLAUDE.md` |
 | Типи | `TEXT` без довжини (SQLite її не контролює; меж довжини spec не називає); булеве — `INTEGER` 0/1 із `CHECK` | ADR-0003 |
 | Внутрішні FK | `PRAGMA foreign_keys = ON` потрібен на кожному з'єднанні (див. Findings) | SQLite |
@@ -28,7 +28,7 @@ feature_size: "XL"
 
 | Aggregate (root) | Модуль | Таблиці |
 |---|---|---|
-| `accounts` | auth | `accounts`, `sessions`, `login_failures` (за нормалізованим логіном, без FK) |
+| `accounts` | auth | `accounts`, `sessions`, `login_failures`, `login_locks` (обидві за нормалізованим логіном, без FK) |
 | `components` | inventory | `components` |
 | `batches` | inventory | `batches`, `allocations` |
 | `presets` | inventory | `presets`, `preset_items` |
@@ -74,6 +74,11 @@ erDiagram
         text id PK
         text login
         text failed_at
+        integer settled
+    }
+    login_locks {
+        text login PK
+        text blocked_until
     }
     components {
         text id PK
@@ -133,6 +138,7 @@ erDiagram
         text origin
         text source_id FK
         text customer_name
+        text title
         text tracking_number
         text payment_status
         text delivery_status
@@ -215,10 +221,11 @@ erDiagram
 | `id` | TEXT | PK, UUIDv7 | |
 | `login` | TEXT | NOT NULL | нормалізований логін, **без FK**: рахується й для неіснуючих логінів (AC-03, не розкриває наявність акаунта) |
 | `failed_at` | TEXT | NOT NULL | |
+| `settled` | INTEGER | NOT NULL DEFAULT 1 | 0, поки пароль ще перевіряється (спроба бронюється до перевірки), 1 після невдачі; до блоку рахуються лише завершені невдачі (міграція 0009) |
 
 **Aggregate root:** root (журнал).
 **Access patterns:** кількість невдач за логіном у вікні 15 хв; прибирання старих записів → `idx_login_failures_login_failed_at`.
-**Примітка:** спроба резервується рядком до перевірки пароля й видаляється при успіху; десята невдача в вікні 15 хв створює `login_locks` і прибирає рядки невдач цього логіна (див. TBD-4).
+**Примітка:** спроба резервується рядком (`settled = 0`) до перевірки пароля, при невдачі стає `settled = 1`, при успіху видаляється в тій самій транзакції, що створює сесію; правильна спроба, яка йде паралельно з дев'ятьма хибними, блок не ставить; десята невдача в вікні 15 хв створює `login_locks` і прибирає рядки невдач цього логіна (див. TBD-4).
 
 #### `login_locks`
 
@@ -227,7 +234,7 @@ erDiagram
 | `login` | TEXT | PK | нормалізований логін, **без FK** (як `login_failures`) |
 | `blocked_until` | TEXT | NOT NULL | десята невдача + 15 хв (AC-03) |
 
-**Aggregate root:** root. **Access patterns:** перевірка блоку за логіном → PK. Міграція `0006_create_login_locks` (review-2026-12-25 G4).
+**Aggregate root:** root. **Access patterns:** перевірка блоку за логіном → PK; прострочені блоки (також невідомих логінів) прибирає наступна спроба входу. Міграція `0006_create_login_locks` (review-2026-12-25 G4).
 
 ### Aggregate: inventory
 
@@ -319,6 +326,7 @@ erDiagram
 | `origin` | TEXT | NOT NULL DEFAULT 'system', CHECK IN (`system`, `imported`) | `imported` не перераховується й не скасовується (ADR-0005, AC-52) |
 | `source_id` | TEXT | NOT NULL, FK → `order_sources(id)` | AC-09 |
 | `customer_name` | TEXT | NULL | ім'я клієнта, необов'язкове; телефону й адреси немає (spec §6.1) |
+| `title` | TEXT | NULL | назва замовлення з таблиці (колонка `Назва`); лише в перенесених, на картці читається як є (міграція 0007, `import-mapping.md`) |
 | `tracking_number` | TEXT | NULL | ТТН, не унікальна (AC-23) |
 | `payment_status` | TEXT | NOT NULL DEFAULT 'unpaid', CHECK IN (`unpaid`, `paid`) | |
 | `delivery_status` | TEXT | NOT NULL DEFAULT 'not_shipped', CHECK IN (`not_shipped`, `shipped`, `received`) | |

@@ -8,8 +8,8 @@ acs: []
 files_hint: ["docs/features/cooling-systems"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T60 — Узгодити документи з поведінкою: orders.title, login_locks, AC-64, AC-67, пароль, ліміт акаунтів, «Віддати решту»
