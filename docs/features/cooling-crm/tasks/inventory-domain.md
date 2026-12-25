@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/domain/"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Написати доменні правила партій

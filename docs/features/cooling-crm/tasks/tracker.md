@@ -13,7 +13,7 @@
 | T3 | Додати спільні UI-компоненти, навігацію та екран несправності | ui | Igor Black | M | — | done | COMMIT |
 | T4 | Відхиляти запити з чужим заголовком Host | wiring | Igor Black | S | — | done | COMMIT |
 | T5 | Реалізувати модуль налаштувань і сторінку /settings | app | Igor Black | M | T1, T2, T3 | done | COMMIT |
-| T6 | Написати доменні правила партій | domain | Igor Black | S | T2 | todo | — |
+| T6 | Написати доменні правила партій | domain | Igor Black | S | T2 | done | COMMIT |
 | T7 | Реалізувати SQL і серверні дії партій | app | Igor Black | M | T1, T2, T6 | todo | — |
 | T8 | Зробити сторінку складу та діалоги партії | ui | Igor Black | M | T3, T7 | todo | — |
 | T9 | Додати взяття та повернення запчастин замовлення | infra | Igor Black | M | T7 | todo | — |

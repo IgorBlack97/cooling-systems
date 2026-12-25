@@ -108,7 +108,7 @@
         "src/modules/inventory/domain/"
       ],
       "file": "docs/features/cooling-crm/tasks/inventory-domain.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",
