@@ -1,0 +1,32 @@
+# Tracker — cooling-crm
+
+> Status of every task in the epic. `implement` updates **Status** and **Step** after every
+> subagent it runs (and commits them with the task), so this table shows where the run is right now.
+> Status: `todo` · `in_progress` · `blocked` · `review` · `done`.
+> Step: `SELECT` · `RED` · `GREEN` · `REFACTOR` · `GATE` · `REVIEW` · `COMMIT` (`—` before the task starts).
+> A `blocked` row carries its reason in Step, e.g. `GATE — lint red after 3 retries`.
+
+| # | Task | Layer | Owner | Estimate | Blocked by | Status | Step |
+|---|---|---|---|---|---|---|---|
+| T1 | Перенести staged-міграції в db/migrations | migration | Igor Black | S | — | todo | — |
+| T2 | Додати грошові функції та обгортку транзакції в shared | infra | Igor Black | S | — | todo | — |
+| T3 | Додати спільні UI-компоненти, навігацію та екран несправності | ui | Igor Black | M | — | todo | — |
+| T4 | Відхиляти запити з чужим заголовком Host | wiring | Igor Black | S | — | todo | — |
+| T5 | Реалізувати модуль налаштувань і сторінку /settings | app | Igor Black | M | T1, T2, T3 | todo | — |
+| T6 | Написати доменні правила партій | domain | Igor Black | S | T2 | todo | — |
+| T7 | Реалізувати SQL і серверні дії партій | app | Igor Black | M | T1, T2, T6 | todo | — |
+| T8 | Зробити сторінку складу та діалоги партії | ui | Igor Black | M | T3, T7 | todo | — |
+| T9 | Додати взяття та повернення запчастин замовлення | infra | Igor Black | M | T7 | todo | — |
+| T10 | Написати формулу замовлення, перевірку полів і правила станів | domain | Igor Black | M | T2 | todo | — |
+| T11 | Реалізувати створення замовлення та перевірку повтору ТТН | app | Igor Black | M | T9, T10 | todo | — |
+| T12 | Реалізувати зміну замовлення та його стану | app | Igor Black | M | T11 | todo | — |
+| T13 | Реалізувати скасування, видалення та позначку виплати | app | Igor Black | M | T11 | todo | — |
+| T14 | Написати запити списку, боргу та пошуку | infra | Igor Black | S | T1, T10 | todo | — |
+| T15 | Зробити сторінку списку замовлень із боргом і відборами | ui | Igor Black | M | T3, T14 | todo | — |
+| T16 | Додати перемикачі в рядках списку та вибір колонок | ui | Igor Black | S | T12, T13, T15 | todo | — |
+| T17 | Зробити форму нового замовлення з розрахунком | ui | Igor Black | M | T3, T5, T10, T11 | todo | — |
+| T18 | Додати вибір партій і діалог повтору ТТН | ui | Igor Black | M | T9, T17 | todo | — |
+| T19 | Зробити сторінку наявного замовлення з діями | ui | Igor Black | M | T12, T13, T18 | todo | — |
+| T20 | Перевірити одночасне списання та швидкодію | tests | Igor Black | M | T4, T5, T8, T16, T19 | todo | — |
+
+**Total:** 20 tasks, ~17 person-days.

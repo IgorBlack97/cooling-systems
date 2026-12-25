@@ -1,0 +1,445 @@
+{
+  "slug": "cooling-crm",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Перенести staged-міграції в db/migrations",
+      "layer": "migration",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-10"
+      ],
+      "dod": "міграції з live `db/migrations/` застосовуються й відкочуються чисто на тестовій базі",
+      "files_hint": [
+        "docs/features/cooling-crm/migrations/",
+        "db/migrations/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/promote-migrations.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Додати грошові функції та обгортку транзакції в shared",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-07"
+      ],
+      "dod": "unit-тести: 5213,00 / 40 = 130,325 → «130,33»; `lineCost` без проміжного округлення",
+      "files_hint": [
+        "src/shared/money/",
+        "src/shared/db/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/money-and-transaction.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Додати спільні UI-компоненти, навігацію та екран несправності",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-25"
+      ],
+      "dod": "`pnpm build` проходить; три посилання видно, поточне виділене",
+      "files_hint": [
+        "src/shared/ui/",
+        "src/app/layout.tsx",
+        "src/app/error.tsx"
+      ],
+      "file": "docs/features/cooling-crm/tasks/ui-foundation.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Відхиляти запити з чужим заголовком Host",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [
+        "AC-25"
+      ],
+      "dod": "інтеграційний тест: `127.0.0.1:4888` проходить, чужий `Host` отримує 403",
+      "files_hint": [
+        "src/proxy.ts",
+        "tests/integration/app.smoke.test.ts"
+      ],
+      "file": "docs/features/cooling-crm/tasks/host-guard.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Реалізувати модуль налаштувань і сторінку /settings",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "acs": [
+        "AC-22",
+        "AC-23"
+      ],
+      "dod": "unit-тести меж і інтеграційний тест збереження ставок; сторінка зберігає та показує повідомлення",
+      "files_hint": [
+        "src/modules/settings/",
+        "src/app/settings/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/settings-module.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Написати доменні правила партій",
+      "layer": "domain",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-28",
+        "AC-29"
+      ],
+      "dod": "unit-тести на AC-02, AC-03, AC-28, AC-29 зелені",
+      "files_hint": [
+        "src/modules/inventory/domain/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/inventory-domain.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Реалізувати SQL і серверні дії партій",
+      "layer": "app",
+      "deps": [
+        "T1",
+        "T2",
+        "T6"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-28",
+        "AC-29"
+      ],
+      "dod": "інтеграційні тести AC-01, AC-05, AC-06, AC-28, AC-29 зелені",
+      "files_hint": [
+        "src/modules/inventory/data/",
+        "src/modules/inventory/actions/",
+        "src/modules/inventory/index.ts",
+        "tests/integration/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/inventory-batches.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Зробити сторінку складу та діалоги партії",
+      "layer": "ui",
+      "deps": [
+        "T3",
+        "T7"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02",
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-28",
+        "AC-29"
+      ],
+      "dod": "ручна перевірка всіх станів SCR-03 і SCR-04 проти AC; unit-тести перерахунку ціни лишаються зеленими",
+      "files_hint": [
+        "src/modules/inventory/ui/",
+        "src/app/inventory/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/inventory-ui.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Додати взяття та повернення запчастин замовлення",
+      "layer": "infra",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-08",
+        "AC-10"
+      ],
+      "dod": "інтеграційні тести взяття, зміни на різницю, повернення й нестачі зелені",
+      "files_hint": [
+        "src/modules/inventory/data/",
+        "src/modules/inventory/index.ts",
+        "tests/integration/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/inventory-order-parts.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Написати формулу замовлення, перевірку полів і правила станів",
+      "layer": "domain",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-09",
+        "AC-12",
+        "AC-13",
+        "AC-15",
+        "AC-17",
+        "AC-19",
+        "AC-26"
+      ],
+      "dod": "unit-тести AC-07, AC-09, AC-12, AC-13, AC-15, AC-17, AC-19, AC-26 зелені",
+      "files_hint": [
+        "src/modules/orders/domain/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-domain.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Реалізувати створення замовлення та перевірку повтору ТТН",
+      "layer": "app",
+      "deps": [
+        "T9",
+        "T10"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-08",
+        "AC-09",
+        "AC-10",
+        "AC-11",
+        "AC-26"
+      ],
+      "dod": "інтеграційні тести AC-07, AC-08, AC-10, AC-11, AC-26 і подвійної відправки зелені",
+      "files_hint": [
+        "src/modules/orders/data/",
+        "src/modules/orders/actions/",
+        "src/modules/orders/index.ts",
+        "tests/integration/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-create.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Реалізувати зміну замовлення та його стану",
+      "layer": "app",
+      "deps": [
+        "T11"
+      ],
+      "acs": [
+        "AC-11",
+        "AC-14",
+        "AC-16",
+        "AC-17",
+        "AC-19",
+        "AC-22"
+      ],
+      "dod": "інтеграційні тести AC-14, AC-16, AC-17, AC-19, AC-22 зелені",
+      "files_hint": [
+        "src/modules/orders/data/",
+        "src/modules/orders/actions/",
+        "tests/integration/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-update.md",
+      "status": "todo"
+    },
+    {
+      "id": "T13",
+      "title": "Реалізувати скасування, видалення та позначку виплати",
+      "layer": "app",
+      "deps": [
+        "T11"
+      ],
+      "acs": [
+        "AC-18",
+        "AC-19",
+        "AC-20",
+        "AC-21",
+        "AC-27"
+      ],
+      "dod": "інтеграційні тести AC-18, AC-19, AC-20, AC-27 і залишків за ADR-0001 зелені",
+      "files_hint": [
+        "src/modules/orders/data/",
+        "src/modules/orders/actions/",
+        "tests/integration/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-cancel-delete-paid.md",
+      "status": "todo"
+    },
+    {
+      "id": "T14",
+      "title": "Написати запити списку, боргу та пошуку",
+      "layer": "infra",
+      "deps": [
+        "T1",
+        "T10"
+      ],
+      "acs": [
+        "AC-20",
+        "AC-21",
+        "AC-24"
+      ],
+      "dod": "інтеграційні тести: борг 596 + 300 − 40 = 856 (без першого 260), пошук і відбори",
+      "files_hint": [
+        "src/modules/orders/data/",
+        "src/modules/orders/index.ts",
+        "tests/integration/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-list-queries.md",
+      "status": "todo"
+    },
+    {
+      "id": "T15",
+      "title": "Зробити сторінку списку замовлень із боргом і відборами",
+      "layer": "ui",
+      "deps": [
+        "T3",
+        "T14"
+      ],
+      "acs": [
+        "AC-21",
+        "AC-24"
+      ],
+      "dod": "smoke-тест redirect зелений; ручна перевірка станів SCR-01 проти AC-24",
+      "files_hint": [
+        "src/modules/orders/ui/",
+        "src/app/orders/page.tsx",
+        "src/app/page.tsx",
+        "tests/integration/app.smoke.test.ts"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-list-page.md",
+      "status": "todo"
+    },
+    {
+      "id": "T16",
+      "title": "Додати перемикачі в рядках списку та вибір колонок",
+      "layer": "ui",
+      "deps": [
+        "T12",
+        "T13",
+        "T15"
+      ],
+      "acs": [
+        "AC-16",
+        "AC-21"
+      ],
+      "dod": "unit-тест читання збережених колонок; ручна перевірка AC-21",
+      "files_hint": [
+        "src/modules/orders/ui/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/orders-list-actions.md",
+      "status": "todo"
+    },
+    {
+      "id": "T17",
+      "title": "Зробити форму нового замовлення з розрахунком",
+      "layer": "ui",
+      "deps": [
+        "T3",
+        "T5",
+        "T10",
+        "T11"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-09",
+        "AC-12",
+        "AC-13",
+        "AC-15",
+        "AC-22",
+        "AC-26"
+      ],
+      "dod": "ручна перевірка AC-09, AC-12, AC-13, AC-15, AC-26 у формі; `pnpm build` зелений",
+      "files_hint": [
+        "src/modules/orders/ui/",
+        "src/app/orders/new/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/order-form-new.md",
+      "status": "todo"
+    },
+    {
+      "id": "T18",
+      "title": "Додати вибір партій і діалог повтору ТТН",
+      "layer": "ui",
+      "deps": [
+        "T9",
+        "T17"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-08",
+        "AC-10",
+        "AC-11"
+      ],
+      "dod": "приклад AC-07 вручну дає 792 / 1488 / 696 / 596; AC-08, AC-10, AC-11 перевірені",
+      "files_hint": [
+        "src/modules/orders/ui/",
+        "src/app/orders/new/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/order-form-parts.md",
+      "status": "todo"
+    },
+    {
+      "id": "T19",
+      "title": "Зробити сторінку наявного замовлення з діями",
+      "layer": "ui",
+      "deps": [
+        "T12",
+        "T13",
+        "T18"
+      ],
+      "acs": [
+        "AC-14",
+        "AC-16",
+        "AC-17",
+        "AC-19",
+        "AC-20",
+        "AC-22",
+        "AC-27"
+      ],
+      "dod": "ручна перевірка всіх станів SCR-02 проти AC-16, AC-17, AC-19, AC-20, AC-27",
+      "files_hint": [
+        "src/modules/orders/ui/",
+        "src/app/orders/[id]/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/order-page-existing.md",
+      "status": "todo"
+    },
+    {
+      "id": "T20",
+      "title": "Перевірити одночасне списання та швидкодію",
+      "layer": "tests",
+      "deps": [
+        "T4",
+        "T5",
+        "T8",
+        "T16",
+        "T19"
+      ],
+      "acs": [
+        "AC-10"
+      ],
+      "dod": "тест одночасності зелений; заміри записані у звіті задачі",
+      "files_hint": [
+        "tests/integration/",
+        "README.md"
+      ],
+      "file": "docs/features/cooling-crm/tasks/nfr-checks.md",
+      "status": "todo"
+    }
+  ]
+}
