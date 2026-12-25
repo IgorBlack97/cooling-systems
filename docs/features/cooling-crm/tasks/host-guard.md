@@ -9,8 +9,8 @@ files_hint: ["src/proxy.ts", "tests/integration/app.smoke.test.ts"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Відхиляти запити з чужим заголовком Host

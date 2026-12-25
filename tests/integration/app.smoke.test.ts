@@ -1,10 +1,13 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { createServer } from "node:net";
+import { get } from "node:http";
+import { connect, createServer } from "node:net";
+import { networkInterfaces } from "node:os";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 let server: ChildProcess;
 let baseUrl: string;
+let port: number;
 
 // A free port keeps the test independent of an app already running on 4888.
 function freePort(): Promise<number> {
@@ -21,7 +24,7 @@ function freePort(): Promise<number> {
 beforeAll(async () => {
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run `pnpm build` first");
 
-  const port = await freePort();
+  port = await freePort();
   baseUrl = `http://127.0.0.1:${port}`;
   server = spawn(
     process.execPath,
@@ -45,9 +48,46 @@ afterAll(() => {
   server?.kill();
 });
 
-test("serves the home page", async () => {
-  const response = await fetch(baseUrl);
+// fetch() does not let a caller replace Host, so the requests go through node:http.
+function request(host: string, path = "/"): Promise<{ status?: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    get({ host: "127.0.0.1", port, path, headers: { host } }, (response) => {
+      let body = "";
+      response.on("data", (chunk) => (body += chunk));
+      response.on("end", () => resolve({ status: response.statusCode, body }));
+    }).on("error", reject);
+  });
+}
+
+test.each(["127.0.0.1:4888", "localhost:4888"])("serves the home page to %s", async (host) => {
+  const response = await request(host);
 
   expect(response.status).toBe(200);
-  expect(await response.text()).toContain("cooling-crm");
+  expect(response.body).toContain("cooling-crm");
+});
+
+test.each(["evil.example:4888", "192.168.1.5:4888", "127.0.0.1"])("refuses the host %s", async (host) => {
+  const response = await request(host);
+
+  expect(response.status).toBe(403);
+  expect(response.body).not.toContain("cooling-crm");
+});
+
+const networkAddress = Object.values(networkInterfaces())
+  .flat()
+  .find((address) => address?.family === "IPv4" && !address.internal)?.address;
+
+test.skipIf(!networkAddress)("is not reachable on a network address", async () => {
+  const reached = await new Promise<boolean>((resolve) => {
+    const socket = connect({ host: networkAddress, port, timeout: 2000 });
+    const done = (result: boolean) => {
+      socket.destroy();
+      resolve(result);
+    };
+    socket.on("connect", () => done(true));
+    socket.on("error", () => done(false));
+    socket.on("timeout", () => done(false));
+  });
+
+  expect(reached).toBe(false);
 });
