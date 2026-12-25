@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { newOrderValues, orderValues, previewAmounts } from "./form";
+import { exemptionPatch, newOrderValues, orderValues, previewAmounts } from "./form";
 import { orderSchema } from "./order-schema";
 import { amountsChanged } from "./rules";
 
@@ -39,6 +39,15 @@ test.each([
   ["kitCount", "1,5"],
 ])("shows nothing instead of a wrong number for %s = %j", (field, value) => {
   expect(previewAmounts({ ...values, [field]: value }, [])).toBeNull();
+});
+
+test.each(["", "abc", "120", "7,125"])("an exemption replaces the rate %j, which cannot be saved (AC-12)", (taxPercent) => {
+  expect(exemptionPatch({ ...values, taxPercent }, true, "7")).toEqual({ taxExempt: true, taxPercent: "7" });
+});
+
+test("an exemption keeps a rate of the order's own (AC-12)", () => {
+  expect(exemptionPatch({ ...values, taxPercent: "7,25" }, true, "7")).toEqual({ taxExempt: true });
+  expect(exemptionPatch({ ...values, taxPercent: "7,125" }, false, "7")).toEqual({ taxExempt: false });
 });
 
 test("an opened order shows its saved values, unchanged when saved again (AC-16, AC-17)", () => {

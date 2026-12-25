@@ -574,6 +574,60 @@
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-nfr-records.md",
       "status": "done"
+    },
+    {
+      "id": "T28",
+      "title": "Повертати ставку, яку не можна зберегти, коли вмикають «без податку»",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "G1: ставка з понад 2 знаками після коми замінюється початковою, замовлення зберігається",
+      "files_hint": [
+        "src/modules/orders/domain/form.ts",
+        "src/modules/orders/domain/form.test.ts"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-exempt-rate.md",
+      "status": "done"
+    },
+    {
+      "id": "T29",
+      "title": "Дописати перевірки, обіцяні в test-plan",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-11",
+        "AC-18"
+      ],
+      "dod": "G3: усі шість пунктів перевірені, тести падають на зламаному коді",
+      "files_hint": [
+        "tests/e2e/",
+        "tests/integration/orders-list.test.ts"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-test-plan-gaps.md",
+      "status": "todo"
+    },
+    {
+      "id": "T30",
+      "title": "Узгодити документи з виправленнями T21–T29",
+      "layer": "docs",
+      "deps": [
+        "T28",
+        "T29"
+      ],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "G4: межі полів описані, кількість задач і таблиця епіка правильні",
+      "files_hint": [
+        "docs/features/cooling-crm/screens.md",
+        "docs/features/cooling-crm/data-model.md",
+        "docs/features/cooling-crm/tasks/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-docs.md",
+      "status": "todo"
     }
   ]
 }
