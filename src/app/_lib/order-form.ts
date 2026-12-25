@@ -89,3 +89,11 @@ export function orderToFormState(order: {
     taxExempt: order.taxExempt,
   };
 }
+
+/**
+ * What the calculation card keeps from a preview answer: the numbers of a good one, or only the message of one with
+ * an error (a half-typed amount, a bad weight), so a figure of an older input never stays and a zero is not shown as a result (AC-75).
+ */
+export function readPreviewReply<T>(reply: { preview: T } | { error: { message: string } }): { calc: T | null; failure: string | null } {
+  return "preview" in reply ? { calc: reply.preview, failure: null } : { calc: null, failure: reply.error.message };
+}

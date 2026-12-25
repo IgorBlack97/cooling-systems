@@ -8,14 +8,14 @@ import { Button } from "../../../_components/ui/button";
 import { Card } from "../../../_components/ui/card";
 import { Checkbox } from "../../../_components/ui/checkbox";
 import { MoneyField } from "../../../_components/ui/money-field";
-import { Money } from "../../../_components/ui/money";
 import { NumberField } from "../../../_components/ui/number-field";
 import { SelectField } from "../../../_components/ui/select-field";
 import { TextField } from "../../../_components/ui/text-field";
-import { kitFromPreset, type KitRow, type OrderFormState, resetPicks, toOrderInput } from "../../../_lib/order-form";
+import { kitFromPreset, type KitRow, type OrderFormState, readPreviewReply, resetPicks, toOrderInput } from "../../../_lib/order-form";
 import type { FormResult } from "../../../_lib/order-errors";
 import type { OrderMoney, PreviewItem } from "../../../../modules/orders/app";
 import { createOrderAction, previewFieldsAction, previewOrderAction } from "../actions";
+import { CalculationCard } from "./calculation-card";
 
 /** What the calculation card shows; `items` (batches per component) only comes with a full preview. */
 type Calc = OrderMoney & { items?: PreviewItem[]; incomplete?: boolean };
@@ -60,6 +60,7 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
     taxExempt: false,
   });
   const [answer, setPreview] = useState<Calc | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   // A limited edit has no kit but still has money to calculate.
   const preview = state.kit.length > 0 || limited ? answer : null;
   const [result, setResult] = useState<FormResult>({});
@@ -82,8 +83,11 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
           ? await previewFieldsAction(edit.orderId, { saleAmount: state.saleAmount.trim() === "" ? "0" : state.saleAmount, taxExempt: state.taxExempt })
           : await previewOrderAction(toOrderInput(state, { forPreview: true }), edit?.orderId);
       if (ticket !== latest.current) return;
-      // An answer with an error (a half-typed amount, a bad weight) must not leave the numbers of the previous input.
-      setPreview("preview" in reply ? reply.preview : null);
+      // An answer with an error (a half-typed amount, a bad weight) must not leave the numbers of the previous input,
+      // and the card says why there are none instead of showing zeros (AC-75).
+      const read = readPreviewReply(reply);
+      setPreview(read.calc);
+      setFailure(read.failure);
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [state, limited, edit]);
@@ -94,7 +98,7 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
 
   // A shortage or an error leaves cost, profit and payout meaningless: they are not shown instead of a wrong figure.
   const incomplete = preview?.incomplete === true;
-  const shown = incomplete ? null : preview;
+  const failureShown = state.kit.length > 0 || limited ? failure : null;
   const planOf = (componentId: string) => preview?.items?.find((i) => i.componentId === componentId);
   const addable = components.filter((c) => !state.kit.some((row) => row.componentId === c.id));
 
@@ -236,24 +240,7 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
           </Card>
         </div>
 
-        <Card title="Розрахунок" className="xl:sticky xl:top-4">
-          <dl className="flex flex-col gap-2 text-sm">
-            <Row label="Друк" kop={preview?.printCostKop ?? 0} />
-            <Row label="Собівартість" kop={shown?.costKop ?? 0} hidden={incomplete} />
-            <Row label="Чистий прибуток" kop={shown?.netProfitKop ?? 0} strong hidden={incomplete} />
-            <Row label="Виплата" kop={shown?.payoutKop ?? 0} strong hidden={incomplete} />
-          </dl>
-          {incomplete ? (
-            <div className="mt-3">
-              <Alert variant="warning">Розрахунок буде, коли склад покриє кількість: оберіть партії або додайте бракуюче.</Alert>
-            </div>
-          ) : null}
-          {!incomplete && preview?.payoutBelowThreshold ? (
-            <div className="mt-3">
-              <Alert variant="warning">Чистий прибуток замовлення менший за 100 грн: виплата 0.</Alert>
-            </div>
-          ) : null}
-        </Card>
+        <CalculationCard calc={preview} failure={failureShown} incomplete={incomplete} />
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -267,14 +254,5 @@ export function OrderForm({ components, presets, sources, batches, initialPreset
         ) : null}
       </div>
     </form>
-  );
-}
-
-function Row({ label, kop, strong = false, hidden = false }: { label: string; kop: number; strong?: boolean; hidden?: boolean }) {
-  return (
-    <div className={`flex items-baseline justify-between gap-3 ${strong ? "font-semibold" : ""}`}>
-      <dt className="text-muted">{label}</dt>
-      <dd>{hidden ? "—" : <Money kop={kop} />}</dd>
-    </div>
   );
 }

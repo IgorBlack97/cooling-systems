@@ -8,8 +8,8 @@ acs: ["AC-75", "AC-10"]
 files_hint: ["src/app/(app)/orders/new/order-form.tsx", "src/app/_lib/order-form.ts"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T54 — Показувати помилку preview замість «0,00 ₴» у формі замовлення

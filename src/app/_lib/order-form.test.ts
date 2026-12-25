@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kitFromPreset, type KitRow, type OrderFormState, resetPicks, toOrderInput, toOrderPatch } from "./order-form";
+import { kitFromPreset, type KitRow, type OrderFormState, readPreviewReply, resetPicks, toOrderInput, toOrderPatch } from "./order-form";
 
 const state = (over: Partial<OrderFormState> = {}): OrderFormState => ({
   presetId: "",
@@ -124,5 +124,18 @@ describe("state from an order", () => {
       trackingNumber: "NP1",
       taxExempt: true,
     });
+  });
+});
+
+describe("readPreviewReply (review R5, AC-75, AC-10)", () => {
+  const money = { printCostKop: 0, costKop: 8500, netProfitKop: 100, payoutKop: 0, payoutBelowThreshold: true };
+
+  it("keeps the calculation of a good answer and no failure", () => {
+    expect(readPreviewReply({ preview: money })).toEqual({ calc: money, failure: null });
+  });
+
+  it("drops the numbers of an answer with an error and keeps its message, so no zero is shown as a result", () => {
+    const reply = { error: { code: "validation.sale_amount", message: "Сума продажу має мати не більше двох знаків після коми" } };
+    expect(readPreviewReply(reply)).toEqual({ calc: null, failure: "Сума продажу має мати не більше двох знаків після коми" });
   });
 });
