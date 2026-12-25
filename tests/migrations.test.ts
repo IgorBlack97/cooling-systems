@@ -211,4 +211,18 @@ describe("migrations", () => {
       expect(c.pragma("foreign_key_check")).toEqual([]);
     });
   });
+
+  describe("0006_create_login_locks", () => {
+    it("creates the table, reverts it and applies it again", () => {
+      const db = createDb(join(dir, "locks.db"));
+      migrate(db, { migrationsFolder: "./migrations" });
+      const has = () => (db.$client.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'login_locks'").all() as unknown[]).length === 1;
+      expect(has()).toBe(true);
+      db.$client.exec("INSERT INTO login_locks VALUES ('owner', '2026-12-24T12:15:00.000Z')");
+      execMigrationFile(db, "./migrations/0006_create_login_locks.down.sql");
+      expect(has()).toBe(false);
+      execMigrationFile(db, "./migrations/0006_create_login_locks.sql");
+      expect(has()).toBe(true);
+    });
+  });
 });

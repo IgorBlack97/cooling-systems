@@ -43,6 +43,13 @@
       "when": 1798139767409,
       "tag": "0005_create_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798193348018,
+      "tag": "0006_create_login_locks",
+      "breakpoints": true
     }
   ]
 }

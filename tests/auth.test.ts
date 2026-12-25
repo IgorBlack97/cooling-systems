@@ -139,6 +139,27 @@ describe("auth", () => {
       expect((await errorOf(auth().login({ login: "owner", password: "owner-password" }))).code).toBe("auth.locked");
     });
 
+    it("review G4: blocks for 15 minutes counted from the tenth failure, not from the oldest one", async () => {
+      await fail("owner", 9);
+      clock += 14.5 * MIN;
+      await fail("owner", 1); // the tenth failure; the first nine have left the window 30 seconds later
+      clock += 1 * MIN;
+      expect((await errorOf(auth().login({ login: "owner", password: "owner-password" }))).code).toBe("auth.locked");
+      clock += 13.4 * MIN; // 14.4 minutes after the tenth failure
+      expect((await errorOf(auth().login({ login: "owner", password: "owner-password" }))).code).toBe("auth.locked");
+      clock += 0.7 * MIN; // 15.1 minutes after the tenth failure
+      expect((await auth().login({ login: "owner", password: "owner-password" })).token).toBeTruthy();
+    });
+
+    it("review G4: parallel attempts cannot get past the limit, and the correct password among them stays locked out", async () => {
+      const wrong = Array.from({ length: 60 }, () => auth().login({ login: "owner", password: "bad-password" }).then(() => "ok", (e) => (e as AppError).code));
+      const right = auth().login({ login: "owner", password: "owner-password" }).then(() => "ok", (e) => (e as AppError).code);
+      const results = await Promise.all([...wrong, right]);
+      expect(results.filter((r) => r === "auth.invalid_credentials").length).toBeLessThanOrEqual(10);
+      expect(results.filter((r) => r === "auth.locked").length).toBeGreaterThanOrEqual(51);
+      expect(results.at(-1)).toBe("auth.locked");
+    });
+
     it("does not count failures spread out beyond the window", async () => {
       for (let i = 0; i < 12; i++) {
         await fail("owner", 1);

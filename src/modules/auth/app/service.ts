@@ -3,7 +3,17 @@ import type { Db } from "../../../shared/db/client";
 import { AppError, validationError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
 import { findAccountByLogin, insertAccount, updatePasswordHash } from "../infra/accounts-repo";
-import { deleteFailuresBefore, failuresSince, insertFailure } from "../infra/failures-repo";
+import { runInTransaction, uowDb } from "../../../shared/db/unit-of-work";
+import {
+  deleteFailure,
+  deleteFailuresBefore,
+  deleteFailuresOf,
+  deleteLock,
+  failuresSince,
+  findLockedUntil,
+  insertFailure,
+  upsertLock,
+} from "../infra/failures-repo";
 import {
   deleteSession,
   deleteSessionsOfAccount,
@@ -52,24 +62,40 @@ export function createAuthService({ db, now = () => new Date() }: AuthDeps) {
     async login(input: { login: string; password: string }): Promise<{ token: string }> {
       const login = normalizeLogin(input.login);
       const at = now();
+      const stamp = at.toISOString();
       const windowStart = new Date(at.getTime() - LOCKOUT_WINDOW_MS).toISOString();
-      deleteFailuresBefore(db, windowStart);
+      const attemptId = uuidv7();
 
-      const recent = failuresSince(db, login, windowStart);
-      if (recent.length >= LOCKOUT_FAILURES) {
-        throw new AppError("auth.locked", "Вхід заблоковано на 15 хвилин. Спробуйте пізніше");
-      }
+      // The attempt is booked in one synchronous transaction before the slow password check, so parallel requests
+      // cannot all see an empty counter: at most LOCKOUT_FAILURES attempts per window ever reach the check (AC-03).
+      runInTransaction(db, (uow) => {
+        const tx = uowDb(uow);
+        deleteFailuresBefore(tx, windowStart);
+        const lockedUntil = findLockedUntil(tx, login);
+        if (lockedUntil !== undefined && lockedUntil <= stamp) deleteLock(tx, login);
+        if ((lockedUntil !== undefined && lockedUntil > stamp) || failuresSince(tx, login, windowStart).length >= LOCKOUT_FAILURES) {
+          throw new AppError("auth.locked", "Вхід заблоковано на 15 хвилин. Спробуйте пізніше");
+        }
+        insertFailure(tx, { id: attemptId, login, failedAt: stamp });
+      });
 
       const account = findAccountByLogin(db, login);
       const dummy = await getDummyHash(); // awaited for known logins as well: same work either way
       const ok = await verifyPassword(input.password, account ? account.passwordHash : dummy);
       if (!account || !ok) {
-        insertFailure(db, { id: uuidv7(), login, failedAt: at.toISOString() });
+        // The tenth failure blocks the login for 15 minutes counted from itself, whatever the spread of the failures.
+        runInTransaction(db, (uow) => {
+          const tx = uowDb(uow);
+          if (failuresSince(tx, login, windowStart).length >= LOCKOUT_FAILURES) {
+            upsertLock(tx, login, new Date(at.getTime() + LOCKOUT_WINDOW_MS).toISOString());
+            deleteFailuresOf(tx, login);
+          }
+        });
         throw new AppError("auth.invalid_credentials", "Невірний логін або пароль");
       }
+      deleteFailure(db, attemptId);
 
       const token = randomBytes(32).toString("base64url");
-      const stamp = at.toISOString();
       insertSession(db, {
         id: uuidv7(),
         accountId: account.id,

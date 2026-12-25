@@ -36,3 +36,10 @@ export const loginFailures = sqliteTable(
   },
   (t) => [index("idx_login_failures_login_failed_at").on(t.login, t.failedAt)],
 );
+
+// The block of a login, set by the tenth failure and valid for 15 minutes from it (AC-03).
+// `login` has no FK for the same reason as in `login_failures`.
+export const loginLocks = sqliteTable("login_locks", {
+  login: text("login").primaryKey(),
+  blockedUntil: text("blocked_until").notNull(),
+});

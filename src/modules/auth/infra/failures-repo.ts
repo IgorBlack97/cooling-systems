@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lt } from "drizzle-orm";
 import type { Db } from "../../../shared/db/client";
-import { loginFailures } from "../../../shared/db/schema";
+import { loginFailures, loginLocks } from "../../../shared/db/schema";
 
 export function insertFailure(db: Db, row: { id: string; login: string; failedAt: string }): void {
   db.insert(loginFailures).values(row).run();
@@ -19,4 +19,25 @@ export function failuresSince(db: Db, login: string, sinceIso: string): string[]
 
 export function deleteFailuresBefore(db: Db, beforeIso: string): void {
   db.delete(loginFailures).where(lt(loginFailures.failedAt, beforeIso)).run();
+}
+
+export function deleteFailure(db: Db, id: string): void {
+  db.delete(loginFailures).where(eq(loginFailures.id, id)).run();
+}
+
+export function deleteFailuresOf(db: Db, login: string): void {
+  db.delete(loginFailures).where(eq(loginFailures.login, login)).run();
+}
+
+/** The end of the block of a login, if there is one. */
+export function findLockedUntil(db: Db, login: string): string | undefined {
+  return db.select({ blockedUntil: loginLocks.blockedUntil }).from(loginLocks).where(eq(loginLocks.login, login)).get()?.blockedUntil;
+}
+
+export function upsertLock(db: Db, login: string, blockedUntil: string): void {
+  db.insert(loginLocks).values({ login, blockedUntil }).onConflictDoUpdate({ target: loginLocks.login, set: { blockedUntil } }).run();
+}
+
+export function deleteLock(db: Db, login: string): void {
+  db.delete(loginLocks).where(eq(loginLocks.login, login)).run();
 }

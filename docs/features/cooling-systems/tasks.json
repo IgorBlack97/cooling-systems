@@ -1071,7 +1071,7 @@
         "tests/auth.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t43-review-fix-g4.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T44",

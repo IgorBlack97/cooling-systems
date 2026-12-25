@@ -8,8 +8,8 @@ acs: ["AC-03"]
 files_hint: ["src/modules/auth/app/service.ts", "src/modules/auth/infra", "src/shared/db/schema", "migrations", "tests/auth.test.ts"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T43 — Блокування входу на 15 хвилин від десятої невдачі й резервування спроби до хешування
