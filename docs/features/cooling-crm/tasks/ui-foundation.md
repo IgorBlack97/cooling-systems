@@ -9,8 +9,8 @@ files_hint: ["src/shared/ui/", "src/app/layout.tsx", "src/app/error.tsx"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Додати спільні UI-компоненти, навігацію та екран несправності

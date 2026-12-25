@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|---|---|
 | T1 | Перенести staged-міграції в db/migrations | migration | Igor Black | S | — | done | COMMIT |
 | T2 | Додати грошові функції та обгортку транзакції в shared | infra | Igor Black | S | — | done | COMMIT |
-| T3 | Додати спільні UI-компоненти, навігацію та екран несправності | ui | Igor Black | M | — | todo | — |
+| T3 | Додати спільні UI-компоненти, навігацію та екран несправності | ui | Igor Black | M | — | done | COMMIT |
 | T4 | Відхиляти запити з чужим заголовком Host | wiring | Igor Black | S | — | todo | — |
 | T5 | Реалізувати модуль налаштувань і сторінку /settings | app | Igor Black | M | T1, T2, T3 | todo | — |
 | T6 | Написати доменні правила партій | domain | Igor Black | S | T2 | todo | — |
