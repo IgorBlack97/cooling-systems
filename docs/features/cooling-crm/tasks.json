@@ -205,7 +205,7 @@
         "src/modules/orders/domain/"
       ],
       "file": "docs/features/cooling-crm/tasks/orders-domain.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",

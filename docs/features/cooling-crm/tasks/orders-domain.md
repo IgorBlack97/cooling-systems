@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/domain/"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Написати формулу замовлення, перевірку полів і правила станів
