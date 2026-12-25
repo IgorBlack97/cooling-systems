@@ -20,7 +20,7 @@ updated_at: "2026-12-25"
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
 | 1 | Каркас проєкту: застосунок, база, міграції та тести запускаються | `architecture-map.md` § Stack | S | idea |
-| 2 | Облік замовлень: склад партій, замовлення з розрахунком, борг підряднику, налаштування, пошук → [`cooling-crm`](./features/cooling-crm/spec.md) | `idea-brief.md` § 2. Problem | M | building |
+| 2 | Облік замовлень: склад партій, замовлення з розрахунком, борг підряднику, налаштування, пошук → [`cooling-crm`](./features/cooling-crm/spec.md) | `idea-brief.md` § 2. Problem | M | shipped |
 | 3 | Статистика → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 5. Out of scope | fog | idea |
 | 4 | Вкладка підрядника → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 3. Users | fog | idea |
 | 5 | Зовнішній хостинг зі входом → see [Not yet specified](#not-yet-specified) | `features/cooling-crm/spec.md` § 8. Open questions | fog | idea |
@@ -77,3 +77,4 @@ flowchart LR
 
 | Step | Shipped | Link |
 |---|---|---|
+| 2 · Облік замовлень | 2026-12-25 | [changelog](./features/cooling-crm/changelog.md) |
