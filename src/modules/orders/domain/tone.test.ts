@@ -11,7 +11,7 @@ test.each<[string, Partial<OrderState>, string | null]>([
   ["shipped and paid", { status: "shipped", paidAt }, "shipped"],
   ["done", { status: "done" }, "done"],
   ["done and paid", { status: "done", paidAt }, "paid"],
-  ["cancelled", { status: "cancelled", paidAt }, null],
+  ["cancelled", { status: "cancelled", paidAt }, "cancelled"],
   ["deleted", { status: "done", deletedAt: new Date() }, null],
 ])("the colour of an order %s", (_, state, tone) => {
   expect(orderTone({ ...base, ...state })).toBe(tone);

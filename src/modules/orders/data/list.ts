@@ -35,11 +35,12 @@ export async function countTones(): Promise<Record<OrderTone, number>> {
     `SELECT COUNT(IF(status = 'accepted', 1, NULL)) AS waiting,
        COUNT(IF(status = 'shipped', 1, NULL)) AS shipped,
        COUNT(IF(status = 'done' AND paid_at IS NULL, 1, NULL)) AS done,
-       COUNT(IF(status = 'done' AND paid_at IS NOT NULL, 1, NULL)) AS paid
+       COUNT(IF(status = 'done' AND paid_at IS NOT NULL, 1, NULL)) AS paid,
+       COUNT(IF(status = 'cancelled', 1, NULL)) AS cancelled
      FROM orders WHERE deleted_at IS NULL`,
   );
-  const { waiting, shipped, done, paid } = rows[0];
-  return { waiting, shipped, done, paid };
+  const { waiting, shipped, done, paid, cancelled } = rows[0];
+  return { waiting, shipped, done, paid, cancelled };
 }
 
 // Independent of the list filters: everything still owed to the contractor.

@@ -126,6 +126,7 @@ test("US-07 owner cancels one order and deletes another (AC-18, AC-20)", async (
   await page.getByRole("button", { name: "Скасувати" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Скасувати" }).click();
   await see(row(page, "TEST-CANCEL").getByText("Скасоване"));
+  expect(await row(page, "TEST-CANCEL").getAttribute("class")).toContain("bg-tone-cancelled ");
   // The sale price, cost, amount after tax, margin and the contractor's amount.
   expect(await row(page, "TEST-CANCEL").getByRole("cell", { name: "0,00", exact: true }).count()).toBe(5);
 

@@ -74,7 +74,9 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
   return (
     <div className="flex flex-1 flex-wrap items-center gap-4">
       {refusal(order, "status") ? (
-        <Badge variant="destructive">Скасоване</Badge>
+        <Badge variant="destructive" className="bg-card dark:bg-card">
+          Скасоване
+        </Badge>
       ) : (
         <>
           <StatusSelect

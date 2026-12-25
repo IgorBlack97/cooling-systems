@@ -70,7 +70,7 @@ export const COLUMNS: Column[] = [
     // A cancelled or deleted order has nothing to switch.
     render: (order, { busy, setStatus }) =>
       refusal(order, "status") ? (
-        <Badge variant={order.status === "cancelled" ? "destructive" : "secondary"}>
+        <Badge variant={order.status === "cancelled" ? "destructive" : "secondary"} className="bg-card dark:bg-card">
           {STATUS_LABELS[order.status]}
         </Badge>
       ) : (
