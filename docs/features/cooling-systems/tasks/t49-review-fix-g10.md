@@ -8,8 +8,8 @@ acs: ["AC-04"]
 files_hint: ["src/modules/auth/app/service.ts", "src/cli/accounts.ts", "src/app/_lib/session.ts", "deploy/README.md"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T49 — Сесії й пароль: logout відкликає всі сесії, cookie продовжується й видаляється з Secure, CLI зміни пароля, ліміт двох акаунтів

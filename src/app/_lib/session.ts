@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth, SESSION_TTL_MS } from "../../modules/auth/app";
+import { auth } from "../../modules/auth/app";
+import { SESSION_COOKIE, SESSION_COOKIE_MAX_AGE_SECONDS, sessionCookieOptions } from "./session-cookie";
 
-/** `__Host-` pins the cookie to this host: it needs Secure, Path=/ and no Domain (ADR-0003). */
-export const SESSION_COOKIE = "__Host-session";
+export { SESSION_COOKIE };
 
 export async function getSessionToken(): Promise<string | undefined> {
   return (await cookies()).get(SESSION_COOKIE)?.value;
@@ -21,15 +21,9 @@ export async function requireSession(): Promise<{ accountId: string }> {
 }
 
 export async function setSessionCookie(token: string): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
-  });
+  (await cookies()).set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_COOKIE_MAX_AGE_SECONDS));
 }
 
 export async function clearSessionCookie(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+  (await cookies()).set(SESSION_COOKIE, "", sessionCookieOptions(0));
 }

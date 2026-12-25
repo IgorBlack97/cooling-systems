@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Db } from "../../../shared/db/client";
 import { AppError, validationError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
-import { findAccountByLogin, insertAccount, updatePasswordHash } from "../infra/accounts-repo";
+import { countAccounts, findAccountByLogin, insertAccount, updatePasswordHash } from "../infra/accounts-repo";
 import { runInTransaction, uowDb } from "../../../shared/db/unit-of-work";
 import {
   deleteFailure,
@@ -27,6 +27,8 @@ export const LOCKOUT_FAILURES = 10;
 export const LOCKOUT_WINDOW_MS = 15 * 60_000;
 /** Session lifetime counted from the last activity; change it here. */
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60_000;
+/** The system has exactly two accounts, the owner's and the father's (AC-04, ADR-0003). */
+export const ACCOUNT_LIMIT = 2;
 const MIN_PASSWORD_LENGTH = 8;
 
 const normalizeLogin = (login: string) => login.trim().toLowerCase();
@@ -52,6 +54,9 @@ export function createAuthService({ db, now = () => new Date() }: AuthDeps) {
       if (login === "") throw validationError("login", "Вкажіть логін");
       assertPassword(input.password);
       if (findAccountByLogin(db, login)) throw validationError("login", "Такий логін уже існує");
+      if (countAccounts(db) >= ACCOUNT_LIMIT) {
+        throw new AppError("auth.account_limit", `У системі лише ${ACCOUNT_LIMIT} акаунти: третій створити не можна`);
+      }
       const passwordHash = await hashPassword(input.password);
       const stamp = now().toISOString();
       const id = uuidv7();
@@ -122,7 +127,18 @@ export function createAuthService({ db, now = () => new Date() }: AuthDeps) {
     async logout(token: string | null | undefined): Promise<void> {
       if (!token) return;
       const session = findSessionByTokenHash(db, sha256(token));
-      if (session) deleteSession(db, session.id);
+      // «Вийти» ends every session of the account: one left on a lost phone must not outlive it (data-model, ADR-0003).
+      if (session) deleteSessionsOfAccount(db, session.accountId);
+    },
+
+    /** The owner's command line: a new password by login; every session of that account ends. */
+    async setPasswordByLogin(login: string, newPassword: string): Promise<void> {
+      const account = findAccountByLogin(db, normalizeLogin(login));
+      if (!account) throw validationError("login", "Такого логіна немає");
+      assertPassword(newPassword);
+      const passwordHash = await hashPassword(newPassword);
+      updatePasswordHash(db, account.id, passwordHash, now().toISOString());
+      deleteSessionsOfAccount(db, account.id);
     },
 
     async changePassword(accountId: string, newPassword: string): Promise<void> {

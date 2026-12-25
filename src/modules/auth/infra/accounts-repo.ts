@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import type { Db } from "../../../shared/db/client";
 import { accounts } from "../../../shared/db/schema";
 
@@ -14,4 +14,8 @@ export function insertAccount(db: Db, row: AccountRow): void {
 
 export function updatePasswordHash(db: Db, id: string, passwordHash: string, updatedAt: string): void {
   db.update(accounts).set({ passwordHash, updatedAt }).where(eq(accounts.id, id)).run();
+}
+
+export function countAccounts(db: Db): number {
+  return db.select({ n: count() }).from(accounts).get()?.n ?? 0;
 }

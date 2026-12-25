@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, SESSION_COOKIE_MAX_AGE_SECONDS, sessionCookieOptions } from "./app/_lib/session-cookie";
 
-const SESSION_COOKIE = "__Host-session";
 const OPEN_PATHS = ["/login", "/healthz"];
 
 /**
@@ -10,7 +10,13 @@ const OPEN_PATHS = ["/login", "/healthz"];
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
-  if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (token) {
+    // The session lasts 30 days from the last activity, so the browser's cookie is renewed with it (ADR-0003).
+    const response = NextResponse.next();
+    response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(SESSION_COOKIE_MAX_AGE_SECONDS));
+    return response;
+  }
   return NextResponse.redirect(new URL("/login", request.url));
 }
 

@@ -196,6 +196,30 @@ describe("auth", () => {
       expect((await errorOf(auth().createAccount({ login: "third", password: "short" }))).code).toBe("validation.password");
     });
 
+    it("review G10: a third account is refused, the system has exactly two", async () => {
+      expect((await errorOf(auth().createAccount({ login: "third", password: "third-password" }))).code).toBe("auth.account_limit");
+    });
+
+    it("review G10: «Вийти» revokes every session of the account, not only the one it was pressed in", async () => {
+      const laptop = await auth().login({ login: "owner", password: "owner-password" });
+      const phone = await auth().login({ login: "owner", password: "owner-password" });
+      const other = await auth().login({ login: "father", password: "father-password" });
+      await auth().logout(laptop.token);
+      expect(await auth().getSession(laptop.token)).toBeNull();
+      expect(await auth().getSession(phone.token)).toBeNull();
+      expect(await auth().getSession(other.token)).not.toBeNull();
+    });
+
+    it("review G10: the owner sets a new password by login (the command line), old sessions end and the old password stops working", async () => {
+      const old = await auth().login({ login: "owner", password: "owner-password" });
+      await auth().setPasswordByLogin(" OWNER ", "a-brand-new-password");
+      expect(await auth().getSession(old.token)).toBeNull();
+      expect((await errorOf(auth().login({ login: "owner", password: "owner-password" }))).code).toBe("auth.invalid_credentials");
+      expect((await auth().login({ login: "owner", password: "a-brand-new-password" })).token).toBeTruthy();
+      expect((await errorOf(auth().setPasswordByLogin("ghost", "a-brand-new-password"))).code).toBe("validation.login");
+      expect((await errorOf(auth().setPasswordByLogin("owner", "short"))).code).toBe("validation.password");
+    });
+
     it("changing the password revokes every session of that account only", async () => {
       const a1 = await auth().login({ login: "owner", password: "owner-password" });
       const a2 = await auth().login({ login: "owner", password: "owner-password" });

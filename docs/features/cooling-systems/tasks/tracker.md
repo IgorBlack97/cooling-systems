@@ -56,7 +56,7 @@
 | T46 | Підсилити тести: e2e AC-71/54/68/55, перевірка «віддано» що може впасти, охоронець Server Actions | tests | Igor Black | M | T39, T40, T45 | todo | — |
 | T47 | Закрити витік приватних файлів: .gitignore, .dockerignore, резервна копія з WAL | infra | Igor Black | S | T38 | done | COMMIT |
 | T48 | Додати заголовки безпеки й прибрати X-Powered-By | infra | Igor Black | S | T26 | done | COMMIT |
-| T49 | Сесії й пароль: logout відкликає всі сесії, cookie продовжується й видаляється з Secure, CLI зміни пароля, ліміт двох акаунтів | app | Igor Black | M | T12, T26 | todo | — |
+| T49 | Сесії й пароль: logout відкликає всі сесії, cookie продовжується й видаляється з Secure, CLI зміни пароля, ліміт двох акаунтів | app | Igor Black | M | T12, T26 | done | COMMIT |
 | T50 | Прибрати розбіжності: AC-64 про пресет, цілі picks у planAllocation, одна функція вартості друку | app | Igor Black | S | T7, T17 | todo | — |
 
 **Total:** 50 tasks (T39–T50 — follow-up з review-2026-12-25), ~19.75 person-days для T1–T38 (S = 0,25 дня, M = 0,5, L = 1).

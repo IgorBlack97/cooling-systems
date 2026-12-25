@@ -39,13 +39,22 @@ async function readPassword(prompt: string): Promise<string> {
 
 async function main(argv: string[]): Promise<void> {
   const [command, login] = argv;
-  if (command !== "create" || !login) {
-    console.error("Usage: accounts create <login>   (the password is read from the terminal or stdin)");
+  if ((command !== "create" && command !== "passwd") || !login) {
+    console.error(
+      "Usage: accounts create <login>   (at most two accounts exist)\n       accounts passwd <login>   (new password; ends every session of that account)\n" +
+        "The password is read from the terminal or stdin.",
+    );
     process.exit(2);
   }
-  const password = await readPassword(`Password for ${login}: `);
-  await createAuthService({ db: getDb() }).createAccount({ login, password });
-  console.log(`Account created: ${login}`);
+  const password = await readPassword(`${command === "create" ? "Password" : "New password"} for ${login}: `);
+  const auth = createAuthService({ db: getDb() });
+  if (command === "create") {
+    await auth.createAccount({ login, password });
+    console.log(`Account created: ${login}`);
+  } else {
+    await auth.setPasswordByLogin(login, password);
+    console.log(`Password changed: ${login}`);
+  }
 }
 
 main(process.argv.slice(2)).catch((error) => {
