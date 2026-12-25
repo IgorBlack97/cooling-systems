@@ -17,10 +17,13 @@ const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LAB
 export function BatchDialog({
   batch,
   kind,
+  onSaved,
   onClose,
 }: {
   batch?: StockBatch;
   kind: PartKind;
+  // The kind may be changed in the dialog.
+  onSaved: (kind: PartKind) => void;
   onClose: () => void;
 }) {
   const [values, setValues] = useState({
@@ -31,7 +34,10 @@ export function BatchDialog({
     priceMode: batch?.priceMode ?? "total",
     priceAmount: batch ? formatPlain(batch.priceAmount, 2) : "",
   });
-  const { errors, message, pending, fault, submit } = useSubmit(onClose);
+  const { errors, message, pending, fault, submit } = useSubmit(() => {
+    onSaved(values.kind);
+    onClose();
+  });
   const prices = linkedPrices(values.quantity, values.priceMode, values.priceAmount);
 
   function change(patch: Partial<typeof values>) {

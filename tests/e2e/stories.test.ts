@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "../integration/fixtures";
 import { type App, startApp } from "./app";
-import { fill, see, waitFor } from "./actions";
+import { expand, fill, see, waitFor } from "./actions";
 
 // One pass through the real interface per user story (test-plan.md). All data is invented.
 let app: App;
@@ -48,6 +48,7 @@ test("US-02 owner sees remaining stock after an order (AC-04)", async () => {
   await page.goto("/inventory");
 
   await see(page.getByRole("heading", { name: "Кулери — разом 27" }));
+  await expand(page, "Кулери");
   await see(row(page, "Cooler 92").getByText("активна"));
 });
 
@@ -55,6 +56,7 @@ test("US-03 owner fixes a wrong batch and corrects its stock (AC-05, AC-28)", as
   await makeBatch();
   const page = await app.open("/inventory");
 
+  await expand(page, "Кулери");
   await page.getByRole("button", { name: "Змінити" }).click();
   await fill(page, { "Назва*": "Cooler 80" });
   await page.getByRole("button", { name: "Зберегти" }).click();

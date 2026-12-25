@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "../integration/fixtures";
-import { see, waitFor } from "./actions";
+import { expand, fill, see, waitFor } from "./actions";
 import { type App, startApp } from "./app";
 
 let app: App;
@@ -89,6 +89,7 @@ test("stock rows are coloured by state and open what can be changed", async () =
   const page = await app.open("/inventory");
   const row = (name: string) => page.getByRole("row").filter({ hasText: name });
 
+  await expand(page, "Кулери");
   expect(await row("Fresh").getAttribute("class")).toContain("bg-tone-waiting ");
   expect(await row("Used up").getAttribute("class")).toContain("bg-tone-done ");
 
@@ -100,6 +101,29 @@ test("stock rows are coloured by state and open what can be changed", async () =
   await see(page.getByRole("dialog").getByLabel("Новий залишок*"));
 });
 
+test("stock sections are closed at first and a saved batch opens its own", async () => {
+  await makeBatch({ name: "Cooler 92" });
+  const page = await app.open("/inventory");
+  const cooler = page.getByRole("row").filter({ hasText: "Cooler 92" });
+
+  await see(page.getByRole("heading", { name: "Подовжувачі — разом 0" }));
+  expect(await cooler.count()).toBe(0);
+
+  await page.getByRole("button", { name: "Додати партію" }).first().click();
+  // The kind chosen in the dialog decides which section opens.
+  await page.getByRole("dialog").getByRole("combobox", { name: "Вид" }).click();
+  await page.getByRole("option", { name: "Блок живлення" }).click();
+  await fill(page, { "Назва*": "PSU", "Кількість*": "4", "Загальна ціна, грн": "400" });
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await see(page.getByRole("row").filter({ hasText: "PSU" }));
+  expect(await cooler.count()).toBe(0);
+
+  await expand(page, "Кулери");
+  await see(cooler);
+  await page.getByRole("button", { name: "Кулери — разом" }).click();
+  await waitFor(async () => (await cooler.count()) === 0);
+});
+
 test("no page scrolls sideways on a phone", async () => {
   await makeBatch({ name: "A cooler with a rather long name from the shop", correction: -2, remaining: 38 });
   const id = await makeOrder({ customer_name: "Test Olena", kit_name: "Kit" });
@@ -107,6 +131,7 @@ test("no page scrolls sideways on a phone", async () => {
   for (const path of ["/orders", `/orders/${id}`, "/orders/new", "/inventory", "/settings"]) {
     const page = await app.open(path);
     await page.setViewportSize({ width: 360, height: 740 });
+    if (path === "/inventory") await expand(page, "Кулери");
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360);
     await page.close();
   }
