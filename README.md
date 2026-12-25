@@ -30,6 +30,8 @@ pnpm start             # http://localhost:4888
 pnpm test                # без бази
 pnpm db:migrate:test
 pnpm test:integration    # потрібні pnpm build і pnpm db:up
+pnpm exec playwright install chromium   # один раз
+pnpm test:e2e            # проходи в браузері, потреби ті самі
 ```
 
 ## MySQL Workbench

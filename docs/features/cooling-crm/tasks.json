@@ -440,6 +440,140 @@
       ],
       "file": "docs/features/cooling-crm/tasks/nfr-checks.md",
       "status": "done"
+    },
+    {
+      "id": "T21",
+      "title": "Додати браузерні тести та сценарії з test-plan",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-04",
+        "AC-07",
+        "AC-11",
+        "AC-13",
+        "AC-18",
+        "AC-21",
+        "AC-22",
+        "AC-24"
+      ],
+      "dod": "F3: e2e-through-UI проходять з test-plan.md",
+      "files_hint": [
+        "tests/e2e/",
+        "vitest.config.ts",
+        "package.json"
+      ],
+      "file": "docs/features/cooling-crm/tasks/e2e-tests.md",
+      "status": "done"
+    },
+    {
+      "id": "T22",
+      "title": "Не скидати виправлений залишок без зміни кількості",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-28"
+      ],
+      "dod": "F1: зміна назви, магазину чи ціни лишає залишок і позначку",
+      "files_hint": [
+        "src/modules/inventory/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-batch-stock.md",
+      "status": "todo"
+    },
+    {
+      "id": "T23",
+      "title": "Відмовляти в зайвих десяткових знаках і завеликій кількості комплектів",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-09"
+      ],
+      "dod": "F10, F11: повідомлення біля поля",
+      "files_hint": [
+        "src/shared/lib/validation.ts",
+        "src/modules/orders/domain/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-input-limits.md",
+      "status": "todo"
+    },
+    {
+      "id": "T24",
+      "title": "Виправити поведінку форми замовлення",
+      "layer": "ui",
+      "deps": [
+        "T21"
+      ],
+      "acs": [
+        "AC-12",
+        "AC-13",
+        "AC-15",
+        "AC-17"
+      ],
+      "dod": "F2, F5, F8, F9, F12",
+      "files_hint": [
+        "src/modules/orders/ui/",
+        "tests/e2e/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-order-form.md",
+      "status": "todo"
+    },
+    {
+      "id": "T25",
+      "title": "Виправити фільтри, видалене замовлення та 404",
+      "layer": "ui",
+      "deps": [
+        "T21"
+      ],
+      "acs": [
+        "AC-20",
+        "AC-24",
+        "AC-27"
+      ],
+      "dod": "F4, F6, F7, F13",
+      "files_hint": [
+        "src/modules/orders/",
+        "src/app/",
+        "tests/e2e/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-list-and-pages.md",
+      "status": "todo"
+    },
+    {
+      "id": "T26",
+      "title": "Посилити перевірки в наявних тестах",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-04",
+        "AC-20",
+        "AC-21",
+        "AC-25",
+        "AC-27"
+      ],
+      "dod": "F14: тести перевіряють результат критерію",
+      "files_hint": [
+        "tests/integration/",
+        "src/modules/inventory/domain/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-weak-tests.md",
+      "status": "todo"
+    },
+    {
+      "id": "T27",
+      "title": "Доробити та записати перевірки T20",
+      "layer": "test",
+      "deps": [
+        "T21"
+      ],
+      "acs": [],
+      "dod": "F15: 60 с по 1 збереженню/с і <script> у коментарі записані",
+      "files_hint": [
+        "docs/features/cooling-crm/tasks/nfr-checks.md"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-nfr-records.md",
+      "status": "todo"
     }
   ]
 }

@@ -8,6 +8,7 @@ Full rules: `docs/architecture-map.md` and `docs/adr/`.
 - `pnpm dev` / `pnpm start` — http://localhost:4888
 - `pnpm build`, `pnpm lint`, `pnpm test` (unit, no database)
 - `pnpm test:integration` — needs `pnpm build`, `pnpm db:up`, `pnpm db:migrate:test`
+- `pnpm test:e2e` — browser passes; same needs as integration, plus `pnpm exec playwright install chromium`
 - `pnpm db:up`, `pnpm db:migrate`, `pnpm db:rollback` (`:test` variants for the test database)
 
 ## Layout

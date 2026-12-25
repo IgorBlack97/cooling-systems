@@ -22,6 +22,17 @@ export default defineConfig({
           fileParallelism: false,
         },
       },
+      {
+        extends: true,
+        test: {
+          name: "e2e",
+          include: ["tests/e2e/**/*.test.ts"],
+          setupFiles: ["tests/integration/env.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 40_000,
+        },
+      },
     ],
   },
 });
