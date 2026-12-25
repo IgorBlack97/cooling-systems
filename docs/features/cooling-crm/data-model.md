@@ -79,7 +79,7 @@ erDiagram
 
 ## Entities
 
-Загальні правила: назви таблиць і колонок у `snake_case`, таблиці в множині; ID `BIGINT UNSIGNED AUTO_INCREMENT`; гроші `DECIMAL`; `created_at` і `updated_at` мають партії та замовлення; прості правила про числа продубльовані в `CHECK`; текст у `utf8mb4` (типово для MySQL 8.4, пошук не залежить від регістру).
+Загальні правила: назви таблиць і колонок у `snake_case`, таблиці в множині; ID `BIGINT UNSIGNED AUTO_INCREMENT`; гроші `DECIMAL`; `created_at` і `updated_at` мають партії та замовлення; прості правила про числа продубльовані в `CHECK`; число з більшою кількістю десяткових знаків, ніж має колонка, застосунок відхиляє, а не округлює; текст у `utf8mb4` (типово для MySQL 8.4, пошук не залежить від регістру).
 
 ### `batches` (aggregate root, модуль `inventory`)
 
@@ -112,7 +112,7 @@ erDiagram
 | `phone` | VARCHAR(32) | NULL | |
 | `source` | ENUM | NULL | `olx`, `shafa`, `viber`, `tg`, `mono`, `other` (AC-26) |
 | `comment` | TEXT | NULL | |
-| `kit_count` | INT UNSIGNED | NOT NULL, CHECK >= 1 | |
+| `kit_count` | INT UNSIGNED | NOT NULL, CHECK >= 1 | застосунок приймає не більше 1000: помилково введене велике число переповнило б суми |
 | `weight_grams` | DECIMAL(10,2) | NOT NULL, CHECK >= 0 | вага, як її ввели в замовленні |
 | `sale_price` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | |
 | `gram_price` | DECIMAL(10,4) | NOT NULL, CHECK >= 0 | ставка цього замовлення |

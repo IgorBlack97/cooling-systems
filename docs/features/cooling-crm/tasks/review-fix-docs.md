@@ -1,6 +1,6 @@
 # T30 — Узгодити документи з виправленнями T21–T29
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25 (r2)](../_review/review-2026-12-25-r2.md)
 - **AC:** AC-09
 - **Blocked by:** T28, T29

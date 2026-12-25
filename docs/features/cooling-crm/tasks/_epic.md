@@ -35,6 +35,16 @@ flowchart LR
     T18[T18 order-form-parts]
     T19[T19 order-page-existing]
     T20[T20 nfr-checks]
+    T21[T21 e2e-tests]
+    T22[T22 review-fix-batch-stock]
+    T23[T23 review-fix-input-limits]
+    T24[T24 review-fix-order-form]
+    T25[T25 review-fix-list-and-pages]
+    T26[T26 review-fix-weak-tests]
+    T27[T27 review-fix-nfr-records]
+    T28[T28 review-fix-exempt-rate]
+    T29[T29 review-fix-test-plan-gaps]
+    T30[T30 review-fix-docs]
     T1 --> T5
     T2 --> T5
     T3 --> T5
@@ -71,6 +81,11 @@ flowchart LR
     T8 --> T20
     T16 --> T20
     T19 --> T20
+    T21 --> T24
+    T21 --> T25
+    T21 --> T27
+    T28 --> T30
+    T29 --> T30
 ```
 
 ## Tasks
@@ -99,6 +114,16 @@ flowchart LR
 | T18 | [Додати вибір партій і діалог повтору ТТН](./order-form-parts.md) | ui | T9, T17 | партії вибираються, AC-07 сходиться |
 | T19 | [Зробити сторінку наявного замовлення з діями](./order-page-existing.md) | ui | T12, T13, T18 | усі режими замовлення працюють |
 | T20 | [Перевірити одночасне списання та швидкодію](./nfr-checks.md) | tests | T4, T5, T8, T16, T19 | NFR перевірені й заміряні |
+| T21 | [Додати браузерні тести та сценарії з test-plan](./e2e-tests.md) | test | — | F3: e2e-through-UI проходять з test-plan.md |
+| T22 | [Не скидати виправлений залишок без зміни кількості](./review-fix-batch-stock.md) | app | — | F1: зміна назви, магазину чи ціни лишає залишок і позначку |
+| T23 | [Відмовляти в зайвих десяткових знаках і завеликій кількості комплектів](./review-fix-input-limits.md) | domain | — | F10, F11: повідомлення біля поля |
+| T24 | [Виправити поведінку форми замовлення](./review-fix-order-form.md) | ui | T21 | F2, F5, F8, F9, F12 |
+| T25 | [Виправити фільтри, видалене замовлення та 404](./review-fix-list-and-pages.md) | ui | T21 | F4, F6, F7, F13 |
+| T26 | [Посилити перевірки в наявних тестах](./review-fix-weak-tests.md) | test | — | F14: тести перевіряють результат критерію |
+| T27 | [Доробити та записати перевірки T20](./review-fix-nfr-records.md) | test | T21 | F15: 60 с по 1 збереженню/с і <script> у коментарі записані |
+| T28 | [Повертати ставку, яку не можна зберегти, коли вмикають «без податку»](./review-fix-exempt-rate.md) | domain | — | G1: ставка з понад 2 знаками після коми замінюється початковою, замовлення зберігається |
+| T29 | [Дописати перевірки, обіцяні в test-plan](./review-fix-test-plan-gaps.md) | test | — | G3: усі шість пунктів перевірені, тести падають на зламаному коді |
+| T30 | [Узгодити документи з виправленнями T21–T29](./review-fix-docs.md) | docs | T28, T29 | G4: межі полів описані, кількість задач і таблиця епіка правильні |
 
 ## Risks / Hard rules
 
