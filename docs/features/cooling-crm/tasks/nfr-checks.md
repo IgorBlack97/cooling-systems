@@ -9,8 +9,8 @@ files_hint: ["tests/integration/", "README.md"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T20 — Перевірити одночасне списання та швидкодію

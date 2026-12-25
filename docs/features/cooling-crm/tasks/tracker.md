@@ -27,6 +27,6 @@
 | T17 | Зробити форму нового замовлення з розрахунком | ui | Igor Black | M | T3, T5, T10, T11 | done | COMMIT |
 | T18 | Додати вибір партій і діалог повтору ТТН | ui | Igor Black | M | T9, T17 | done | COMMIT |
 | T19 | Зробити сторінку наявного замовлення з діями | ui | Igor Black | M | T12, T13, T18 | done | COMMIT |
-| T20 | Перевірити одночасне списання та швидкодію | tests | Igor Black | M | T4, T5, T8, T16, T19 | todo | — |
+| T20 | Перевірити одночасне списання та швидкодію | tests | Igor Black | M | T4, T5, T8, T16, T19 | done | COMMIT |
 
 **Total:** 20 tasks, ~17 person-days.
