@@ -1,10 +1,9 @@
 "use client";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
-import { type OrderStatus, STATUS_LABELS } from "../domain/order";
+import { OPEN_STATUSES, type OrderStatus, STATUS_LABELS } from "../domain/order";
 
-// Cancelling is not offered here: it is a separate, confirmed action.
-const ITEMS = (["in_progress", "done"] as const).map((value) => ({ value, label: STATUS_LABELS[value] }));
+const ITEMS = OPEN_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
 
 export function StatusSelect({
   order,

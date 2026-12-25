@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { amountsChanged, refusal } from "./rules";
+import { amountsChanged, refusal, statusRefusal } from "./rules";
 
-const live = { status: "in_progress", paidAt: null, deletedAt: null } as const;
+const live = { status: "shipped", paidAt: null, deletedAt: null } as const;
 const paid = { ...live, paidAt: new Date() };
 const cancelled = { ...live, status: "cancelled" } as const;
 const deleted = { ...live, deletedAt: new Date() };
@@ -17,6 +17,22 @@ test("a paid order freezes only the amounts (AC-17)", () => {
   for (const action of ["edit", "status", "paid", "cancel", "delete"] as const) {
     expect(refusal(paid, action)).toBeNull();
   }
+});
+
+test("only a shipped or done order can be marked paid", () => {
+  const accepted = { ...live, status: "accepted" } as const;
+
+  expect(refusal(accepted, "paid")).toBe("Виплату позначають після відправлення замовлення.");
+  for (const action of ["edit", "amounts", "status", "cancel", "delete"] as const) {
+    expect(refusal(accepted, action)).toBeNull();
+  }
+  expect(refusal({ ...live, status: "done" }, "paid")).toBeNull();
+});
+
+test("a paid order does not go back to accepted", () => {
+  expect(statusRefusal(paid, "accepted")).toBe("Замовлення вже виплачене, спершу зніміть позначку.");
+  expect(statusRefusal(paid, "done")).toBeNull();
+  expect(statusRefusal(live, "accepted")).toBeNull();
 });
 
 test("a cancelled order can only be deleted (AC-19)", () => {

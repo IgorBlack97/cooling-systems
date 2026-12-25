@@ -38,6 +38,19 @@ test("the list keeps its filters after an order is saved or left", async () => {
   await see(row(page, "Test Olena"));
 });
 
+test("the page of an order offers the paid mark once it is shipped", async () => {
+  const id = await makeOrder();
+  const page = await app.open(`/orders/${id}`);
+  const mark = page.getByRole("checkbox", { name: "Виплачено підряднику" });
+  await see(page.getByRole("combobox", { name: `Стан замовлення ${id}` }));
+  expect(await mark.count()).toBe(0);
+
+  await page.getByRole("combobox", { name: `Стан замовлення ${id}` }).click();
+  await page.getByRole("option", { name: "Відправлене" }).click();
+
+  await see(mark);
+});
+
 test("typed changes are not lost without a question", async () => {
   await makeOrder({ ttn: "TEST-A" });
   const page = await app.open("/orders");

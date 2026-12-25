@@ -56,7 +56,7 @@ export const COLUMNS: Column[] = [
     ),
   },
   { key: "customer", label: "Клієнт", render: (order) => order.customerName ?? "—", className: "md:whitespace-normal" },
-  { key: "kit", label: "Назва", render: (order) => order.kitName ?? "—", className: "max-md:col-span-6 md:min-w-44 md:whitespace-normal" },
+  { key: "kit", label: "Назва", render: (order) => order.kitName ?? "—", className: "max-md:col-span-6 md:min-w-40 md:whitespace-normal" },
   money("sale", "Ціна", (order) => order.salePrice, "font-medium max-md:col-start-1"),
   money("cost", "Собівартість", (order) => order.cost),
   money("afterTax", "Після податку", (order) => order.afterTax),

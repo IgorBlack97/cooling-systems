@@ -11,10 +11,19 @@ export function refusal(order: OrderState, action: OrderAction): string | null {
   if (order.status === "cancelled" && action !== "delete") {
     return "Скасоване замовлення не відновлюється, створіть нове.";
   }
+  // A mark that is already there can always be cleared.
+  if (order.status === "accepted" && action === "paid" && !order.paidAt) {
+    return "Виплату позначають після відправлення замовлення.";
+  }
   if (order.paidAt && action === "amounts") {
     return "Суми виплаченого замовлення незмінні, спершу зніміть позначку.";
   }
   return null;
+}
+
+// Only a shipped or done order may carry the paid mark.
+export function statusRefusal(order: OrderState, next: OrderStatus): string | null {
+  return order.paidAt && next === "accepted" ? "Замовлення вже виплачене, спершу зніміть позначку." : null;
 }
 
 // Both sides must hold normalised values, as the schema and the database return them.

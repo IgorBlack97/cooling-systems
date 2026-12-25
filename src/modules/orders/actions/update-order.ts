@@ -4,8 +4,9 @@ import { z } from "zod";
 import { getOrderParts } from "@/modules/inventory";
 import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
 import { updateForm, writeStatus } from "../data/orders";
+import { OPEN_STATUSES } from "../domain/order";
 import { NOT_SAVED, orderSchema } from "../domain/order-schema";
-import { amountsChanged, refusal } from "../domain/rules";
+import { amountsChanged, refusal, statusRefusal } from "../domain/rules";
 import { changeOrder, refused } from "./change-order";
 import { savePartsAndAmounts, ShortStock, shortStockResult } from "./save-parts";
 
@@ -37,9 +38,11 @@ export async function updateOrder(id: unknown, input: unknown): Promise<ActionRe
 
 // Cancelling is a separate action: it returns the parts and zeroes the amounts.
 export async function setOrderStatus(id: unknown, status: unknown): Promise<ActionResult> {
-  const next = z.enum(["in_progress", "done"]).parse(status);
+  const next = z.enum(OPEN_STATUSES).parse(status);
 
   return changeOrder(id, "status", async (connection, order) => {
+    const rule = statusRefusal(order, next);
+    if (rule) return refused(rule);
     await writeStatus(connection, order.id, next);
     return { ok: true, data: null };
   });

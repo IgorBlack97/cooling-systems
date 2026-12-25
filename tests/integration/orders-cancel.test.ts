@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { deleteBatch, getOrderParts, listBatches, setRemaining } from "@/modules/inventory";
-import { cancelOrder, createOrder, deleteOrder, getDebt, getOrder, listOrders, setOrderPaid } from "@/modules/orders";
+import { cancelOrder, createOrder, deleteOrder, getDebt, getOrder, listOrders, setOrderPaid, setOrderStatus } from "@/modules/orders";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
 import { orderForm } from "./order-form";
@@ -110,6 +110,7 @@ test("deleting a cancelled order returns nothing again", async () => {
 test("a paid order can be cancelled or deleted (AC-27)", async () => {
   const first = await savedOrder();
   const second = await savedOrder();
+  for (const { id } of [first, second]) await setOrderStatus(id, "shipped");
   await setOrderPaid(first.id, true);
   await setOrderPaid(second.id, true);
   await savedOrder({ contractorManual: "100" });
@@ -121,7 +122,7 @@ test("a paid order can be cancelled or deleted (AC-27)", async () => {
 });
 
 test("marking an order paid takes it out of the debt and back (AC-21)", async () => {
-  const first = await makeOrder({ contractor_auto_amount: "596.00" });
+  const first = await makeOrder({ contractor_auto_amount: "596.00", status: "shipped" });
   await makeOrder({ contractor_auto_amount: "300.00" });
   await makeOrder({ contractor_auto_amount: "-40.00" });
   expect(await getDebt()).toBe("856.00");
@@ -134,7 +135,7 @@ test("marking an order paid takes it out of the debt and back (AC-21)", async ()
 });
 
 test("sets and clears the paid mark (AC-21)", async () => {
-  const id = await makeOrder();
+  const id = await makeOrder({ status: "shipped" });
 
   await setOrderPaid(id, true);
   expect((await getOrder(id))!.paidAt).toBeInstanceOf(Date);

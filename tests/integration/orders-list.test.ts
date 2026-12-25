@@ -24,15 +24,16 @@ test("sums the effective amounts of unpaid live orders (AC-21)", async () => {
 });
 
 test("counts live orders by colour", async () => {
-  expect(await countTones()).toEqual({ waiting: 0, done: 0, paid: 0 });
+  expect(await countTones()).toEqual({ waiting: 0, shipped: 0, done: 0, paid: 0 });
   await makeOrder();
-  await makeOrder({ paid_at: new Date() });
+  await makeOrder({ status: "shipped" });
+  await makeOrder({ status: "shipped", paid_at: new Date() });
   await makeOrder({ status: "done" });
   await makeOrder({ status: "done", paid_at: new Date() });
   await makeOrder({ status: "cancelled" });
   await makeOrder({ status: "done", deleted_at: new Date() });
 
-  expect(await countTones()).toEqual({ waiting: 2, done: 1, paid: 1 });
+  expect(await countTones()).toEqual({ waiting: 1, shipped: 2, done: 1, paid: 1 });
 });
 
 describe("the date of an order near midnight", () => {

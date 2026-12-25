@@ -30,7 +30,7 @@ test("the filter inputs follow the address after a click in the navigation (AC-2
 });
 
 test.each([
-  ["a paid order in progress", { paid_at: new Date() }, ["В роботі", "Виплачено підряднику"]],
+  ["a paid shipped order", { status: "shipped", paid_at: new Date() }, ["Відправлене", "Виплачено підряднику"]],
   ["an unpaid finished order", { status: "done" }, ["Виконане", "Не виплачено"]],
   ["a cancelled order", { status: "cancelled" }, ["Скасоване"]],
 ])("the page of a deleted order shows the state of %s (AC-20)", async (_, order, labels) => {
@@ -52,15 +52,24 @@ test("the menu is at the side of a wide screen and at the bottom of a narrow one
   expect(box!.y + box!.height).toBe(800);
 });
 
-test("a row changes its colour when the order is done and then paid", async () => {
+test("a row changes its colour on the way from accepted to paid", async () => {
   await makeOrder({ ttn: "TEST-TONE" });
   const page = await app.open("/orders");
   const row = page.getByRole("row").filter({ hasText: "TEST-TONE" });
   const toned = (tone: string) => waitFor(async () => (await row.getAttribute("class"))!.includes(`bg-tone-${tone} `));
 
+  const choose = async (status: string) => {
+    await row.getByRole("combobox").click();
+    await page.getByRole("option", { name: status }).click();
+  };
+
+  // There is nothing to pay for until the order is shipped.
   await toned("waiting");
-  await row.getByRole("combobox").click();
-  await page.getByRole("option", { name: "Виконане" }).click();
+  expect(await row.getByRole("checkbox").count()).toBe(0);
+  await choose("Відправлене");
+  await toned("shipped");
+  await see(row.getByRole("checkbox"));
+  await choose("Виконане");
   await toned("done");
   await row.getByRole("checkbox").click();
   await toned("paid");

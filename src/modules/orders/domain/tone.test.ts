@@ -3,11 +3,12 @@ import type { OrderState } from "./rules";
 import { orderTone } from "./tone";
 
 const paidAt = new Date();
-const base: OrderState = { status: "in_progress", paidAt: null, deletedAt: null };
+const base: OrderState = { status: "accepted", paidAt: null, deletedAt: null };
 
 test.each<[string, Partial<OrderState>, string | null]>([
-  ["in progress", {}, "waiting"],
-  ["in progress and paid in advance", { paidAt }, "waiting"],
+  ["accepted", {}, "waiting"],
+  ["shipped", { status: "shipped" }, "shipped"],
+  ["shipped and paid", { status: "shipped", paidAt }, "shipped"],
   ["done", { status: "done" }, "done"],
   ["done and paid", { status: "done", paidAt }, "paid"],
   ["cancelled", { status: "cancelled", paidAt }, null],

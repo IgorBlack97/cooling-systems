@@ -1,13 +1,19 @@
 import { cn } from "@/shared/lib/utils";
 
 // The colours of the owner's spreadsheet: yellow is open, green is finished, blue is finished and paid.
-export type Tone = "waiting" | "done" | "paid";
+// Purple is added for what is on its way.
+export type Tone = "waiting" | "shipped" | "done" | "paid";
 
 const TONES: Record<Tone, { dot: string; surface: string; hover: string }> = {
   waiting: {
     dot: "bg-tone-waiting-strong",
     surface: "border-l-tone-waiting-strong bg-tone-waiting",
     hover: "hover:bg-tone-waiting-hover",
+  },
+  shipped: {
+    dot: "bg-tone-shipped-strong",
+    surface: "border-l-tone-shipped-strong bg-tone-shipped",
+    hover: "hover:bg-tone-shipped-hover",
   },
   done: {
     dot: "bg-tone-done-strong",

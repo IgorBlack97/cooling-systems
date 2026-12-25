@@ -39,7 +39,7 @@ feature_size: "M"
 | AC-05 | `US-03 owner fixes a wrong batch and corrects its stock` | e2e-through-UI | партія змінена, залишок виправлений, позначка видна |
 | AC-06 | `batch with taken units cannot be changed or deleted` | integration | відмова з кількістю взятих штук, партія без змін |
 | AC-07 | `order amounts are calculated from parts and rates` | unit | 792,00 / 1488,00 / 696,00 / 596,00 |
-| AC-07 | `created order takes units from the chosen batches` | integration | замовлення «в роботі», залишки зменшені |
+| AC-07 | `created order takes units from the chosen batches` | integration | замовлення «прийняте», залишки зменшені |
 | AC-07 | `US-04 owner creates an order and sees the calculation` | e2e-through-UI | ті самі чотири суми у формі та в списку |
 | AC-08 | `parts from two batches are priced and deducted separately` | unit + integration | собівартість із цін обох партій, комісія за два комплекти, обидва залишки зменшені |
 | AC-09 | `order with missing or negative fields is rejected` | unit + integration | нічого не збережено й не списано, пояснення біля кожного поля |

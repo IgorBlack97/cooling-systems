@@ -1,8 +1,12 @@
-export const ORDER_STATUSES = ["in_progress", "done", "cancelled"] as const;
+export const ORDER_STATUSES = ["accepted", "shipped", "done", "cancelled"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+// What the owner switches between; cancelling is a separate, confirmed action.
+export const OPEN_STATUSES = ["accepted", "shipped", "done"] as const satisfies OrderStatus[];
+
 export const STATUS_LABELS: Record<OrderStatus, string> = {
-  in_progress: "В роботі",
+  accepted: "Прийняте",
+  shipped: "Відправлене",
   done: "Виконане",
   cancelled: "Скасоване",
 };

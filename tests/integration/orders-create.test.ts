@@ -47,7 +47,7 @@ test("stores the calculated order and takes the parts (AC-07)", async () => {
   );
 
   expect(await getOrder(id)).toMatchObject({
-    status: "in_progress",
+    status: "accepted",
     cost: "792.00",
     afterTax: "1488.00",
     margin: "696.00",

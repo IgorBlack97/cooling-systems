@@ -117,7 +117,7 @@ erDiagram
 |---|---|---|---|
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | номер замовлення |
 | `form_key` | CHAR(36) | NOT NULL, UNIQUE | одноразовий ключ форми проти подвійного збереження |
-| `status` | ENUM | NOT NULL DEFAULT `in_progress` | `in_progress`, `done`, `cancelled` |
+| `status` | ENUM | NOT NULL DEFAULT `accepted` | `accepted`, `shipped`, `done`, `cancelled` (міграція `20261225000009` замінила `in_progress`) |
 | `ttn` | VARCHAR(64) | NOT NULL | повтор дозволений після підтвердження, тому не UNIQUE |
 | `kit_name`, `customer_name` | VARCHAR(255) | NULL | |
 | `phone` | VARCHAR(32) | NULL | |

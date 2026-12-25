@@ -140,7 +140,7 @@ test("US-07 owner cancels one order and deletes another (AC-18, AC-20)", async (
 });
 
 test("US-08 owner marks an order paid and sees the debt drop (AC-21)", async () => {
-  const first = await makeOrder();
+  const first = await makeOrder({ status: "shipped" });
   await makeOrder({ contractor_auto_amount: "300.00" });
   await makeOrder({ contractor_auto_amount: "-40.00" });
   const page = await app.open("/orders");
@@ -206,7 +206,7 @@ test("changing a TTN to a repeated one also needs a confirmation (AC-11)", async
 
   await fill(page, { "ТТН*": "TEST-11" });
   await page.getByRole("button", { name: "Зберегти" }).click();
-  await see(page.getByRole("dialog").getByText(`Замовлення №${existing}, стан «в роботі».`));
+  await see(page.getByRole("dialog").getByText(`Замовлення №${existing}, стан «прийняте».`));
   expect(await ttn()).toBe("TEST-12");
   await page.getByRole("dialog").getByRole("button", { name: "Зберегти все одно" }).click();
 

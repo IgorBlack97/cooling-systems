@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { listBatches } from "@/modules/inventory";
-import { createOrder, getOrder, setOrderStatus, updateOrder } from "@/modules/orders";
+import { createOrder, getOrder, setOrderPaid, setOrderStatus, updateOrder } from "@/modules/orders";
 import { saveSettings } from "@/modules/settings";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
@@ -89,12 +89,26 @@ describe("a paid order (AC-17)", () => {
   });
 });
 
-test("switches between in progress and done", async () => {
+test("switches between accepted, shipped and done", async () => {
   const id = await makeOrder();
 
+  for (const status of ["shipped", "done", "accepted"]) {
+    expect((await setOrderStatus(id, status)).ok).toBe(true);
+    expect(await getOrder(id)).toMatchObject({ status });
+  }
+});
+
+test("the paid mark needs a shipped order and keeps it from going back", async () => {
+  const id = await makeOrder();
+
+  expect(await setOrderPaid(id, true)).toMatchObject({ ok: false });
+  expect((await getOrder(id))!.paidAt).toBeNull();
+
+  await setOrderStatus(id, "shipped");
+  expect((await setOrderPaid(id, true)).ok).toBe(true);
+  expect(await setOrderStatus(id, "accepted")).toMatchObject({ ok: false });
   expect((await setOrderStatus(id, "done")).ok).toBe(true);
-  expect(await getOrder(id)).toMatchObject({ status: "done" });
-  expect((await setOrderStatus(id, "in_progress")).ok).toBe(true);
+  expect(await getOrder(id)).toMatchObject({ status: "done", paidAt: expect.any(Date) });
 });
 
 test("a cancelled order refuses every change (AC-19)", async () => {

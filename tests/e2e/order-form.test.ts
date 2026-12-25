@@ -20,7 +20,7 @@ const paid = (page: Page) => page.getByRole("checkbox", { name: "Виплаче�
 const warning = (page: Page) => page.getByText("Комісія більша за націнку");
 
 test("the paid mark waits until changed amounts are saved (AC-13, AC-17)", async () => {
-  const page = await app.open(`/orders/${await makeOrder()}`);
+  const page = await app.open(`/orders/${await makeOrder({ status: "shipped" })}`);
 
   await fill(page, { "Своя сума, грн": "300" });
 

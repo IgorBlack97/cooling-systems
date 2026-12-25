@@ -2,19 +2,21 @@ import type { ListFilters } from "./list-filters";
 import { STATUS_LABELS } from "./order";
 import type { OrderState } from "./rules";
 
-// The row colours of the owner's spreadsheet: yellow, green and blue.
-export const ORDER_TONES = ["waiting", "done", "paid"] as const;
+// Yellow, green and blue are the row colours of the owner's spreadsheet; purple is a shipped order.
+export const ORDER_TONES = ["waiting", "shipped", "done", "paid"] as const;
 export type OrderTone = (typeof ORDER_TONES)[number];
 
 export const TONE_LABELS: Record<OrderTone, string> = {
-  waiting: STATUS_LABELS.in_progress,
+  waiting: STATUS_LABELS.accepted,
+  shipped: STATUS_LABELS.shipped,
   done: STATUS_LABELS.done,
   paid: "Виконане й виплачене",
 };
 
 // The list filters that leave the orders of one colour.
 export const TONE_FILTERS: Record<OrderTone, Pick<ListFilters, "status" | "paid">> = {
-  waiting: { status: "in_progress" },
+  waiting: { status: "accepted" },
+  shipped: { status: "shipped" },
   done: { status: "done", paid: "unpaid" },
   paid: { status: "done", paid: "paid" },
 };
@@ -22,7 +24,8 @@ export const TONE_FILTERS: Record<OrderTone, Pick<ListFilters, "status" | "paid"
 // Null for an order that is out of work: it was cancelled or deleted.
 export function orderTone({ status, paidAt, deletedAt }: OrderState): OrderTone | null {
   if (deletedAt || status === "cancelled") return null;
-  // Blue means done and paid, so a payment in advance does not change the colour.
-  if (status === "in_progress") return "waiting";
+  if (status === "accepted") return "waiting";
+  // Blue means done and paid, so paying for a shipped order does not change its colour.
+  if (status === "shipped") return "shipped";
   return paidAt ? "paid" : "done";
 }

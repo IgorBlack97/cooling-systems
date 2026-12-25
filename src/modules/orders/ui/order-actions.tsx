@@ -82,16 +82,20 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
             disabled={pending}
             onChange={(status) => act(() => setOrderStatus(order.id, status))}
           />
-          <Label>
-            <Checkbox
-              className="bg-card"
-              checked={Boolean(order.paidAt)}
-              disabled={pending || unsaved}
-              onCheckedChange={(paid) => act(() => setOrderPaid(order.id, paid))}
-            />
-            Виплачено підряднику
-          </Label>
-          {unsaved && <span className="text-sm text-muted-foreground">Спершу збережіть зміни</span>}
+          {!refusal(order, "paid") && (
+            <>
+              <Label>
+                <Checkbox
+                  className="bg-card"
+                  checked={Boolean(order.paidAt)}
+                  disabled={pending || unsaved}
+                  onCheckedChange={(paid) => act(() => setOrderPaid(order.id, paid))}
+                />
+                Виплачено підряднику
+              </Label>
+              {unsaved && <span className="text-sm text-muted-foreground">Спершу збережіть зміни</span>}
+            </>
+          )}
         </>
       )}
       <div className="ml-auto flex flex-wrap justify-end gap-2">
