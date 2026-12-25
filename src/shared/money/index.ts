@@ -33,3 +33,9 @@ export function lineCost(
   const amount = new Decimal(priceAmount).times(quantity);
   return priceMode === "total" ? amount.dividedBy(batchQuantity) : amount;
 }
+
+// For inputs and rates: keeps every meaningful digit, at least `minDecimals` of them.
+export function formatPlain(value: Decimal.Value, minDecimals = 0): string {
+  const decimal = new Decimal(value);
+  return decimal.toFixed(Math.max(minDecimals, decimal.decimalPlaces())).replace(".", ",");
+}

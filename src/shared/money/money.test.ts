@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatMoney, lineCost, parseDecimal, roundMoney, unitPrice } from ".";
+import { formatMoney, formatPlain, lineCost, parseDecimal, roundMoney, unitPrice } from ".";
 
 describe("parseDecimal", () => {
   test.each([
@@ -40,4 +40,10 @@ describe("batch prices", () => {
     expect(lineCost("total", "100.00", 3, 3).toString()).toBe("100");
     expect(lineCost("unit", "130.00", 10, 3).toString()).toBe("390");
   });
+});
+
+test("keeps meaningful digits of a rate", () => {
+  expect(formatPlain("0.6000", 2)).toBe("0,60");
+  expect(formatPlain("0.1250", 2)).toBe("0,125");
+  expect(formatPlain("7.00")).toBe("7");
 });

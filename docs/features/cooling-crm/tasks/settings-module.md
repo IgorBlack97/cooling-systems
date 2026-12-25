@@ -9,8 +9,8 @@ files_hint: ["src/modules/settings/", "src/app/settings/"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Реалізувати модуль налаштувань і сторінку /settings
