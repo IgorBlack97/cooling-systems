@@ -1,6 +1,6 @@
 # T31 — Перевіряти поля замовлення до повтору ТТН
 
-- **Status:** in_progress
+- **Status:** done
 - **Source:** [review 2026-12-25 (r3)](../_review/review-2026-12-25-r3.md)
 - **AC:** AC-09, AC-11
 - **Blocked by:** —

@@ -38,8 +38,8 @@
 | T28 | Повертати ставку, яку не можна зберегти, коли вмикають «без податку» | domain | Igor Black | S | — | done | COMMIT |
 | T29 | Дописати перевірки, обіцяні в test-plan | test | Igor Black | S | — | done | COMMIT |
 | T30 | Узгодити документи з виправленнями T21–T29 | docs | Igor Black | S | T28, T29 | done | COMMIT |
-| T31 | Перевіряти поля замовлення до повтору ТТН | ui | Igor Black | S | — | in_progress | RED |
-| T32 | Дописати три інтеграційні перевірки з test-plan | test | Igor Black | S | — | todo | — |
-| T33 | Узгодити екрани, SAD і spec з готовим застосунком | docs | Igor Black | S | T31, T32 | todo | — |
+| T31 | Перевіряти поля замовлення до повтору ТТН | ui | Igor Black | S | — | done | COMMIT |
+| T32 | Дописати три інтеграційні перевірки з test-plan | test | Igor Black | S | — | done | COMMIT |
+| T33 | Узгодити екрани, SAD і spec з готовим застосунком | docs | Igor Black | S | T31, T32 | done | COMMIT |
 
 **Total:** 33 tasks: T1–T20 — початковий план (~17 person-days), T21–T33 — виправлення після рев'ю (кожна S).

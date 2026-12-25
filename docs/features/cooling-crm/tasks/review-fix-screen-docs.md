@@ -1,6 +1,6 @@
 # T33 — Узгодити екрани, SAD і spec з готовим застосунком
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25 (r3)](../_review/review-2026-12-25-r3.md)
 - **AC:** AC-17, AC-18, AC-21
 - **Blocked by:** T31, T32

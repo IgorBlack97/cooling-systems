@@ -647,7 +647,7 @@
         "docs/features/cooling-crm/sad.md"
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-ttn-order.md",
-      "status": "in_progress"
+      "status": "done"
     },
     {
       "id": "T32",
@@ -664,7 +664,7 @@
         "tests/integration/orders-cancel.test.ts"
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-integration-gaps.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T33",
@@ -687,7 +687,7 @@
         "docs/features/cooling-crm/tasks/"
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-screen-docs.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }

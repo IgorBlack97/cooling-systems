@@ -1,6 +1,6 @@
 # T32 — Дописати три інтеграційні перевірки з test-plan
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25 (r3)](../_review/review-2026-12-25-r3.md)
 - **AC:** AC-15, AC-20
 - **Blocked by:** —
