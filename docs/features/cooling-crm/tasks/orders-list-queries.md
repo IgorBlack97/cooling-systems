@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/data/", "src/modules/orders/index.ts", "tests/i
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T14 — Написати запити списку, боргу та пошуку

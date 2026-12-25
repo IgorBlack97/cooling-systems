@@ -1,0 +1,37 @@
+import type { RowDataPacket } from "mysql2";
+import { getPool } from "@/shared/db";
+import type { ListFilters } from "../domain/list-filters";
+import { type Order, ORDER_COLUMNS, toOrder } from "./orders";
+
+export async function listOrders(filters: ListFilters): Promise<Order[]> {
+  const where = [filters.deleted ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
+  const values: string[] = [];
+
+  if (filters.search) {
+    const pattern = `%${filters.search.replace(/[\\%_]/g, "\\$&")}%`;
+    where.push("(ttn LIKE ? OR customer_name LIKE ?)");
+    values.push(pattern, pattern);
+  }
+  if (filters.status) {
+    where.push("status = ?");
+    values.push(filters.status);
+  }
+  if (filters.paid) where.push(filters.paid === "paid" ? "paid_at IS NOT NULL" : "paid_at IS NULL");
+
+  const [rows] = await getPool().execute<RowDataPacket[]>(
+    `SELECT ${ORDER_COLUMNS} FROM orders WHERE ${where.join(" AND ")} ORDER BY id DESC`,
+    values,
+  );
+  return rows.map(toOrder);
+}
+
+// Independent of the list filters: everything still owed to the contractor.
+export async function getDebt(): Promise<string> {
+  const [rows] = await getPool().query<RowDataPacket[]>(
+    `SELECT CAST(COALESCE(SUM(COALESCE(contractor_manual_amount, contractor_auto_amount)), 0)
+            AS DECIMAL(14, 2)) AS debt
+     FROM orders
+     WHERE deleted_at IS NULL AND paid_at IS NULL AND status <> 'cancelled'`,
+  );
+  return rows[0].debt;
+}

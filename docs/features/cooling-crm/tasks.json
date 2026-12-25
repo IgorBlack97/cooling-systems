@@ -300,7 +300,7 @@
         "tests/integration/"
       ],
       "file": "docs/features/cooling-crm/tasks/orders-list-queries.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T15",

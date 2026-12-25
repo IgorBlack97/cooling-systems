@@ -1,0 +1,71 @@
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { getDebt, listOrders } from "@/modules/orders";
+import { getPool } from "@/shared/db";
+import { makeOrder, resetDatabase } from "./fixtures";
+
+beforeEach(resetDatabase);
+afterAll(async () => {
+  await getPool().end();
+});
+
+test("the debt is zero without unpaid orders", async () => {
+  expect(await getDebt()).toBe("0.00");
+});
+
+test("sums the effective amounts of unpaid live orders (AC-21)", async () => {
+  await makeOrder({ contractor_auto_amount: "596.00" });
+  await makeOrder({ contractor_auto_amount: "999.00", contractor_manual_amount: "300.00", status: "done" });
+  await makeOrder({ contractor_auto_amount: "-40.00" });
+  await makeOrder({ contractor_auto_amount: "260.00", paid_at: new Date() });
+  await makeOrder({ contractor_auto_amount: "70.00", deleted_at: new Date() });
+  await makeOrder({ contractor_auto_amount: "0.00", status: "cancelled" });
+
+  expect(await getDebt()).toBe("856.00");
+});
+
+describe("search and filters (AC-24)", () => {
+  async function seed() {
+    return {
+      first: await makeOrder({ ttn: "2045-AAA", customer_name: "Test Olena" }),
+      paid: await makeOrder({ ttn: "2045-BBB", customer_name: "Test Ivan", status: "done", paid_at: new Date() }),
+      cancelled: await makeOrder({ ttn: "100%", customer_name: null, status: "cancelled" }),
+      deleted: await makeOrder({ ttn: "2045-CCC", deleted_at: new Date() }),
+    };
+  }
+  const ids = async (filters: Parameters<typeof listOrders>[0]) => (await listOrders(filters)).map((order) => order.id);
+
+  test("lists live orders, newest first", async () => {
+    const { first, paid, cancelled } = await seed();
+
+    expect(await ids({})).toEqual([cancelled, paid, first]);
+  });
+
+  test("searches a part of the TTN or of the customer name", async () => {
+    const { first, paid } = await seed();
+
+    expect(await ids({ search: "aaa" })).toEqual([first]);
+    expect(await ids({ search: "ivan" })).toEqual([paid]);
+    expect(await ids({ search: "nothing" })).toEqual([]);
+  });
+
+  test("treats % and _ as plain characters", async () => {
+    const { cancelled } = await seed();
+
+    expect(await ids({ search: "%" })).toEqual([cancelled]);
+    expect(await ids({ search: "_" })).toEqual([]);
+  });
+
+  test("filters by status and payment", async () => {
+    const { first, paid, cancelled } = await seed();
+
+    expect(await ids({ status: "done" })).toEqual([paid]);
+    expect(await ids({ paid: "paid" })).toEqual([paid]);
+    expect(await ids({ paid: "unpaid" })).toEqual([cancelled, first]);
+  });
+
+  test("shows only deleted orders on request", async () => {
+    const { deleted } = await seed();
+
+    expect(await ids({ deleted: true })).toEqual([deleted]);
+  });
+});
