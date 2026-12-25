@@ -8,8 +8,8 @@ acs: []
 files_hint: ["next.config.ts", "tests"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T48 — Додати заголовки безпеки й прибрати X-Powered-By
