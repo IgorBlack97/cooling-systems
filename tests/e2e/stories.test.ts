@@ -211,6 +211,22 @@ test("changing a TTN to a repeated one also needs a confirmation (AC-11)", async
   await waitFor(async () => (await ttn()) === "TEST-11");
 });
 
+test.each(["new", "existing"])("wrong fields of the %s order come before a repeated TTN (AC-09, AC-11)", async (kind) => {
+  await makeOrder({ ttn: "TEST-11" });
+  const page = await app.open(kind === "new" ? "/orders/new" : `/orders/${await makeOrder({ ttn: "TEST-12" })}`);
+  const dialog = page.getByRole("dialog");
+
+  await fill(page, { "ТТН*": "TEST-11", "Вага, г*": "", "Ціна продажу, грн*": "1600" });
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await see(page.getByText("Вкажіть вагу — число від 0"));
+  expect(await dialog.count()).toBe(0);
+
+  await fill(page, { "Вага, г*": "120" });
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await dialog.getByRole("button", { name: "Зберегти все одно" }).click();
+  await page.waitForURL("**/orders");
+});
+
 test("a script in a name or a comment is shown as text", async () => {
   const text = "<script>window.hacked = true</script>";
   const id = await makeOrder({ customer_name: text, comment: text });

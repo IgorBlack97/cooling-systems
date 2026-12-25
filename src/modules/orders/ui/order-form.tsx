@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import type { FieldErrors } from "@/shared/lib/validation";
+import { type FieldErrors, fieldErrorsFrom } from "@/shared/lib/validation";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { FormAlert } from "@/shared/ui/form-alert";
@@ -13,7 +13,7 @@ import { updateOrder } from "../actions/update-order";
 import type { Order } from "../data/orders";
 import { exemptionPatch, previewAmounts } from "../domain/form";
 import type { OrderStatus } from "../domain/order";
-import type { OrderInput } from "../domain/order-schema";
+import { NOT_SAVED, type OrderInput, orderSchema } from "../domain/order-schema";
 import type { PartOption } from "../domain/part-options";
 import { refusal } from "../domain/rules";
 import { AmountsPanel } from "./amounts-panel";
@@ -92,8 +92,13 @@ export function OrderForm({
   function save(event: FormEvent) {
     event.preventDefault();
     run(async () => {
+      // The fields come first, so a repeated TTN is confirmed only once.
+      const parsed = orderSchema.safeParse(values);
+      setErrors(parsed.success ? {} : fieldErrorsFrom(parsed.error));
+      setMessage(parsed.success ? null : NOT_SAVED);
+      if (!parsed.success) return;
       // A repeated TTN is saved only after the owner confirms it.
-      const found = values.ttn.trim() ? await checkTtn(values.ttn, order?.id) : [];
+      const found = await checkTtn(values.ttn, order?.id);
       if (found.length) return setDuplicates(found);
       await submit();
     });

@@ -3,9 +3,7 @@ import { setOrderParts, type Shortage } from "@/modules/inventory";
 import { type ActionResult, type FieldErrors } from "@/shared/lib/validation";
 import { writeAmounts } from "../data/orders";
 import { calculateAmounts } from "../domain/amounts";
-import type { OrderData } from "../domain/order-schema";
-
-export const NOT_SAVED = "Замовлення не збережене, перевірте поля.";
+import { NOT_SAVED, type OrderData } from "../domain/order-schema";
 
 // Thrown to roll the whole transaction back.
 export class ShortStock extends Error {

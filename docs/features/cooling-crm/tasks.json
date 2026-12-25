@@ -628,6 +628,66 @@
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-docs.md",
       "status": "done"
+    },
+    {
+      "id": "T31",
+      "title": "Перевіряти поля замовлення до повтору ТТН",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-09",
+        "AC-11"
+      ],
+      "dod": "H2: за повтору ТТН і помилки в полі спершу пояснення біля поля, вікно підтвердження з'являється один раз",
+      "files_hint": [
+        "src/modules/orders/ui/order-form.tsx",
+        "src/modules/orders/domain/order-schema.ts",
+        "src/modules/orders/actions/",
+        "tests/e2e/stories.test.ts",
+        "docs/features/cooling-crm/sad.md"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-ttn-order.md",
+      "status": "in_progress"
+    },
+    {
+      "id": "T32",
+      "title": "Дописати три інтеграційні перевірки з test-plan",
+      "layer": "test",
+      "deps": [],
+      "acs": [
+        "AC-15",
+        "AC-20"
+      ],
+      "dod": "H3: усі три пункти перевірені, тести падають на зламаному коді",
+      "files_hint": [
+        "tests/integration/orders-create.test.ts",
+        "tests/integration/orders-cancel.test.ts"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-integration-gaps.md",
+      "status": "todo"
+    },
+    {
+      "id": "T33",
+      "title": "Узгодити екрани, SAD і spec з готовим застосунком",
+      "layer": "docs",
+      "deps": [
+        "T31",
+        "T32"
+      ],
+      "acs": [
+        "AC-17",
+        "AC-18",
+        "AC-21"
+      ],
+      "dod": "H4, H5: стани екранів, наслідок скасування й початкові залишки описані так, як працює застосунок",
+      "files_hint": [
+        "docs/features/cooling-crm/screens.md",
+        "docs/features/cooling-crm/sad.md",
+        "docs/features/cooling-crm/spec.md",
+        "docs/features/cooling-crm/tasks/"
+      ],
+      "file": "docs/features/cooling-crm/tasks/review-fix-screen-docs.md",
+      "status": "todo"
     }
   ]
 }

@@ -3,6 +3,8 @@ import { decimalField, integerField, scaleMessage } from "@/shared/lib/validatio
 import { parseDecimal } from "@/shared/money";
 import { SOURCES } from "./order";
 
+export const NOT_SAVED = "Замовлення не збережене, перевірте поля.";
+
 const MONEY_MAX = "9999999999.99";
 
 const optionalText = (max: number, message: string) =>
