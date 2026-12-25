@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
-import { listBatches, setRemaining } from "@/modules/inventory";
+import { deleteBatch, getOrderParts, listBatches, setRemaining } from "@/modules/inventory";
 import { cancelOrder, createOrder, deleteOrder, getDebt, getOrder, listOrders, setOrderPaid } from "@/modules/orders";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
@@ -50,6 +50,18 @@ test("returns the parts on top of a manual stock correction (ADR-0001)", async (
   await cancelOrder(id);
 
   expect(await stockOf(batch)).toBe(4);
+});
+
+test("a cancelled order keeps showing its parts after their batch is deleted", async () => {
+  const { id, batch } = await savedOrder();
+  await cancelOrder(id);
+
+  expect((await deleteBatch(batch)).ok).toBe(true);
+
+  expect(await listBatches()).toEqual([]);
+  expect(await getOrderParts(id)).toMatchObject([
+    { batchId: batch, name: "Cooler 92", shop: "Test shop", priceAmount: "5213.00", batchQuantity: 10, quantity: 3 },
+  ]);
 });
 
 test("a second cancel is refused and returns nothing twice (AC-19)", async () => {

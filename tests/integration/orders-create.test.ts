@@ -1,7 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { listBatches } from "@/modules/inventory";
-import { checkTtn, createOrder, getOrder } from "@/modules/orders";
+import { checkTtn, createOrder, getDebt, getOrder } from "@/modules/orders";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
 import { orderForm } from "./order-form";
@@ -109,6 +109,18 @@ test("stores nothing when one batch is short and says what is available (AC-10)"
   expect([await stockOf(enough), await stockOf(short)]).toEqual([10, 2]);
 });
 
+test("a failure after the parts were taken leaves no order and no deduction", async () => {
+  // The cost of two such units does not fit its column, and it is written after the stock.
+  const batch = await unit("9999999999.99");
+
+  await expect(
+    createOrder(crypto.randomUUID(), orderForm({ parts: [{ batchId: batch, quantity: "2" }] })),
+  ).rejects.toMatchObject({ code: "ER_WARN_DATA_OUT_OF_RANGE" });
+
+  expect(await orderCount()).toBe(0);
+  expect(await stockOf(batch)).toBe(10);
+});
+
 test("saves an order without parts and optional fields (AC-26)", async () => {
   const id = await create(orderForm({ customerName: "" }));
 
@@ -125,6 +137,19 @@ test("keeps the tax rate of an exempt order (AC-12) and a manual amount (AC-13)"
     contractorAuto: "1428.00",
     contractorManual: "300.00",
   });
+});
+
+test("a negative automatic amount can be replaced with zero (AC-15)", async () => {
+  // Margin 132 − 72 = 60, fee 100.
+  const amounts = { salePrice: "132", taxExempt: true };
+  const kept = await create(orderForm(amounts));
+  expect(await getOrder(kept)).toMatchObject({ contractorAuto: "-40.00", contractorManual: null });
+  expect(await getDebt()).toBe("-40.00");
+
+  const replaced = await create(orderForm({ ...amounts, contractorManual: "0" }));
+
+  expect(await getOrder(replaced)).toMatchObject({ contractorAuto: "-40.00", contractorManual: "0.00" });
+  expect(await getDebt()).toBe("-40.00");
 });
 
 test("a repeated submit of one form saves one order", async () => {
