@@ -46,6 +46,14 @@ describe("an untouched batch (AC-05)", () => {
     expect(await listBatches()).toMatchObject([{ name: "Cooler 80", quantity: 10, remaining: 10, correction: 0 }]);
   });
 
+  test("keeps a corrected stock while the bought quantity stays", async () => {
+    const id = await makeBatch({ remaining: 38, correction: -2 });
+
+    expect((await updateBatch(id, { ...form, shop: "Other shop" })).ok).toBe(true);
+
+    expect(await listBatches()).toMatchObject([{ shop: "Other shop", quantity: 40, remaining: 38, correction: -2 }]);
+  });
+
   test("can be deleted", async () => {
     const id = await makeBatch();
 

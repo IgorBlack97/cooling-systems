@@ -42,13 +42,12 @@ export async function insertBatch(batch: BatchData): Promise<number> {
   return result.insertId;
 }
 
-// Only for a batch nothing was taken from: the stock starts over.
+// Only for a batch nothing was taken from. The stock is written separately.
 export async function replaceBatch(connection: PoolConnection, id: number, batch: BatchData): Promise<void> {
   await connection.execute(
-    `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, remaining = ?, correction = 0,
-       price_mode = ?, price_amount = ?
+    `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, price_mode = ?, price_amount = ?
      WHERE id = ?`,
-    [batch.kind, batch.name, batch.shop, batch.quantity, batch.quantity, batch.priceMode, batch.priceAmount, id],
+    [batch.kind, batch.name, batch.shop, batch.quantity, batch.priceMode, batch.priceAmount, id],
   );
 }
 

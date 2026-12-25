@@ -55,6 +55,10 @@ export async function updateBatch(id: unknown, input: unknown): Promise<ActionRe
     const refusal = await refusalIfTaken(connection, batch.id);
     if (refusal) return refusal;
     await replaceBatch(connection, batch.id, parsed.data);
+    // A new bought quantity starts the stock over; other edits keep a manual correction.
+    if (parsed.data.quantity !== batch.quantity) {
+      await writeStock(connection, batch.id, { remaining: parsed.data.quantity, correction: 0 });
+    }
     return { ok: true, data: null };
   });
 }

@@ -1,6 +1,6 @@
 # T22 — Не скидати виправлений залишок без зміни кількості
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25](../_review/review-2026-12-25.md)
 - **AC:** AC-05, AC-28
 - **Blocked by:** —
