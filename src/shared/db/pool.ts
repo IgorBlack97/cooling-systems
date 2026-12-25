@@ -10,7 +10,12 @@ export function getPool(): Pool {
 
     // The server is bound to 127.0.0.1 without TLS, so fetching its RSA key
     // for caching_sha2_password never crosses a network.
-    globalForDb.dbPool = mysql.createPool({ uri, allowPublicKeyRetrieval: true });
+    globalForDb.dbPool = mysql.createPool({
+      uri,
+      allowPublicKeyRetrieval: true,
+      // DATETIME columns hold UTC (the server session time zone).
+      timezone: "Z",
+    });
   }
   return globalForDb.dbPool;
 }

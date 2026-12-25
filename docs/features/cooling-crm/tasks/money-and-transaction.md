@@ -9,8 +9,8 @@ files_hint: ["src/shared/money/", "src/shared/db/"]
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Додати грошові функції та обгортку транзакції в shared
