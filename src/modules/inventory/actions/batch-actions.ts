@@ -1,0 +1,79 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { PoolConnection } from "mysql2/promise";
+import { z } from "zod";
+import { withTransaction } from "@/shared/db";
+import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
+import { insertBatch, lockBatch, removeBatch, replaceBatch, takenQuantity, writeStock } from "../data/batches";
+import { type Batch, batchSchema, correctedStock, remainingSchema } from "../domain/batch";
+
+const idSchema = z.number().int().positive();
+
+function invalid(error: z.ZodError): ActionResult {
+  return { ok: false, fieldErrors: fieldErrorsFrom(error), message: "Партія не збережена, перевірте поля." };
+}
+
+function refused(message: string): ActionResult {
+  return { ok: false, fieldErrors: {}, message };
+}
+
+// Runs `change` on the locked batch and refreshes the stock page.
+async function changeBatch(
+  id: unknown,
+  change: (connection: PoolConnection, batch: Batch) => Promise<ActionResult>,
+): Promise<ActionResult> {
+  const batchId = idSchema.parse(id);
+  const result = await withTransaction(async (connection) => {
+    const batch = await lockBatch(connection, batchId);
+    return batch ? change(connection, batch) : refused("Цієї партії вже немає.");
+  });
+  revalidatePath("/inventory");
+  return result;
+}
+
+// A batch that live orders took parts from is frozen.
+async function refusalIfTaken(connection: PoolConnection, batchId: number): Promise<ActionResult | null> {
+  const taken = await takenQuantity(connection, batchId);
+  return taken > 0 ? refused(`Партія, з якої вже брали, незмінна. Взято ${taken} шт.`) : null;
+}
+
+export async function createBatch(input: unknown): Promise<ActionResult> {
+  const parsed = batchSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  await insertBatch(parsed.data);
+  revalidatePath("/inventory");
+  return { ok: true, data: null };
+}
+
+export async function updateBatch(id: unknown, input: unknown): Promise<ActionResult> {
+  const parsed = batchSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  return changeBatch(id, async (connection, batch) => {
+    const refusal = await refusalIfTaken(connection, batch.id);
+    if (refusal) return refusal;
+    await replaceBatch(connection, batch.id, parsed.data);
+    return { ok: true, data: null };
+  });
+}
+
+export async function deleteBatch(id: unknown): Promise<ActionResult> {
+  return changeBatch(id, async (connection, batch) => {
+    const refusal = await refusalIfTaken(connection, batch.id);
+    if (refusal) return refusal;
+    await removeBatch(connection, batch.id);
+    return { ok: true, data: null };
+  });
+}
+
+export async function setRemaining(id: unknown, input: unknown): Promise<ActionResult> {
+  const parsed = remainingSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  return changeBatch(id, async (connection, batch) => {
+    await writeStock(connection, batch.id, correctedStock(batch, parsed.data.remaining));
+    return { ok: true, data: null };
+  });
+}

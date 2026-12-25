@@ -1,0 +1,66 @@
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
+import { getPool } from "@/shared/db";
+import type { Batch, BatchData } from "../domain/batch";
+
+const COLUMNS = `id, kind, name, shop, quantity, remaining, correction,
+  price_mode AS priceMode, price_amount AS priceAmount`;
+
+export async function listBatches(): Promise<Batch[]> {
+  const [rows] = await getPool().query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM batches ORDER BY created_at DESC, id DESC`,
+  );
+  return rows.map((row) => ({ ...row }) as Batch);
+}
+
+export async function lockBatch(connection: PoolConnection, id: number): Promise<Batch | null> {
+  const [rows] = await connection.execute<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM batches WHERE id = ? FOR UPDATE`,
+    [id],
+  );
+  return rows.length ? ({ ...rows[0] } as Batch) : null;
+}
+
+// Units held by live orders. Call it only while the batch row is locked.
+export async function takenQuantity(connection: PoolConnection, batchId: number): Promise<number> {
+  const [rows] = await connection.execute<RowDataPacket[]>(
+    "SELECT COALESCE(SUM(quantity), 0) AS taken FROM order_parts WHERE batch_id = ? AND returned_at IS NULL",
+    [batchId],
+  );
+  return Number(rows[0].taken);
+}
+
+export async function insertBatch(batch: BatchData): Promise<number> {
+  const [result] = await getPool().execute<ResultSetHeader>(
+    `INSERT INTO batches (kind, name, shop, quantity, remaining, price_mode, price_amount)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [batch.kind, batch.name, batch.shop, batch.quantity, batch.quantity, batch.priceMode, batch.priceAmount],
+  );
+  return result.insertId;
+}
+
+// Only for a batch nothing was taken from: the stock starts over.
+export async function replaceBatch(connection: PoolConnection, id: number, batch: BatchData): Promise<void> {
+  await connection.execute(
+    `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, remaining = ?, correction = 0,
+       price_mode = ?, price_amount = ?
+     WHERE id = ?`,
+    [batch.kind, batch.name, batch.shop, batch.quantity, batch.quantity, batch.priceMode, batch.priceAmount, id],
+  );
+}
+
+export async function removeBatch(connection: PoolConnection, id: number): Promise<void> {
+  await connection.execute("DELETE FROM batches WHERE id = ?", [id]);
+}
+
+export async function writeStock(
+  connection: PoolConnection,
+  id: number,
+  stock: { remaining: number; correction: number },
+): Promise<void> {
+  await connection.execute("UPDATE batches SET remaining = ?, correction = ? WHERE id = ?", [
+    stock.remaining,
+    stock.correction,
+    id,
+  ]);
+}

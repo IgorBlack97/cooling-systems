@@ -9,8 +9,8 @@ files_hint: ["src/modules/inventory/data/", "src/modules/inventory/actions/", "s
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Реалізувати SQL і серверні дії партій
