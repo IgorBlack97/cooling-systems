@@ -45,6 +45,7 @@ C4Container
 | inventory | `src/modules/inventory/` | domain/data/actions/ui | `src/app/inventory/` | партії чотирьох видів запчастин і залишки |
 | orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук |
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
+| presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
 | shared | `src/shared/` | db/money/ui | з модулів | пул з'єднань, гроші, спільні UI-примітиви |
 
 ## Conventions (cited — the rules a new feature must match)

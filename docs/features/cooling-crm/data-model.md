@@ -73,9 +73,18 @@ erDiagram
         decimal tax_percent
         decimal owner_fee_per_kit
     }
+    order_presets {
+        bigint id PK
+        varchar name
+        decimal weight_grams
+        int cooler_count
+        int control_board_count
+        int power_supply_count
+        int accessory_count
+    }
 ```
 
-Пунктирний зв'язок означає посилання без зовнішнього ключа. `settings` ні з чим не пов'язана: замовлення копіює ставки собі.
+Пунктирний зв'язок означає посилання без зовнішнього ключа. `settings` ні з чим не пов'язана: замовлення копіює ставки собі. Так само `order_presets`: замовлення копіює значення шаблону й не зберігає посилання на нього.
 
 ## Entities
 
@@ -157,6 +166,15 @@ erDiagram
 | `owner_fee_per_kit` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | |
 
 Початковий рядок: 0,60 грн, 7%, 100 грн (приклад AC-07).
+
+### `order_presets` (aggregate root, модуль `presets`)
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | |
+| `name` | VARCHAR(255) | NOT NULL | стає назвою комплекту в замовленні |
+| `weight_grams` | DECIMAL(10,2) | NOT NULL, CHECK >= 0 | на один комплект |
+| `cooler_count`, `control_board_count`, `power_supply_count`, `accessory_count` | INT UNSIGNED | NOT NULL | на один комплект; 0 — вид не потрібен |
 
 ## Indexes
 

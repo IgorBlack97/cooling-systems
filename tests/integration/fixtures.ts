@@ -7,6 +7,7 @@ export async function resetDatabase() {
   await pool.query("DELETE FROM order_parts");
   await pool.query("DELETE FROM orders");
   await pool.query("DELETE FROM batches");
+  await pool.query("DELETE FROM order_presets");
   await pool.query("UPDATE settings SET gram_price = 0.60, tax_percent = 7, owner_fee_per_kit = 100 WHERE id = 1");
 }
 

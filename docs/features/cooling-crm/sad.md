@@ -94,7 +94,7 @@ C4Context
 
 ## 5. Building block view
 
-Модулі за темами з чистим шаром `domain/` ([ADR-0002 проєкту](../../adr/0002-organise-code-as-feature-modules.md)). Залежності йдуть в один бік: `orders` → `inventory`, `orders` → `settings`.
+Модулі за темами з чистим шаром `domain/` ([ADR-0002 проєкту](../../adr/0002-organise-code-as-feature-modules.md)). Залежності йдуть в один бік: `orders` → `inventory`, `orders` → `settings`, `orders` → `presets`.
 
 **Internal decomposition:**
 
@@ -105,6 +105,7 @@ src/
 │   ├── orders/          замовлення, формула, стани, борг, пошук
 │   ├── inventory/       партії, залишки, взяті запчастини
 │   ├── settings/        ціна грама, податок, комісія власника
+│   ├── presets/         шаблони, з яких заповнюється нове замовлення
 │   │   └── (у кожному: domain/ data/ actions/ ui/ index.ts)
 └── shared/
     ├── db/              пул і обгортка транзакції

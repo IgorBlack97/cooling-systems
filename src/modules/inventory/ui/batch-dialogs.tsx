@@ -1,61 +1,18 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { PART_KIND_LABELS, PART_KINDS, type PartKind } from "@/shared/lib/parts";
-import type { ActionResult, FieldErrors } from "@/shared/lib/validation";
 import { formatPlain } from "@/shared/money";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
+import { DialogDescription } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-alert";
+import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
 import { SelectField } from "@/shared/ui/select-field";
-import { useServerAction } from "@/shared/ui/use-server-action";
 import { createBatch, deleteBatch, setRemaining, updateBatch } from "../actions/batch-actions";
 import { linkedPrices, type StockBatch } from "../domain/batch";
 
 const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LABELS[kind].one }));
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogTitle>{title}</DialogTitle>
-        {children}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// Keeps the outcome of one server action: field errors, a refusal or a fault.
-function useSubmit(onDone: () => void) {
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [message, setMessage] = useState<string | null>(null);
-  const { pending, fault, run } = useServerAction();
-
-  function submit(action: () => Promise<ActionResult>) {
-    run(async () => {
-      const result = await action();
-      if (result.ok) return onDone();
-      setErrors(result.fieldErrors);
-      setMessage(result.message);
-    });
-  }
-
-  return { errors, message, pending, fault, submit };
-}
-
-function Buttons({ onClose, pending, label }: { onClose: () => void; pending: boolean; label: string }) {
-  return (
-    <div className="flex justify-end gap-2">
-      <Button type="button" variant="outline" onClick={onClose}>
-        Назад
-      </Button>
-      <Button type="submit" disabled={pending}>
-        {label}
-      </Button>
-    </div>
-  );
-}
 
 export function BatchDialog({
   batch,
@@ -120,7 +77,7 @@ export function BatchDialog({
           onChange={(priceAmount) => change({ priceMode: "unit", priceAmount })}
           error={values.priceMode === "unit" ? errors.priceAmount : undefined}
         />
-        <Buttons onClose={onClose} pending={pending} label="Зберегти" />
+        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
       </form>
     </Modal>
   );
@@ -149,7 +106,7 @@ export function RemainingDialog({ batch, onClose }: { batch: StockBatch; onClose
           onChange={setValue}
           error={errors.remaining}
         />
-        <Buttons onClose={onClose} pending={pending} label="Зберегти" />
+        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
       </form>
     </Modal>
   );
@@ -167,7 +124,7 @@ export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClo
     <Modal title={`Видалити партію «${batch.name}»?`} onClose={onClose}>
       <form onSubmit={remove} className="flex flex-col gap-3">
         <FormAlert message={message} fault={fault} />
-        <Buttons onClose={onClose} pending={pending} label="Видалити" />
+        <DialogButtons onClose={onClose} pending={pending} label="Видалити" />
       </form>
     </Modal>
   );

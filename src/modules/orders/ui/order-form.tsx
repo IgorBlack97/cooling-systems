@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import type { Preset } from "@/modules/presets";
+import { PART_KIND_LABELS } from "@/shared/lib/parts";
 import { type FieldErrors, fieldErrorsFrom } from "@/shared/lib/validation";
 import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { FormAlert } from "@/shared/ui/form-alert";
+import { SelectField } from "@/shared/ui/select-field";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { checkTtn, createOrder } from "../actions/create-order";
 import { updateOrder } from "../actions/update-order";
@@ -15,12 +18,15 @@ import { exemptionPatch, previewAmounts } from "../domain/form";
 import type { OrderStatus } from "../domain/order";
 import { NOT_SAVED, type OrderInput, orderSchema } from "../domain/order-schema";
 import type { PartOption } from "../domain/part-options";
+import { fillFromPreset, type PresetFill, refillPatch } from "../domain/preset-fill";
 import { refusal } from "../domain/rules";
 import { AmountsPanel } from "./amounts-panel";
 import { OrderActions } from "./order-actions";
 import { OrderFields } from "./order-fields";
 import { PartsSection } from "./parts-section";
 import { TtnDialog } from "./ttn-dialog";
+
+const NO_PRESET = "none";
 
 // The fields a paid order does not let change.
 function amountFields(values: OrderInput): Partial<OrderInput> {
@@ -43,10 +49,13 @@ function amountFields(values: OrderInput): Partial<OrderInput> {
 export function OrderForm({
   initial,
   options,
+  presets = [],
   order,
 }: {
   initial: OrderInput;
   options: PartOption[];
+  // Only a new order is filled from a preset.
+  presets?: Preset[];
   order?: Order;
 }) {
   const router = useRouter();
@@ -61,6 +70,8 @@ export function OrderForm({
   const [message, setMessage] = useState<string | null>(null);
   const { pending, fault, run } = useServerAction();
   const [duplicates, setDuplicates] = useState<{ id: number; status: OrderStatus }[]>([]);
+  const [preset, setPreset] = useState<Preset | null>(null);
+  const [fill, setFill] = useState<PresetFill | null>(null);
   const byId = new Map(options.map((option) => [option.batchId, option]));
   // "Paid" freezes the saved amounts, so it must not be set over unsaved ones.
   const unsaved = !locked && JSON.stringify(amountFields(typed)) !== JSON.stringify(amountFields(initial));
@@ -79,6 +90,24 @@ export function OrderForm({
 
   function change(patch: Partial<OrderInput>) {
     setValues((current) => ({ ...current, ...patch }));
+  }
+
+  function choosePreset(id: string) {
+    const chosen = presets.find((item) => String(item.id) === id) ?? null;
+    const next = chosen && fillFromPreset(chosen, values.kitCount, options);
+    setPreset(chosen);
+    setFill(next);
+    // Without a preset the form keeps what it has.
+    if (!next) return;
+    setErrors({});
+    change(next.patch);
+  }
+
+  function changeFields(patch: Partial<OrderInput>) {
+    if (!preset || !fill || patch.kitCount === undefined) return change(patch);
+    const next = fillFromPreset(preset, patch.kitCount, options);
+    setFill(next);
+    change({ ...patch, ...refillPatch(values, fill, next) });
   }
 
   async function submit() {
@@ -124,7 +153,31 @@ export function OrderForm({
       <FormAlert message={message} fault={fault && duplicates.length === 0} />
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
         <div className="flex flex-col gap-6">
-          <OrderFields values={values} errors={errors} onChange={change}
+          {presets.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <SelectField
+                label="Шаблон"
+                value={preset ? String(preset.id) : NO_PRESET}
+                items={[
+                  { value: NO_PRESET, label: "—" },
+                  ...presets.map((item) => ({ value: String(item.id), label: item.name })),
+                ]}
+                onChange={choosePreset}
+              />
+              {/* Gone once the owner edits the lines. */}
+              {fill && fill.missing.length > 0 && values.parts === fill.patch.parts && (
+                <Alert>
+                  <AlertDescription>
+                    Не вистачає на складі:{" "}
+                    {fill.missing
+                      .map(({ kind, quantity }) => `${PART_KIND_LABELS[kind].many.toLowerCase()} — ${quantity} шт.`)
+                      .join(", ")}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+          <OrderFields values={values} errors={errors} onChange={changeFields}
             onTaxExempt={(taxExempt) => change(exemptionPatch(values, taxExempt, initial.taxPercent))}
             amountsLocked={locked}
             readOnly={readOnly}

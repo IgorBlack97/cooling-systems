@@ -13,7 +13,7 @@ test("migrations create the feature tables", async () => {
      ORDER BY table_name`,
   );
 
-  expect(rows.map((row) => row.name)).toEqual(["batches", "order_parts", "orders", "settings"]);
+  expect(rows.map((row) => row.name)).toEqual(["batches", "order_parts", "order_presets", "orders", "settings"]);
 });
 
 test("the settings row is seeded", async () => {
