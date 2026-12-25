@@ -161,3 +161,36 @@ describe("mapRows — batches", () => {
     expect(m.batches.map((b) => [b.rowNo, b.position, b.purchaseDate])).toEqual([[30, 0, null], [31, 1, null], [32, 2, "2026-01-01"]]);
   });
 });
+
+describe("review G5: decisions and rows that cannot be read", () => {
+  it("a row without a source waits, and the owner can fill the value in with his decision (AC-41)", () => {
+    const row = order({ sourceName: "" });
+    expect(mapRows([row], { colorRules: rules }).pending).toEqual([expect.objectContaining({ rowNo: 10, reason: "invalid_value" })]);
+    const decided = mapRows([row], { decisions: { 10: { payment: "paid", delivery: "received", payoutGiven: false, values: { sourceName: "ОЛХ" } } } });
+    expect(decided.pending).toEqual([]);
+    expect(decided.orders[0]).toMatchObject({ orderNumber: 7, sourceName: "ОЛХ" });
+  });
+
+  it("a skip decision drops the row on purpose and reports it, nothing is lost silently", () => {
+    const row = order({ saleKop: Number.NaN });
+    const m = mapRows([row, order({ rowNo: 11, orderNumber: 8 })], { colorRules: rules, decisions: { 10: { skip: true } } });
+    expect(m.orders.map((o) => o.orderNumber)).toEqual([8]);
+    expect(m.pending).toEqual([]);
+    expect(m.skipped).toEqual([{ rowNo: 10, kind: "order" }]);
+  });
+
+  it("a batch row with an unknown colour is resolved by a decision keyed with its row and block", () => {
+    const row = batch({ rowNo: 20, category: "psu", color: "FFFF0000" });
+    expect(mapRows([row]).pending).toEqual([expect.objectContaining({ rowNo: 20, reason: "unknown_color" })]);
+    expect(mapRows([row], { batchDecisions: { "20:psu": { accept: true } } })).toMatchObject({ pending: [], batches: [{ name: "Кулер", remaining: 4 }] });
+    // the same row number in another block is a different batch and is not affected
+    expect(mapRows([row], { batchDecisions: { "20:cooler": { accept: true } } }).pending).toHaveLength(1);
+    expect(mapRows([row], { batchDecisions: { "20:psu": { skip: true } } })).toMatchObject({ batches: [], pending: [], skipped: [{ rowNo: 20, kind: "batch" }] });
+  });
+
+  it("a filled batch row without a name is pending, not skipped", () => {
+    const m = mapRows([batch({ name: "", rowNo: 36 })]);
+    expect(m.batches).toEqual([]);
+    expect(m.pending).toEqual([expect.objectContaining({ rowNo: 36, reason: "invalid_value", detail: expect.stringContaining("name") })]);
+  });
+});

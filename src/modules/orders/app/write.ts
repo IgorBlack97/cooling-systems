@@ -203,6 +203,7 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
           id: orderId,
           orderNumber,
           origin: "system",
+          title: null,
           sourceId,
           customerName: clean(input.customerName),
           trackingNumber: clean(input.trackingNumber),

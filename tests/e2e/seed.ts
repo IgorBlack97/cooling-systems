@@ -69,6 +69,7 @@ export function seedDashboardData(db: Db) {
     orders.importOrders(uow, [
       {
         orderNumber: 5,
+        title: "Імпортований комплект",
         sourceName: "ОЛХ",
         customerName: "Імпорт Клієнт",
         trackingNumber: null,

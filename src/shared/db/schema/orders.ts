@@ -41,6 +41,8 @@ export const orders = sqliteTable(
       .references(() => orderSources.id),
     customerName: text("customer_name"),
     trackingNumber: text("tracking_number"),
+    // The name written in the old spreadsheet; only imported orders have one.
+    title: text("title"),
     paymentStatus: text("payment_status").notNull().default("unpaid"),
     deliveryStatus: text("delivery_status").notNull().default("not_shipped"),
     cancelledAt: text("cancelled_at"),

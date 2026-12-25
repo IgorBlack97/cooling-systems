@@ -10,6 +10,8 @@ export type ImportReport = {
   batchesCount: number;
   /** Batches whose initial quantity was missing in the sheet and was set to the remainder. */
   assumedInitialQuantityCount: number;
+  /** Rows the owner left out on purpose. */
+  skippedCount: number;
   pending: PendingRow[];
 };
 
@@ -24,6 +26,7 @@ export function buildReport(mapped: MappedImport): ImportReport {
     owedToFatherKop: mapped.payouts.reduce((sum, p) => sum + Math.max(0, p.dueKop - p.givenKop), 0),
     batchesCount: mapped.batches.length,
     assumedInitialQuantityCount: mapped.batches.filter((b) => b.initialQuantityAssumed).length,
+    skippedCount: mapped.skipped.length,
     pending: mapped.pending,
   };
 }

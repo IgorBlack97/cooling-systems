@@ -98,6 +98,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
               origin: order.origin,
               cancelled: order.cancelled,
               customerName: order.customerName,
+              title: order.title,
               trackingNumber: order.trackingNumber,
               sourceName: order.sourceName,
               paymentStatus: order.paymentStatus,

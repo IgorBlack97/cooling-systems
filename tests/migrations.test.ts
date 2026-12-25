@@ -225,4 +225,17 @@ describe("migrations", () => {
       expect(has()).toBe(true);
     });
   });
+
+  describe("0007_add_order_title", () => {
+    it("adds a nullable title, drops it and adds it again", () => {
+      const db = createDb(join(dir, "title.db"));
+      migrate(db, { migrationsFolder: "./migrations" });
+      const columns = () => (db.$client.pragma("table_info(orders)") as { name: string; notnull: number }[]).filter((c) => c.name === "title");
+      expect(columns()).toEqual([expect.objectContaining({ name: "title", notnull: 0 })]);
+      execMigrationFile(db, "./migrations/0007_add_order_title.down.sql");
+      expect(columns()).toEqual([]);
+      execMigrationFile(db, "./migrations/0007_add_order_title.sql");
+      expect(columns()).toHaveLength(1);
+    });
+  });
 });

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runImport, type ImportConfig } from "../src/modules/import/app/run-import";
-import { integer, kopecks } from "../src/modules/import/infra/extract-rows";
+import { hundredths, integer, kopecks } from "../src/modules/import/infra/extract-rows";
 import { readWorkbook } from "../src/modules/import/infra/xlsx-reader";
 import { createCatalogService, createInventoryService } from "../src/modules/inventory/app";
 import { createOrdersReadService } from "../src/modules/orders/app/read";
@@ -124,6 +124,13 @@ describe("one-time import from Excel", () => {
       expect(kopecks("")).toBeNaN();
     });
 
+    it("review G5: reads a tax coefficient written as 0.91, 0,91, 91 or 1", () => {
+      expect([hundredths("0.91"), hundredths("0,93"), hundredths("91"), hundredths("93.0"), hundredths("1"), hundredths("1.0")]).toEqual([91, 93, 91, 93, 100, 100]);
+      expect(hundredths("")).toBeNaN();
+      expect(hundredths("abc")).toBeNaN();
+      expect(hundredths("0.915")).toBeNaN();
+    });
+
     it("transfers a sheet whose whole numbers are stored as 3.0", () => {
       const cells = sheetCells({ F8: { v: null }, AY7: { v: "101.0" as unknown as number, fill: GREEN } });
       expect(run(file(cells), base).report.pending).toEqual([]);
@@ -239,6 +246,48 @@ describe("one-time import from Excel", () => {
       createOrderStatusService({ db: t.db, now: clock }).setPayment(id, true);
       expect(createPayoutsService({ db: t.db, now: clock })).toBeTruthy();
       expect(t.db.$client.prepare("SELECT payment_status FROM orders WHERE id = ?").get(id)).toEqual({ payment_status: "paid" });
+    });
+  });
+
+  describe("review G5: what the real sheet needs", () => {
+    it("warns when no tax coefficient column is named, because every order then gets 0,93", () => {
+      expect(run(file(), base).warnings.join("\n")).toContain("коефіцієнта");
+      expect(run(file(), { ...base, layout: { taxCoeffColumn: "BK" } }).warnings.join("\n")).not.toContain("коефіцієнта");
+    });
+
+    it("reads a coefficient written as 0.91 and keeps it as transferred", () => {
+      const cells = sheetCells({ BK7: "0.91" as unknown as number, BK8: 93 });
+      run(file(cells), { ...base, layout: { taxCoeffColumn: "BK" }, expect: expected }, true);
+      expect(t.db.$client.prepare("SELECT tax_coeff_hundredths AS c FROM orders WHERE order_number = 101").get()).toEqual({ c: 91 });
+    });
+
+    it("a filled batch row without a name waits for the owner instead of vanishing", () => {
+      const cells = sheetCells({ F20: 5, I20: 5, G20: 10 });
+      const result = run(file(cells), base);
+      expect(result.report.pending).toEqual([expect.objectContaining({ rowNo: 20, reason: "invalid_value" })]);
+      const decided = run(file(cells), { ...base, batchDecisions: { "20:cooler": { skip: true } } });
+      expect(decided.report.pending).toEqual([]);
+      expect(decided.report.skippedCount).toBe(1);
+    });
+
+    it("an order row without a number and a title but with other values waits too, and a decision can skip it", () => {
+      const cells = sheetCells({ BA9: "ОЛХ", BI9: 100 });
+      expect(run(file(cells), base).report.pending).toEqual([expect.objectContaining({ rowNo: 9, reason: "invalid_value" })]);
+      expect(run(file(cells), { ...base, decisions: { 9: { skip: true } } }).report.pending).toEqual([]);
+    });
+
+    it("an order row without a source is transferred once the owner names the source", () => {
+      const cells = sheetCells({ AY9: { v: 103, fill: GREEN }, AZ9: "Без джерела", BH9: 10, BI9: 20, BJ9: 10 });
+      expect(run(file(cells), base).report.pending).toEqual([expect.objectContaining({ rowNo: 9, reason: "invalid_value" })]);
+      const decisions = { 9: { payment: "paid" as const, delivery: "received" as const, payoutGiven: true, values: { sourceName: "Prom" } } };
+      expect(run(file(cells), { ...base, decisions }).report.pending).toEqual([]);
+    });
+
+    it("keeps the name of the order and shows it on the card", () => {
+      run(file(), { ...base, expect: expected }, true);
+      expect(t.db.$client.prepare("SELECT title FROM orders WHERE order_number = 101").get()).toEqual({ title: "Комплект 1" });
+      const id = (t.db.$client.prepare("SELECT id FROM orders WHERE order_number = 101").get() as { id: string }).id;
+      expect(createOrdersReadService({ db: t.db }).getOrder(id).title).toBe("Комплект 1");
     });
   });
 

@@ -38,12 +38,13 @@ Block title `Замовлення` at `AY5`, header row 6.
 | Sheet column | Header | Field of `OrderSourceRow` |
 |---|---|---|
 | AY | `#` | `orderNumber` (kept as written, never renumbered) |
-| AZ | `Назва` | `title` |
+| AZ | `Назва` | `title` (stored in `orders.title`, shown on the card of a transferred order) |
 | BA | `Джерело` | `sourceName` |
 | BC | `3д Друк` | part of cost, not stored separately for imported orders |
 | BH | `Собівартість` | `costKop` as written |
 | BI | `Продано` | `saleKop` |
-| BJ, BK | `Націнка`, `Націнка %` | not imported; profit is carried as written |
+| BJ | `Націнка` | `netProfitKop`: **decision of the owner (review-2026-12-25 G5): kept as written**, i.e. sale − cost *before* the tax coefficient, so on the card of a transferred order the profit is not sale × coefficient − cost |
+| BK | `Націнка %` | not imported |
 | BL | `Клієнт` | `customerName` (optional) |
 | BO | `ТТН` | `trackingNumber` (optional, not unique) |
 | row colour | | state of payment, delivery and payout, see below |
@@ -58,7 +59,9 @@ The workbook does not document what the order colours mean (palette used: `FF00F
 
 - `mapRows` takes the rules as a parameter (`colorRules`: colour → payment, delivery, payout given). **The default is empty**, so every order row waits in `pending` until the owner supplies the rules or a per-row decision.
 - The key `none` stands for a row without any colour.
-- A decision for a single row (`decisions[rowNo]`) overrides the rules. All rows are then transferred in one run with their order numbers.
+- A decision for a single order row (`decisions[rowNo]`) overrides the rules and takes one of two forms: `{ "payment", "delivery", "payoutGiven", "values"? }` (the state, plus any missing values such as `sourceName` or `saleKop`) or `{ "skip": true }` (the row is left out on purpose and counted in the report as `skippedCount`). All rows are then transferred in one run with their order numbers.
+- A batch row waits when its colour is unknown or contradicts the remainder, or when it has values but no name. `batchDecisions["<row>:<block>"]` (`cooler`, `controller`, `psu`, `extra`) takes `{ "accept": true }` (as written, whatever the colour) or `{ "skip": true }`.
+- A row with values but no name or number is never skipped silently: it waits as `invalid_value` until the owner skips it or completes it.
 - The payout stays "as transferred": `unpaid` → due 0; `paid` and given → due = given = stored payout; `paid` and not given → due = stored payout, given 0 (AC-51).
 
 ## Defaults accepted for the open questions (spec §8)
@@ -81,6 +84,6 @@ The workbook does not document what the order colours mean (palette used: `FF00F
 
 A write needs: an empty database (`import.not_empty`), no pending rows (`import.unresolved_rows`), the totals of the whole sheet in `expect` (`import.totals_required`) and a report that matches them (`import.totals_mismatch`). Everything goes in one transaction.
 
-Config (JSON): `colorRules`, `decisions` per sheet row, `expect` totals, `layout` overrides. Two optional columns are not in the documented header row and must be named by the owner in `layout` once known: `payoutColumn` (stored payout, UAH) and `taxCoeffColumn` (stored coefficient in hundredths). Without them every payout reads as 0 and the coefficient defaults to 93; the dry run prints a warning and `expect` will not match.
+Config (JSON): `colorRules`, `decisions` per sheet row, `expect` totals, `layout` overrides. Two optional columns are not in the documented header row and must be named by the owner in `layout` once known: `payoutColumn` (stored payout, UAH) and `taxCoeffColumn` (stored coefficient in hundredths). Without them every payout reads as 0 and the coefficient defaults to 93; the dry run prints a warning for each and `expect` will not match. A coefficient may be written as `91`, `93.0`, `0.91` or `0,93`.
 
 Observed in a dry run on a copy of the real workbook: 53 batches map cleanly, 113 order rows wait for colour rules. Whole numbers are stored as `3.0`, money may have three decimals (rounded half up to kopecks), cost cells are formulas (cached values are read). Dates of sale and purchase are absent (TBD-3, TBD-1).

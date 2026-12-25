@@ -8,8 +8,8 @@ acs: ["AC-39", "AC-40", "AC-41"]
 files_hint: ["src/modules/import", "src/modules/orders/app/import-orders.ts", "tests/import.test.ts", "docs/features/cooling-systems/import-mapping.md"]
 owner: "Igor Black"
 estimate: "L"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T44 — Довести імпорт до справжньої таблиці: рішення «пропустити», рядки без назви, попередження про коефіцієнт

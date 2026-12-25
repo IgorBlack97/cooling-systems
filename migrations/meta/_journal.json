@@ -50,6 +50,13 @@
       "when": 1798193348018,
       "tag": "0006_create_login_locks",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798210049333,
+      "tag": "0007_add_order_title",
+      "breakpoints": true
     }
   ]
 }

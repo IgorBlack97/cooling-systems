@@ -80,6 +80,20 @@ function firstFill(sheet: Sheet, columns: string[], row: number): string | null 
   return null;
 }
 
+/**
+ * A tax coefficient as the sheet may write it: whole hundredths (91, 93.0) or a fraction (0.91, 0,93, 1).
+ * Anything else (including a third decimal) is NaN, so the row goes pending.
+ */
+export function hundredths(text: string | null | undefined): number {
+  const m = /^(\d+)(?:[.,](\d+))?$/.exec((text ?? "").trim());
+  if (!m) return NOT_A_NUMBER;
+  const whole = Number(m[1]);
+  const fraction = m[2] ?? "";
+  if (whole >= 2) return /^0*$/.test(fraction) ? whole : NOT_A_NUMBER;
+  if (fraction.length > 2) return NOT_A_NUMBER;
+  return whole * 100 + Number(fraction.padEnd(2, "0"));
+}
+
 /** Turns the sheet into rows for `mapRows`. A row with any content is returned, never silently skipped. */
 export function extractRows(workbook: Workbook, layout: Layout = DEFAULT_LAYOUT): SourceRow[] {
   const sheet = workbook.sheet(layout.sheet);
@@ -89,13 +103,15 @@ export function extractRows(workbook: Workbook, layout: Layout = DEFAULT_LAYOUT)
   for (let n = layout.firstRow; n <= sheet.lastRow; n++) {
     for (const block of layout.batchBlocks) {
       const name = clean(sheet.cell(block.name, n));
-      if (!name) continue;
       const quantityText = clean(sheet.cell(block.quantity, n));
+      // A row with values but no name is returned too (it waits for the owner), only a really empty one is skipped.
+      const filled = [block.store, block.unitPrice, block.remaining].some((column) => clean(sheet.cell(column, n)) !== null) || quantityText !== null;
+      if (!name && !filled) continue;
       const batch: BatchSourceRow = {
         kind: "batch",
         rowNo: n,
         category: block.category,
-        name,
+        name: name ?? "",
         store: clean(sheet.cell(block.store, n)),
         purchaseDate: block.date ? clean(sheet.cell(block.date, n)) : null,
         quantity: quantityText === null ? null : integer(quantityText),
@@ -109,7 +125,8 @@ export function extractRows(workbook: Workbook, layout: Layout = DEFAULT_LAYOUT)
     const o = layout.orders;
     const numberText = clean(sheet.cell(o.number, n));
     const title = clean(sheet.cell(o.title, n));
-    if (numberText === null && title === null) continue;
+    const others = [o.source, o.sale, o.cost, o.customer, o.tracking].some((column) => column && clean(sheet.cell(column, n)) !== null);
+    if (numberText === null && title === null && !others) continue;
     const order: OrderSourceRow = {
       kind: "order",
       rowNo: n,
@@ -120,7 +137,7 @@ export function extractRows(workbook: Workbook, layout: Layout = DEFAULT_LAYOUT)
       trackingNumber: o.tracking ? clean(sheet.cell(o.tracking, n)) : null,
       saleKop: kopecks(clean(sheet.cell(o.sale, n))),
       costKop: kopecks(clean(sheet.cell(o.cost, n))),
-      taxCoeffHundredths: layout.taxCoeffColumn ? integer(clean(sheet.cell(layout.taxCoeffColumn, n))) : layout.defaultTaxCoeffHundredths,
+      taxCoeffHundredths: layout.taxCoeffColumn ? hundredths(clean(sheet.cell(layout.taxCoeffColumn, n))) : layout.defaultTaxCoeffHundredths,
       netProfitKop: kopecks(clean(sheet.cell(o.netProfit, n))),
       payoutKop: layout.payoutColumn ? kopecks(clean(sheet.cell(layout.payoutColumn, n))) : 0,
       color: firstFill(sheet, [o.number, o.title], n),

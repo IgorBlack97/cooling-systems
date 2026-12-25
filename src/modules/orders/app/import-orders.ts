@@ -6,6 +6,8 @@ import { insertSourceRow, listSourceRows } from "../infra/sources-repo";
 
 export type ImportOrderRow = {
   orderNumber: number;
+  /** The name written in the spreadsheet, if any. */
+  title: string | null;
   sourceName: string;
   customerName: string | null;
   trackingNumber: string | null;
@@ -43,6 +45,7 @@ export function importOrderRows(uow: UnitOfWork, rows: readonly ImportOrderRow[]
       sourceId,
       customerName: row.customerName,
       trackingNumber: row.trackingNumber,
+      title: row.title,
       paymentStatus: row.paymentStatus,
       deliveryStatus: row.deliveryStatus,
       cancelledAt: null,

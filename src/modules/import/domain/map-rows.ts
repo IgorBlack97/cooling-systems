@@ -83,13 +83,32 @@ export type MappedBatch = {
   unitPriceKop: number;
   initialQuantityAssumed: boolean;
 };
-export type MappedImport = { batches: MappedBatch[]; orders: MappedOrder[]; payouts: MappedPayout[]; pending: PendingRow[] };
+/** Rows the owner chose to leave out; they are counted in the report, never dropped silently. */
+export type SkippedRow = { rowNo: number; kind: "order" | "batch" };
+export type MappedImport = {
+  batches: MappedBatch[];
+  orders: MappedOrder[];
+  payouts: MappedPayout[];
+  pending: PendingRow[];
+  skipped: SkippedRow[];
+};
+
+/** Values of an order row that the owner supplies or corrects with his decision. */
+export type OrderValues = Partial<
+  Pick<OrderSourceRow, "sourceName" | "customerName" | "trackingNumber" | "saleKop" | "costKop" | "taxCoeffHundredths" | "netProfitKop" | "payoutKop">
+>;
+/** The owner's decision for one order row: leave it out, or give its state (and, if needed, the missing values). */
+export type RowDecision = { skip: true } | (RowState & { values?: OrderValues });
+/** The owner's decision for one batch row: leave it out, or take it as written whatever its colour says. */
+export type BatchDecision = { skip: true } | { accept: true };
 
 export type MapOptions = {
   /** Colours of order rows; empty by default: the sheet does not document them, so nothing is guessed. */
   colorRules?: ColorRules;
-  /** The owner's decision per sheet row number, for rows that were pending. */
-  decisions?: Record<number, RowState>;
+  /** The owner's decision per sheet row number, for order rows that were pending. */
+  decisions?: Record<number, RowDecision>;
+  /** The owner's decision per batch row, keyed `<row number>:<block>` (a row holds one batch per block). */
+  batchDecisions?: Record<string, BatchDecision>;
 };
 
 /** Colours of component rows (spec §8 default): green = used up, yellow = something left. */
@@ -119,7 +138,8 @@ function toPayout(orderNumber: number, payoutKop: number, state: RowState): Mapp
 export function mapRows(rows: readonly SourceRow[], options: MapOptions = {}): MappedImport {
   const rules = options.colorRules ?? {};
   const decisions = options.decisions ?? {};
-  const result: MappedImport = { batches: [], orders: [], payouts: [], pending: [] };
+  const batchDecisions = options.batchDecisions ?? {};
+  const result: MappedImport = { batches: [], orders: [], payouts: [], pending: [], skipped: [] };
   const seenNumbers = new Set<number>();
   let position = 0;
 
@@ -128,53 +148,70 @@ export function mapRows(rows: readonly SourceRow[], options: MapOptions = {}): M
       const pend = (reason: PendingReason, detail: string) =>
         result.pending.push({ rowNo: row.rowNo, orderNumber: row.orderNumber, color: row.color, reason, detail });
 
-      const invalid = invalidOrderValue(row);
+      const decision = decisions[row.rowNo];
+      if (decision && "skip" in decision) {
+        result.skipped.push({ rowNo: row.rowNo, kind: "order" });
+        continue;
+      }
+      const { values, ...decidedState } = decision ?? {};
+      const filled: OrderSourceRow = { ...row, ...values };
+      const invalid = invalidOrderValue(filled);
       if (invalid) {
         pend("invalid_value", invalid);
         continue;
       }
-      if (seenNumbers.has(row.orderNumber)) {
+      if (seenNumbers.has(filled.orderNumber)) {
         pend("duplicate_number", `order number ${row.orderNumber} already appears in an earlier row`);
         continue;
       }
-      const state = decisions[row.rowNo] ?? rules[row.color ?? "none"];
+      const state: RowState | undefined = decision ? (decidedState as RowState) : rules[row.color ?? "none"];
       if (!state) {
         pend("unknown_color", `no rule for ${row.color ?? "an uncoloured row"}: the owner must decide`);
         continue;
       }
-      seenNumbers.add(row.orderNumber);
+      seenNumbers.add(filled.orderNumber);
       result.orders.push({
-        rowNo: row.rowNo,
-        orderNumber: row.orderNumber,
-        title: row.title,
-        sourceName: row.sourceName,
-        customerName: row.customerName,
-        trackingNumber: row.trackingNumber,
+        rowNo: filled.rowNo,
+        orderNumber: filled.orderNumber,
+        title: filled.title,
+        sourceName: filled.sourceName,
+        customerName: filled.customerName,
+        trackingNumber: filled.trackingNumber,
         paymentStatus: state.payment,
         deliveryStatus: state.delivery,
-        saleKop: row.saleKop,
-        costKop: row.costKop,
-        taxCoeffHundredths: row.taxCoeffHundredths,
-        netProfitKop: row.netProfitKop,
-        payoutKop: row.payoutKop,
+        saleKop: filled.saleKop,
+        costKop: filled.costKop,
+        taxCoeffHundredths: filled.taxCoeffHundredths,
+        netProfitKop: filled.netProfitKop,
+        payoutKop: filled.payoutKop,
       });
-      result.payouts.push(toPayout(row.orderNumber, row.payoutKop, state));
+      result.payouts.push(toPayout(filled.orderNumber, filled.payoutKop, state));
       continue;
     }
 
     const at = position++;
     const pend = (reason: PendingReason, detail: string) =>
       result.pending.push({ rowNo: row.rowNo, orderNumber: null, color: row.color, reason, detail });
+    const decision = batchDecisions[`${row.rowNo}:${row.category}`];
+    if (decision && "skip" in decision) {
+      result.skipped.push({ rowNo: row.rowNo, kind: "batch" });
+      continue;
+    }
+    if (row.name.trim() === "") {
+      pend("invalid_value", "the row has values but no name: name it, or skip it");
+      continue;
+    }
     const initial = row.quantity ?? row.remaining;
     if (!isInt(row.remaining) || row.remaining < 0 || !isInt(initial) || initial <= 0 || row.remaining > initial || !isInt(row.unitPriceKop) || row.unitPriceKop < 0) {
       pend("invalid_value", "quantity, remainder and price must be integers with 0 <= remainder <= quantity");
       continue;
     }
-    if (row.color !== null && row.color !== BATCH_COLOR_USED_UP && row.color !== BATCH_COLOR_IN_STOCK) {
+    const accepted = decision !== undefined && "accept" in decision;
+    if (!accepted && row.color !== null && row.color !== BATCH_COLOR_USED_UP && row.color !== BATCH_COLOR_IN_STOCK) {
       pend("unknown_color", `colour ${row.color} is neither used up nor in stock`);
       continue;
     }
-    if ((row.color === BATCH_COLOR_USED_UP && row.remaining !== 0) || (row.color === BATCH_COLOR_IN_STOCK && row.remaining === 0)) {
+    if (!accepted && ((row.color === BATCH_COLOR_USED_UP && row.remaining !== 0) || (row.color === BATCH_COLOR_IN_STOCK && row.remaining === 0))) {
       pend("ambiguous_state", "the colour contradicts the remainder written in the row");
       continue;
     }

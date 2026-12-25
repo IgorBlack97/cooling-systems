@@ -5,7 +5,7 @@ import { createInventoryService } from "../../inventory/app";
 import { createOrdersReadService } from "../../orders/app/read";
 import { createOrdersWriteService } from "../../orders/app/write";
 import { createPayoutsService } from "../../payouts/app";
-import { type ColorRules, mapRows, type MappedImport, type RowState } from "../domain/map-rows";
+import { type BatchDecision, type ColorRules, mapRows, type MappedImport, type RowDecision } from "../domain/map-rows";
 import { assertResolved, buildReport, type ImportReport, reconcile, type SheetTotals } from "../domain/report";
 import { DEFAULT_LAYOUT, extractRows, type Layout } from "../infra/extract-rows";
 import { readWorkbook } from "../infra/xlsx-reader";
@@ -13,8 +13,10 @@ import { readWorkbook } from "../infra/xlsx-reader";
 export type ImportConfig = {
   /** Colour → state of order rows; empty by default, so unclear rows wait for the owner (AC-41). */
   colorRules?: ColorRules;
-  /** The owner's decision per sheet row number. */
-  decisions?: Record<number, RowState>;
+  /** The owner's decision per sheet row number: the state of an order row, missing values, or «skip». */
+  decisions?: Record<number, RowDecision>;
+  /** The owner's decision per batch row, keyed `<row number>:<block>` (cooler, controller, psu, extra). */
+  batchDecisions?: Record<string, BatchDecision>;
   /** Totals of the whole sheet; the write requires them to match the report (AC-39). */
   expect?: SheetTotals;
   layout?: Partial<Layout>;
@@ -39,11 +41,16 @@ export function runImport({ db, file, write, config = {}, now = () => new Date()
   const mapped: MappedImport = mapRows(extractRows(readWorkbook(file), layout), {
     colorRules: config.colorRules,
     decisions: config.decisions,
+    batchDecisions: config.batchDecisions,
   });
   const report = buildReport(mapped);
   const reconciliation = config.expect ? reconcile(report, config.expect) : null;
   const warnings: string[] = [];
   if (!layout.payoutColumn) warnings.push("Колонку виплат не задано: усі виплати прочитано як 0, сума «невіддано Батькові» не є достовірною.");
+  if (!layout.taxCoeffColumn) {
+    warnings.push(`Колонку коефіцієнта податку не задано: усі замовлення отримають ${layout.defaultTaxCoeffHundredths / 100}, а історичні 0,9 / 0,91 буде втрачено.`);
+  }
+  if (report.skippedCount > 0) warnings.push(`${report.skippedCount} рядків пропущено за рішенням Власника.`);
   if (mapped.batches.some((b) => b.purchaseDate === null)) warnings.push("У таблиці немає дат закупівлі: партії впорядковано за порядком рядків.");
   if (report.assumedInitialQuantityCount > 0) warnings.push(`${report.assumedInitialQuantityCount} партій без початкової кількості: прийнято залишок.`);
 
@@ -76,6 +83,7 @@ export function runImport({ db, file, write, config = {}, now = () => new Date()
       uow,
       mapped.orders.map((o) => ({
         orderNumber: o.orderNumber,
+        title: o.title.trim() === "" ? null : o.title.trim(),
         sourceName: o.sourceName.trim(),
         customerName: o.customerName,
         trackingNumber: o.trackingNumber,

@@ -8,6 +8,7 @@ const mapped = (over: Partial<MappedImport> = {}): MappedImport => ({
   orders: [],
   payouts: [],
   pending: [],
+  skipped: [],
   ...over,
 });
 const o = (orderNumber: number, saleKop: number, costKop: number) =>
@@ -47,6 +48,10 @@ describe("buildReport (AC-39)", () => {
     expect(r.pending).toHaveLength(1);
   });
 
+  it("counts the rows the owner skipped on purpose", () => {
+    expect(buildReport(mapped({ skipped: [{ rowNo: 3, kind: "order" }, { rowNo: 36, kind: "batch" }] })).skippedCount).toBe(2);
+  });
+
   it("an empty import is all zeros", () => {
     expect(buildReport(mapped())).toEqual({
       ordersCount: 0,
@@ -55,6 +60,7 @@ describe("buildReport (AC-39)", () => {
       owedToFatherKop: 0,
       batchesCount: 0,
       assumedInitialQuantityCount: 0,
+      skippedCount: 0,
       pending: [],
     });
   });

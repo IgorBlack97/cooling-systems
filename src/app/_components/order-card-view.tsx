@@ -10,6 +10,8 @@ export type OrderCardData = {
   origin: string;
   cancelled: boolean;
   customerName: string | null;
+  /** The name from the old spreadsheet, shown for transferred orders. */
+  title?: string | null;
   trackingNumber: string | null;
   sourceName: string;
   paymentStatus: string;
@@ -117,6 +119,7 @@ export function OrderCardView({ order, controls }: { order: OrderCardData; contr
 
       <Card title="Деталі">
         <dl className="flex flex-col gap-2 text-sm">
+          {order.title ? <Row label="Назва">{order.title}</Row> : null}
           <Row label="Клієнт">{order.customerName ?? DASH}</Row>
           <Row label="ТТН">{order.trackingNumber ?? DASH}</Row>
           <Row label="Джерело">{order.sourceName}</Row>
