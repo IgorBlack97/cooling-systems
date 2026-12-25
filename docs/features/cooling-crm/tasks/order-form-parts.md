@@ -9,8 +9,8 @@ files_hint: ["src/modules/orders/ui/", "src/app/orders/new/"]
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T18 — Додати вибір партій і діалог повтору ТТН

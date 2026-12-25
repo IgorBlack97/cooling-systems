@@ -1,0 +1,49 @@
+import { expect, test } from "vitest";
+import { partOptions } from "./part-options";
+
+const batch = {
+  id: 1,
+  kind: "cooler",
+  name: "Cooler",
+  shop: null,
+  quantity: 40,
+  remaining: 27,
+  correction: 0,
+  priceMode: "total",
+  priceAmount: "5213.00",
+} as const;
+
+const held = {
+  batchId: 1,
+  kind: "cooler",
+  name: "Cooler (old)",
+  shop: null,
+  priceMode: "unit",
+  priceAmount: "100.00",
+  batchQuantity: 40,
+  quantity: 13,
+} as const;
+
+test("offers a batch with its current data", () => {
+  expect(partOptions([batch], [])).toEqual([
+    {
+      batchId: 1,
+      kind: "cooler",
+      name: "Cooler",
+      priceMode: "total",
+      priceAmount: "5213.00",
+      batchQuantity: 40,
+      available: 27,
+    },
+  ]);
+});
+
+test("shows a held batch from the order's copy and counts its units as available", () => {
+  expect(partOptions([batch], [held])).toMatchObject([
+    { name: "Cooler (old)", priceAmount: "100.00", available: 40 },
+  ]);
+});
+
+test("keeps a held batch that no longer exists", () => {
+  expect(partOptions([], [held])).toMatchObject([{ batchId: 1, name: "Cooler (old)", available: 13 }]);
+});

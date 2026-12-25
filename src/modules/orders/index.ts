@@ -8,4 +8,5 @@ export type { ListFilters } from "./domain/list-filters";
 export { isFiltered, parseListFilters } from "./domain/list-filters";
 export { OrdersView } from "./ui/orders-view";
 export { newOrderValues } from "./domain/form";
+export { partOptions, type PartOption } from "./domain/part-options";
 export { OrderForm } from "./ui/order-form";
