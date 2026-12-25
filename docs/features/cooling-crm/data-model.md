@@ -1,0 +1,184 @@
+---
+status: Draft
+owner: "Igor Black"
+reviewers: []
+updated_at: "2026-12-25"
+feature_size: "M"
+---
+
+# Data model — cooling-crm
+
+## ER diagram
+
+```mermaid
+erDiagram
+    orders ||--o{ order_parts : "contains"
+    batches |o..o{ order_parts : "copied into"
+    batches {
+        bigint id PK
+        enum kind
+        varchar name
+        varchar shop
+        int quantity
+        int remaining
+        int correction
+        enum price_mode
+        decimal price_amount
+        datetime created_at
+        datetime updated_at
+    }
+    orders {
+        bigint id PK
+        char form_key UK
+        enum status
+        varchar ttn
+        varchar kit_name
+        varchar customer_name
+        varchar phone
+        enum source
+        text comment
+        int kit_count
+        decimal weight_grams
+        decimal sale_price
+        decimal gram_price
+        decimal tax_percent
+        boolean tax_exempt
+        decimal owner_fee_per_kit
+        decimal cost_amount
+        decimal after_tax_amount
+        decimal margin_amount
+        decimal contractor_auto_amount
+        decimal contractor_manual_amount
+        datetime paid_at
+        datetime deleted_at
+        datetime created_at
+        datetime updated_at
+    }
+    order_parts {
+        bigint id PK
+        bigint order_id FK
+        bigint batch_id
+        enum kind
+        varchar name
+        varchar shop
+        enum price_mode
+        decimal price_amount
+        int batch_quantity
+        int quantity
+        datetime returned_at
+    }
+    settings {
+        bigint id PK
+        decimal gram_price
+        decimal tax_percent
+        decimal owner_fee_per_kit
+    }
+```
+
+Пунктирний зв'язок означає посилання без зовнішнього ключа. `settings` ні з чим не пов'язана: замовлення копіює ставки собі.
+
+## Entities
+
+Загальні правила: назви таблиць і колонок у `snake_case`, таблиці в множині; ID `BIGINT UNSIGNED AUTO_INCREMENT`; гроші `DECIMAL`; `created_at` і `updated_at` мають партії та замовлення; прості правила про числа продубльовані в `CHECK`; текст у `utf8mb4` (типово для MySQL 8.4, пошук не залежить від регістру).
+
+### `batches` (aggregate root, модуль `inventory`)
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | MySQL 8 не видає повторно ID видаленої партії |
+| `kind` | ENUM | NOT NULL | `cooler`, `control_board`, `power_supply`, `accessory` |
+| `name` | VARCHAR(255) | NOT NULL | обов'язкова (AC-03) |
+| `shop` | VARCHAR(255) | NULL | |
+| `quantity` | INT UNSIGNED | NOT NULL, CHECK >= 1 | куплена кількість |
+| `remaining` | INT | NOT NULL, CHECK >= 0 | залишок (ADR-0001) |
+| `correction` | INT | NOT NULL DEFAULT 0 | сумарна різниця ручних виправлень, може бути від'ємною; позначка «виправлено вручну», коли не 0 |
+| `price_mode` | ENUM | NOT NULL | яку ціну ввели останньою: `total` чи `unit` (AC-02) |
+| `price_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | введена ціна; друга рахується з неї та `quantity` |
+| `created_at`, `updated_at` | DATETIME | NOT NULL | `updated_at` змінюється і тоді, коли замовлення бере чи повертає штуки |
+
+Ціна за штуку не зберігається: `price_mode = 'total'` дає `price_amount / quantity` без округлення, інакше це сама `price_amount`. Статус «активна» чи «використана» рахується з `remaining`.
+
+**Access patterns:** читання всіх партій (склад, форма замовлення); блокування за `id` (`SELECT ... FOR UPDATE`, за зростанням `id`). Досить первинного ключа.
+
+### `orders` (aggregate root, модуль `orders`)
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | номер замовлення |
+| `form_key` | CHAR(36) | NOT NULL, UNIQUE | одноразовий ключ форми проти подвійного збереження |
+| `status` | ENUM | NOT NULL DEFAULT `in_progress` | `in_progress`, `done`, `cancelled` |
+| `ttn` | VARCHAR(64) | NOT NULL | повтор дозволений після підтвердження, тому не UNIQUE |
+| `kit_name`, `customer_name` | VARCHAR(255) | NULL | |
+| `phone` | VARCHAR(32) | NULL | |
+| `source` | ENUM | NULL | `olx`, `shafa`, `viber`, `tg`, `mono`, `other` (AC-26) |
+| `comment` | TEXT | NULL | |
+| `kit_count` | INT UNSIGNED | NOT NULL, CHECK >= 1 | |
+| `weight_grams` | DECIMAL(10,2) | NOT NULL, CHECK >= 0 | вага, як її ввели в замовленні |
+| `sale_price` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | |
+| `gram_price` | DECIMAL(10,4) | NOT NULL, CHECK >= 0 | ставка цього замовлення |
+| `tax_percent` | DECIMAL(5,2) | NOT NULL, CHECK 0..100 | ставка цього замовлення; лишається, коли ввімкнено «без податку» |
+| `tax_exempt` | BOOLEAN | NOT NULL DEFAULT FALSE | «без податку»: діюча ставка 0 (AC-12) |
+| `owner_fee_per_kit` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | ставка цього замовлення |
+| `cost_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | собівартість |
+| `after_tax_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | продано після податку |
+| `margin_amount` | DECIMAL(12,2) | NOT NULL | націнка, може бути від'ємною |
+| `contractor_auto_amount` | DECIMAL(12,2) | NOT NULL | автоматична сума підряднику, може бути від'ємною |
+| `contractor_manual_amount` | DECIMAL(12,2) | NULL | ручна сума; NULL означає «діє автоматична» |
+| `paid_at` | DATETIME | NULL | коли позначено «виплачено підряднику» |
+| `deleted_at` | DATETIME | NULL | м'яке видалення (AC-20) |
+| `created_at`, `updated_at` | DATETIME | NOT NULL | |
+
+Сума підряднику, що діє: `COALESCE(contractor_manual_amount, contractor_auto_amount)`. Суми пише лише сервер із доменної функції (ADR-0003 фічі).
+
+**Access patterns:** борг; повтор ТТН; список і відбір «Видалені»; пошук за частиною ТТН чи імені.
+
+### `order_parts` (частина замовлення; таблиця належить модулю `inventory`, ADR-0002 фічі)
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | |
+| `order_id` | BIGINT UNSIGNED | NOT NULL, FK → `orders(id)` | замовлення ніколи не стираються |
+| `batch_id` | BIGINT UNSIGNED | NOT NULL, без FK | партію можуть видалити після повернення всіх штук |
+| `kind`, `name`, `shop` | як у `batches` | | копія на момент, коли партію додали в замовлення |
+| `price_mode`, `price_amount` | як у `batches` | CHECK >= 0 | копія для точної ціни за штуку |
+| `batch_quantity` | INT UNSIGNED | NOT NULL, CHECK >= 1 | копія `batches.quantity`, дільник для `total` |
+| `quantity` | INT UNSIGNED | NOT NULL, CHECK >= 1 | скільки штук узяло замовлення |
+| `returned_at` | DATETIME | NULL | заповнюється під час скасування чи видалення |
+
+Один рядок на пару «замовлення + партія». Під час зміни замовлення наявний рядок зберігає свою копію й міняє лише `quantity`; прибрана партія означає видалення рядка з поверненням штук. Скасування й видалення замовлення рядки не стирають, а ставлять `returned_at`.
+
+### `settings` (aggregate root, модуль `settings`)
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, CHECK = 1 | один рядок; без AUTO_INCREMENT |
+| `gram_price` | DECIMAL(10,4) | NOT NULL, CHECK >= 0 | |
+| `tax_percent` | DECIMAL(5,2) | NOT NULL, CHECK 0..100 | |
+| `owner_fee_per_kit` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | |
+
+Початковий рядок: 0,60 грн, 7%, 100 грн (приклад AC-07).
+
+## Indexes
+
+| Index | Columns | Query it serves |
+|---|---|---|
+| `uq_orders_form_key` | `orders(form_key)` | чи вже записане замовлення з цим ключем форми |
+| `idx_orders_ttn` | `orders(ttn)` | перевірка повтору: `ttn = ? AND deleted_at IS NULL` (AC-11) |
+| `idx_orders_deleted_paid` | `orders(deleted_at, paid_at)` | борг: невидалені, невиплачені, нескасовані (AC-21); відбір «Видалені» |
+| `uq_order_parts_order_batch` | `order_parts(order_id, batch_id)` | частини одного замовлення; індекс зовнішнього ключа |
+| `idx_order_parts_batch_returned` | `order_parts(batch_id, returned_at)` | скільки штук із партії взято чинними замовленнями (AC-06) |
+
+Пошук за частиною ТТН чи імені (`LIKE '%…%'`) звичайний індекс не прискорює; на 2000 замовлень повного перегляду досить.
+
+## Implementation notes
+
+- `DATETIME` отримує час сесії MySQL (у контейнері це UTC), а `mysql2` типово читає його як місцевий. У `src/shared/db/pool.ts` треба задати `timezone: "Z"`, інакше дати в інтерфейсі зсунуться. У Workbench дати видно в UTC.
+- Скасування (AC-18) записує 0 у `sale_price`, `cost_amount`, `after_tax_amount`, `margin_amount`, `contractor_auto_amount` і NULL у `contractor_manual_amount`; вага та ставки лишаються.
+
+## Test fixtures
+
+Будуються в тестах, не в міграціях; лише вигадані дані.
+
+- `makeBatch(overrides)` — партія «Test cooler», 40 шт, загальна ціна 5213.00.
+- `makeOrder(overrides)` — замовлення з ТТН `TEST-0001`, клієнт `Test User`, ставки з AC-07.
+- `setSettings(overrides)` — ставки для тесту.
