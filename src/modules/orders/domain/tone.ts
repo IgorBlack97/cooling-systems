@@ -1,8 +1,7 @@
 import type { OrderState } from "./rules";
 
 // The row colours of the owner's spreadsheet: yellow, green and blue.
-export const ORDER_TONES = ["waiting", "done", "paid"] as const;
-export type OrderTone = (typeof ORDER_TONES)[number];
+export type OrderTone = "waiting" | "done" | "paid";
 
 // Null for an order that is out of work: it was cancelled or deleted.
 export function orderTone({ status, paidAt, deletedAt }: OrderState): OrderTone | null {

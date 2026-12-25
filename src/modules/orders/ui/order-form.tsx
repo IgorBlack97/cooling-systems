@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { FormAlert } from "@/shared/ui/form-alert";
 import { SelectField } from "@/shared/ui/select-field";
+import { toneClass } from "@/shared/ui/tone";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { checkTtn, createOrder } from "../actions/create-order";
 import { updateOrder } from "../actions/update-order";
@@ -26,7 +27,6 @@ import { AmountsPanel } from "./amounts-panel";
 import { OrderActions } from "./order-actions";
 import { OrderFields } from "./order-fields";
 import { PartsSection } from "./parts-section";
-import { toneClass } from "./tone";
 import { TtnDialog } from "./ttn-dialog";
 
 const NO_PRESET = "none";

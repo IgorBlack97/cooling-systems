@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { getPool } from "@/shared/db";
-import { makeOrder, resetDatabase } from "../integration/fixtures";
+import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "../integration/fixtures";
 import { see, waitFor } from "./actions";
 import { type App, startApp } from "./app";
 
@@ -64,6 +64,52 @@ test("a row changes its colour when the order is done and then paid", async () =
   await toned("done");
   await row.getByRole("checkbox").click();
   await toned("paid");
+});
+
+test("a click anywhere in a row opens the order, a click near its switches does not", async () => {
+  const id = await makeOrder({ ttn: "TEST-ROW" });
+  const page = await app.open("/orders");
+  const row = page.getByRole("row").filter({ hasText: "TEST-ROW" });
+
+  await row.getByRole("cell").last().click({ position: { x: 3, y: 3 } });
+  // A choice in the opened list must not open the order either.
+  await row.getByRole("combobox").click();
+  await page.getByRole("option", { name: "Виконане" }).click();
+  await waitFor(async () => (await row.getByRole("combobox").innerText()) === "Виконане");
+  expect(new URL(page.url()).pathname).toBe("/orders");
+
+  await row.getByText("TEST-ROW").click();
+  await page.waitForURL(`**/orders/${id}`);
+});
+
+test("stock rows are coloured by state and open what can be changed", async () => {
+  await makeBatch({ name: "Fresh" });
+  const used = await makeBatch({ name: "Used up", quantity: 1, remaining: 0 });
+  await makeOrderPart(await makeOrder(), used);
+  const page = await app.open("/inventory");
+  const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+
+  expect(await row("Fresh").getAttribute("class")).toContain("bg-tone-waiting ");
+  expect(await row("Used up").getAttribute("class")).toContain("bg-tone-done ");
+
+  await row("Fresh").getByText("Test shop").click();
+  await see(page.getByRole("dialog").getByLabel("Назва*"));
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await row("Used up").getByText("Test shop").click();
+  await see(page.getByRole("dialog").getByLabel("Новий залишок*"));
+});
+
+test("no page scrolls sideways on a phone", async () => {
+  await makeBatch({ name: "A cooler with a rather long name from the shop", correction: -2, remaining: 38 });
+  const id = await makeOrder({ customer_name: "Test Olena", kit_name: "Kit" });
+
+  for (const path of ["/orders", `/orders/${id}`, "/orders/new", "/inventory", "/settings"]) {
+    const page = await app.open(path);
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(360);
+    await page.close();
+  }
 });
 
 test("an unknown order is explained in Ukrainian with a way back", async () => {

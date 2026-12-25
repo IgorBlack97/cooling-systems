@@ -39,10 +39,13 @@
     --color-foreground: var(--foreground);
     --color-background: var(--background);
     --color-tone-waiting: var(--tone-waiting);
+    --color-tone-waiting-hover: var(--tone-waiting-hover);
     --color-tone-waiting-strong: var(--tone-waiting-strong);
     --color-tone-done: var(--tone-done);
+    --color-tone-done-hover: var(--tone-done-hover);
     --color-tone-done-strong: var(--tone-done-strong);
     --color-tone-paid: var(--tone-paid);
+    --color-tone-paid-hover: var(--tone-paid-hover);
     --color-tone-paid-strong: var(--tone-paid-strong);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -87,10 +90,13 @@
     --sidebar-border: oklch(0.35 0.045 232);
     --sidebar-ring: oklch(0.8 0.12 205);
     --tone-waiting: oklch(0.95 0.1 100);
+    --tone-waiting-hover: oklch(0.92 0.125 98);
     --tone-waiting-strong: oklch(0.84 0.17 92);
     --tone-done: oklch(0.92 0.085 150);
+    --tone-done-hover: oklch(0.88 0.11 150);
     --tone-done-strong: oklch(0.68 0.18 148);
     --tone-paid: oklch(0.87 0.065 250);
+    --tone-paid-hover: oklch(0.83 0.085 250);
     --tone-paid-strong: oklch(0.47 0.13 252);
 }
 

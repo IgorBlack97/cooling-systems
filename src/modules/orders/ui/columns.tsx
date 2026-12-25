@@ -21,13 +21,23 @@ export type Column = {
   key: string;
   label: string;
   money?: boolean;
+  // Holds a switch, so a click there does not open the order.
+  controls?: boolean;
+  // The place in a card on a narrow screen.
+  className?: string;
   render: (order: OrderRow, controls: RowControls) => ReactNode;
 };
 
-const money = (key: string, label: string, value: (order: OrderRow) => string): Column => ({
+const money = (
+  key: string,
+  label: string,
+  value: (order: OrderRow) => string,
+  className?: string,
+): Column => ({
   key,
   label,
   money: true,
+  className,
   render: (order) => formatMoney(value(order)),
 });
 
@@ -35,16 +45,18 @@ const money = (key: string, label: string, value: (order: OrderRow) => string): 
 export const COLUMNS: Column[] = [
   { key: "date", label: "Дата", render: (order) => order.date },
   { key: "ttn", label: "ТТН", render: (order) => order.ttn },
-  { key: "customer", label: "Клієнт", render: (order) => order.customerName ?? "—" },
-  { key: "kit", label: "Назва", render: (order) => order.kitName ?? "—" },
-  money("sale", "Ціна", (order) => order.salePrice),
+  { key: "customer", label: "Клієнт", render: (order) => order.customerName ?? "—", className: "md:whitespace-normal" },
+  { key: "kit", label: "Назва", render: (order) => order.kitName ?? "—", className: "max-md:col-span-6 md:min-w-36 md:whitespace-normal" },
+  money("sale", "Ціна", (order) => order.salePrice, "font-medium max-md:col-start-1"),
   money("cost", "Собівартість", (order) => order.cost),
   money("afterTax", "Після податку", (order) => order.afterTax),
   money("margin", "Націнка", (order) => order.margin),
-  money("contractor", "Підряднику", (order) => order.contractorManual ?? order.contractorAuto),
+  money("contractor", "Підряднику", (order) => order.contractorManual ?? order.contractorAuto, "font-medium"),
   {
     key: "status",
     label: "Стан",
+    controls: true,
+    className: "max-md:col-start-1",
     // A cancelled or deleted order has nothing to switch.
     render: (order, { busy, setStatus }) =>
       refusal(order, "status") ? (
@@ -58,6 +70,7 @@ export const COLUMNS: Column[] = [
   {
     key: "paid",
     label: "Виплачено",
+    controls: true,
     render: (order, { busy, setPaid }) =>
       refusal(order, "paid") ? (
         order.paidAt && order.status !== "cancelled" ? "так" : "—"

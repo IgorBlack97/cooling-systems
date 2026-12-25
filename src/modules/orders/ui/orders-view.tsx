@@ -3,22 +3,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { cn } from "@/shared/lib/utils";
 import type { ActionResult } from "@/shared/lib/validation";
 import { formatMoney } from "@/shared/money";
 import { Button, buttonVariants } from "@/shared/ui/button";
 import { FormAlert } from "@/shared/ui/form-alert";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
+import { RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
+import { ToneLegend } from "@/shared/ui/tone";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { setOrderPaid } from "../actions/close-order";
 import { setOrderStatus } from "../actions/update-order";
 import { isFiltered, type ListFilters } from "../domain/list-filters";
-import { orderTone } from "../domain/tone";
+import { STATUS_LABELS } from "../domain/order";
+import { type OrderTone, orderTone } from "../domain/tone";
 import { useHiddenColumns } from "./column-choice";
 import { type Column, COLUMNS, type OrderRow, type RowControls } from "./columns";
 import { ColumnsDialog } from "./columns-dialog";
 import { FilterBar } from "./filter-bar";
-import { ToneLegend, toneClass } from "./tone";
 
 function toQuery({ search, status, paid, deleted }: ListFilters): string {
   const query = new URLSearchParams();
@@ -28,6 +28,12 @@ function toQuery({ search, status, paid, deleted }: ListFilters): string {
   if (deleted) query.set("deleted", "1");
   return query.size ? `/orders?${query}` : "/orders";
 }
+
+const LEGEND = [
+  { tone: "waiting", label: STATUS_LABELS.in_progress },
+  { tone: "done", label: STATUS_LABELS.done },
+  { tone: "paid", label: "Виконане й виплачене" },
+] satisfies { tone: OrderTone; label: string }[];
 
 const COLUMN_KEYS = COLUMNS.map((column) => column.key);
 
@@ -90,7 +96,7 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
       <FormAlert message={refusal} fault={fault} />
       {orders.length > 0 ? (
         <>
-          <ToneLegend />
+          <ToneLegend label="Кольори замовлень" items={LEGEND} />
           <OrdersTable
             orders={orders}
             columns={COLUMNS.filter((column) => !hidden.includes(column.key))}
@@ -114,10 +120,6 @@ export function OrdersView({ orders, debt, filters }: { orders: OrderRow[]; debt
   );
 }
 
-// On a narrow screen every row becomes a card: the header hides and the cells show their labels.
-const CARD_CELL =
-  "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:whitespace-normal max-md:wrap-anywhere max-md:before:text-xs max-md:before:text-foreground/65 max-md:before:content-[attr(data-label)]";
-
 function OrdersTable({
   orders,
   columns,
@@ -127,46 +129,41 @@ function OrdersTable({
   columns: Column[];
   controls: RowControls;
 }) {
+  const router = useRouter();
+
+  function open(id: number, newTab: boolean) {
+    if (newTab) window.open(`/orders/${id}`, "_blank", "noopener");
+    else router.push(`/orders/${id}`);
+  }
+
   return (
-    <div className="md:overflow-hidden md:rounded-xl md:border md:bg-card">
-      <Table className="max-md:block">
-        <TableHeader className="max-md:hidden">
-          <TableRow className="border-l-4 border-l-muted bg-muted hover:bg-muted">
-            <TableHead>№</TableHead>
-            {columns.map((column) => (
-              <TableHead key={column.key} className={column.money ? "text-right" : undefined}>
-                {column.label}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody className="max-md:flex max-md:flex-col max-md:gap-3">
-          {orders.map((order) => (
-            <TableRow
-              key={order.id}
-              className={cn(
-                toneClass(orderTone(order)),
-                "max-md:grid max-md:grid-cols-2 max-md:gap-3 max-md:rounded-xl max-md:p-4 max-md:shadow-xs",
-              )}
-            >
-              <TableCell data-label="№" className={CARD_CELL}>
-                <Link href={`/orders/${order.id}`} className="font-medium underline underline-offset-4">
-                  {order.id}
-                </Link>
-              </TableCell>
-              {columns.map((column) => (
-                <TableCell
-                  key={column.key}
-                  data-label={column.label}
-                  className={cn(CARD_CELL, column.money && "text-right tabular-nums")}
-                >
-                  {column.render(order, controls)}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <RecordTable
+      columns={[{ key: "id", label: "№" }, ...columns.map(({ key, label, money }) => ({ key, label, numeric: money }))]}
+    >
+      {orders.map((order) => (
+        <RecordRow key={order.id} tone={orderTone(order)} onOpen={(newTab) => open(order.id, newTab)}>
+          <RecordCell label="№" title>
+            <Link href={`/orders/${order.id}`} className="underline-offset-4 hover:underline">
+              {order.id}
+            </Link>
+          </RecordCell>
+          {columns.map((column) => {
+            const content = column.render(order, controls);
+            return (
+              <RecordCell
+                key={column.key}
+                label={column.label}
+                numeric={column.money}
+                controls={column.controls}
+                empty={content === "—"}
+                className={column.className}
+              >
+                {content}
+              </RecordCell>
+            );
+          })}
+        </RecordRow>
+      ))}
+    </RecordTable>
   );
 }

@@ -54,7 +54,7 @@ export function FilterBar({
           onChange={(value) => onChange({ paid: value === "paid" || value === "unpaid" ? value : undefined })}
         />
       </div>
-      <Label className="h-8">
+      <Label className="h-10 md:h-8">
         <Checkbox checked={filters.deleted ?? false} onCheckedChange={(deleted) => onChange({ deleted })} />
         Видалені
       </Label>

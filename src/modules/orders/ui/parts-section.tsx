@@ -115,13 +115,13 @@ function KindLines({
           </p>
         ) : (
           <div key={line.batchId} className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
               <Select
                 items={[option, ...free].map((item) => ({ value: item.batchId, label: describe(item) }))}
                 value={line.batchId}
                 onValueChange={(batchId) => batchId && replace(index, { batchId })}
               >
-                <SelectTrigger className="min-w-0 flex-1" aria-label={`Партія: ${PART_KIND_LABELS[kind].one}`}>
+                <SelectTrigger className="min-w-0 flex-1 max-sm:basis-full" aria-label={`Партія: ${PART_KIND_LABELS[kind].one}`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -133,7 +133,7 @@ function KindLines({
                 </SelectContent>
               </Select>
               <Input
-                className="w-20"
+                className="flex-1 sm:w-20 sm:flex-none"
                 inputMode="numeric"
                 aria-label={`Кількість: ${option.name}`}
                 aria-invalid={errors[`parts.${index}.quantity`] ? true : undefined}
