@@ -8,8 +8,8 @@ acs: ["AC-40", "AC-51", "AC-53", "AC-67"]
 files_hint: ["src/modules/orders/app/write.ts", "src/app/_lib/order-form.ts", "tests/orders-edit.test.ts", "docs/features/cooling-systems/spec.md"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T41 — Заморозити гроші перенесених замовлень при редагуванні та заборонити зміну їхньої суми

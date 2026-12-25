@@ -305,20 +305,43 @@ describe("edit order", () => {
   });
 
   describe("AC-52 imported orders", () => {
-    it("blocks a kit change but allows sale amount, tracking and customer without recalculating cost", () => {
+    it("blocks a kit change but allows tracking, customer and source, with cost and money left as transferred", () => {
       seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", saleKop: 100000, netKop: 930, payoutKop: 0 });
       t.db.$client.prepare("UPDATE orders SET cost_kop = 20000 WHERE id = 'imp'").run();
       expect(errorOf(() => write().updateOrder("imp", { items: [{ componentId: "fan", quantity: 1 }] })).code).toBe("order.imported_locked");
-      write().updateOrder("imp", { saleAmount: "1500", trackingNumber: "IMP-1", customerName: "Ольга" });
+      write().updateOrder("imp", { trackingNumber: "IMP-1", customerName: "Ольга" });
       expect(row("imp")).toMatchObject({
         origin: "imported",
         cost_kop: 20000,
         tax_coeff_hundredths: 93,
-        net_profit_kop: 139500 - 20000,
+        net_profit_kop: 930,
         tracking_number: "IMP-1",
         customer_name: "Ольга",
       });
       expect(allocations("imp")).toEqual([]);
+    });
+
+    it("review G2 (AC-40, AC-51, AC-53): saving the form with the same amount leaves profit, payout and the given payout untouched", () => {
+      seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", paid: true, saleKop: 100000, netKop: 75000, payoutKop: 50000 });
+      t.db.$client.prepare("UPDATE orders SET cost_kop = 20000, tax_coeff_hundredths = 91 WHERE id = 'imp'").run();
+      const fact = { orderId: "imp", payoutKop: 50000, paid: true, cancelled: false };
+      runInTransaction(t.db, (uow) => pay().createPayout(uow, fact));
+      pay().markGiven(fact);
+
+      write().updateOrder("imp", { customerName: "Ольга", saleAmount: "1000", taxExempt: false, sourceId: "olx" });
+
+      expect(row("imp")).toMatchObject({ net_profit_kop: 75000, payout_kop: 50000, tax_coeff_hundredths: 91, customer_name: "Ольга", source_id: "olx" });
+      expect(payoutRow("imp")).toEqual({ due: 50000, given: 50000, isGiven: 1 });
+      expect(pay().getPayouts([fact]).balance.balanceKop).toBe(0);
+    });
+
+    it.each([
+      ["sale amount", { saleAmount: "1500" }],
+      ["tax-exempt flag", { taxExempt: true }],
+    ])("review G2: refuses to change the %s of an imported order", (_name, patch) => {
+      seedOrderRow(t.db, { id: "imp", number: 5, sourceId: "prom", origin: "imported", saleKop: 100000, netKop: 75000, payoutKop: 50000 });
+      expect(errorOf(() => write().updateOrder("imp", patch)).code).toBe("order.imported_locked");
+      expect(row("imp")).toMatchObject({ sale_amount_kop: 100000, net_profit_kop: 75000, payout_kop: 50000 });
     });
 
     it("blocks a print weight change on an imported order too", () => {

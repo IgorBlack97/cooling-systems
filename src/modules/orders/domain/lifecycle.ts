@@ -66,6 +66,20 @@ export function assertCanEditFields(order: OrderState): void {
   assertLive(order);
 }
 
+/**
+ * Sale amount and the tax-exempt flag of an imported order stay as transferred: its profit, payout and coefficient
+ * are frozen (AC-40, AC-51, ADR-0005), and recalculating them would move the father's balance.
+ */
+export function assertCanChangeMoney(order: OrderState): void {
+  assertLive(order);
+  if (order.origin === "imported") {
+    throw new AppError(
+      "order.imported_locked",
+      "Суму й позначку «без податку» перенесеного замовлення змінити не можна: прибуток і виплата збережені як перенесено",
+    );
+  }
+}
+
 export function assertCanCancel(order: OrderState): void {
   assertLive(order);
   if (order.origin === "imported") {

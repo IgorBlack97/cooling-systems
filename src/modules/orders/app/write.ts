@@ -9,7 +9,7 @@ import {
   createInventoryService,
 } from "../../inventory/app";
 import { createPayoutsService } from "../../payouts/app";
-import { assertCanEditComposition, assertCanEditFields, nextOrderNumber, type OrderState } from "../domain/lifecycle";
+import { assertCanChangeMoney, assertCanEditComposition, assertCanEditFields, nextOrderNumber, type OrderState } from "../domain/lifecycle";
 import { computeOrderMoney, computeProfit, type OrderMoney } from "../domain/money";
 import { divRoundHalfUp } from "../../../shared/money";
 import { parseKopecks, parseWeightDg } from "../domain/parse";
@@ -255,6 +255,10 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         };
         assertCanEditFields(state);
 
+        const taxExemptChanged = patch.taxExempt !== undefined && patch.taxExempt !== (row.taxExempt === 1);
+        const saleChanged = saleAmountKop !== undefined && saleAmountKop !== row.saleAmountKop;
+        if (saleChanged || taxExemptChanged) assertCanChangeMoney(state);
+
         const itemsChanged =
           patch.items !== undefined &&
           (patch.items.some((i) => (i.picks?.length ?? 0) > 0) || !sameKit(patch.items, orderItemRows(tx, orderId)));
@@ -281,12 +285,16 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
         if (itemsChanged || weightChanged) costKop = allocationsCostKop + printCostKop;
 
         const taxExempt = patch.taxExempt ?? row.taxExempt === 1;
-        const profit = computeProfit({
-          saleAmountKop: saleAmountKop ?? row.saleAmountKop,
-          taxCoeffHundredths: row.taxCoeffHundredths,
-          taxExempt,
-          costKop,
-        });
+        // An imported order keeps its transferred money: nothing above can change it, so nothing is recalculated.
+        const imported = state.origin === "imported";
+        const profit = imported
+          ? { netProfitKop: row.netProfitKop, payoutKop: row.payoutKop }
+          : computeProfit({
+              saleAmountKop: saleAmountKop ?? row.saleAmountKop,
+              taxCoeffHundredths: row.taxCoeffHundredths,
+              taxExempt,
+              costKop,
+            });
         updateOrderRow(tx, orderId, {
           ...(patch.sourceId !== undefined && { sourceId: patch.sourceId }),
           ...(patch.customerName !== undefined && { customerName: clean(patch.customerName) }),
@@ -300,7 +308,9 @@ export function createOrdersWriteService({ db, now = () => new Date() }: OrdersW
           payoutKop: profit.payoutKop,
           updatedAt: now().toISOString(),
         });
-        payouts.syncDue(uow, { orderId, payoutKop: profit.payoutKop, paid: state.paymentStatus === "paid", cancelled: false });
+        if (!imported) {
+          payouts.syncDue(uow, { orderId, payoutKop: profit.payoutKop, paid: state.paymentStatus === "paid", cancelled: false });
+        }
       });
       return reader.getOrder(orderId);
     },
