@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { decimalField, integerField } from "@/shared/lib/validation";
+import { decimalField, integerField, scaleMessage } from "@/shared/lib/validation";
 import { parseDecimal } from "@/shared/money";
 import { SOURCES } from "./order";
 
@@ -20,6 +20,10 @@ const manualAmount = z.string().transform((input, context) => {
     context.addIssue({ code: "custom", message: "Сума — число" });
     return z.NEVER;
   }
+  if (value.decimalPlaces() > 2) {
+    context.addIssue({ code: "custom", message: scaleMessage(2) });
+    return z.NEVER;
+  }
   return value.toFixed(2);
 });
 
@@ -38,7 +42,8 @@ export const orderSchema = z.object({
     .union([z.literal(""), z.enum(SOURCES)], { error: "Виберіть джерело зі списку" })
     .transform((source) => source || null),
   comment: optionalText(10_000, "Коментар — до 10000 символів"),
-  kitCount: integerField("Комплектів — ціле число від 1", { min: 1 }),
+  // Far above a real order; a mistyped phone number would overflow the stored amounts.
+  kitCount: integerField("Комплектів — ціле число від 1 до 1000", { min: 1, max: 1000 }),
   weightGrams: decimalField("Вкажіть вагу — число від 0", { max: "99999999.99", scale: 2 }),
   salePrice: decimalField("Вкажіть ціну продажу — число від 0", { max: MONEY_MAX, scale: 2 }),
   gramPrice: decimalField("Ціна грама — число від 0", { max: "999999.9999", scale: 4 }),

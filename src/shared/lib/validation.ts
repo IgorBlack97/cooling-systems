@@ -16,7 +16,12 @@ export function fieldErrorsFrom(error: z.ZodError): FieldErrors {
   return errors;
 }
 
-// A non-negative amount typed by the user, rounded to the scale of its DECIMAL column.
+export function scaleMessage(scale: number): string {
+  return `Не більше ${scale} знаків після коми`;
+}
+
+// A non-negative amount typed by the user. More decimals than its DECIMAL column holds
+// are refused: rounding them would save another number than the form showed.
 export function decimalField(message: string, { max, scale }: { max: string; scale: number }) {
   return z.string({ error: message }).transform((input, context) => {
     const value = parseDecimal(input);
@@ -24,16 +29,20 @@ export function decimalField(message: string, { max, scale }: { max: string; sca
       context.addIssue({ code: "custom", message });
       return z.NEVER;
     }
+    if (value.decimalPlaces() > scale) {
+      context.addIssue({ code: "custom", message: scaleMessage(scale) });
+      return z.NEVER;
+    }
     return value.toFixed(scale);
   });
 }
 
-export function integerField(message: string, { min }: { min: number }) {
+// The default upper bound keeps the number inside a MySQL INT.
+export function integerField(message: string, { min, max = 2_147_483_647 }: { min: number; max?: number }) {
   return z.string({ error: message }).transform((input, context) => {
     const text = input.trim();
     const value = Number(text);
-    // The upper bound keeps the number inside a MySQL INT.
-    if (!/^\d+$/.test(text) || value < min || value > 2_147_483_647) {
+    if (!/^\d+$/.test(text) || value < min || value > max) {
       context.addIssue({ code: "custom", message });
       return z.NEVER;
     }

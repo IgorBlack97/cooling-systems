@@ -496,7 +496,7 @@
         "src/modules/orders/domain/"
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-input-limits.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T24",

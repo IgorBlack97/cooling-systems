@@ -70,3 +70,13 @@ test("refuses the same batch twice", () => {
 
   expect(errorsOf({ ...form, parts })).toEqual(["parts"]);
 });
+
+test.each(["1001", "501234567"])("refuses an implausible number of kits %j", (kitCount) => {
+  expect(fieldErrorsFrom(orderSchema.safeParse({ ...form, kitCount }).error!)).toEqual({
+    kitCount: "Комплектів — ціле число від 1 до 1000",
+  });
+});
+
+test("refuses a manual amount with more than two decimals", () => {
+  expect(errorsOf({ ...form, contractorManual: "1,005" })).toEqual(["contractorManual"]);
+});
