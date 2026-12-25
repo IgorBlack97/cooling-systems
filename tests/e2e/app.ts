@@ -18,6 +18,19 @@ function freePort(): Promise<number> {
   });
 }
 
+async function waitForServer(port: number) {
+  const deadline = Date.now() + 30_000;
+  while (true) {
+    try {
+      await fetch(`http://127.0.0.1:${port}`);
+      return;
+    } catch {
+      if (Date.now() > deadline) throw new Error("The application did not start in 30 seconds");
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+}
+
 export async function startApp(env: Record<string, string> = {}) {
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run `pnpm build` first");
 
@@ -28,20 +41,17 @@ export async function startApp(env: Record<string, string> = {}) {
     { stdio: "ignore", env: { ...process.env, ...env } },
   );
 
-  const deadline = Date.now() + 30_000;
-  while (true) {
-    try {
-      await fetch(`http://127.0.0.1:${port}`);
-      break;
-    } catch {
-      if (Date.now() > deadline) throw new Error("The application did not start in 30 seconds");
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
+  let browser: Browser;
+  try {
+    await waitForServer(port);
+    browser = await chromium.launch({
+      args: [`--host-resolver-rules=MAP 127.0.0.1:4888 127.0.0.1:${port}`],
+    });
+  } catch (error) {
+    // The caller gets nothing to stop, so the server must not outlive the failure.
+    server.kill();
+    throw error;
   }
-
-  const browser: Browser = await chromium.launch({
-    args: [`--host-resolver-rules=MAP 127.0.0.1:4888 127.0.0.1:${port}`],
-  });
 
   return {
     async open(path: string): Promise<Page> {

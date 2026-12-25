@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { getDebt, listOrders } from "@/modules/orders";
 import { getPool } from "@/shared/db";
 import { makeOrder, resetDatabase } from "./fixtures";
@@ -21,6 +21,28 @@ test("sums the effective amounts of unpaid live orders (AC-21)", async () => {
   await makeOrder({ contractor_auto_amount: "0.00", status: "cancelled" });
 
   expect(await getDebt()).toBe("856.00");
+});
+
+describe("the date of an order near midnight", () => {
+  const shown = async () => (await listOrders({}))[0].createdAt;
+  // Kyiv is ahead of UTC, so a wrong time zone in the pool moves the date.
+  beforeEach(() => void vi.stubEnv("TZ", "Europe/Kyiv"));
+  afterEach(() => void vi.unstubAllEnvs());
+
+  test("is read from the database as UTC and shown in the local time zone", async () => {
+    await makeOrder({ created_at: "2026-12-31 22:30:00" });
+
+    const createdAt = await shown();
+
+    expect(createdAt.toISOString()).toBe("2026-12-31T22:30:00.000Z");
+    expect(new Intl.DateTimeFormat("uk-UA", { day: "2-digit", month: "2-digit" }).format(createdAt)).toBe("01.01");
+  });
+
+  test("is the current moment for a new order", async () => {
+    await makeOrder();
+
+    expect(Math.abs((await shown()).getTime() - Date.now())).toBeLessThan(60_000);
+  });
 });
 
 describe("search and filters (AC-24)", () => {

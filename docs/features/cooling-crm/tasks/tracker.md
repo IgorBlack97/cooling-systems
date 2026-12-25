@@ -36,7 +36,7 @@
 | T26 | Посилити перевірки в наявних тестах | test | Igor Black | S | — | done | COMMIT |
 | T27 | Доробити та записати перевірки T20 | test | Igor Black | S | T21 | done | COMMIT |
 | T28 | Повертати ставку, яку не можна зберегти, коли вмикають «без податку» | domain | Igor Black | S | — | done | COMMIT |
-| T29 | Дописати перевірки, обіцяні в test-plan | test | Igor Black | S | — | todo | — |
+| T29 | Дописати перевірки, обіцяні в test-plan | test | Igor Black | S | — | done | COMMIT |
 | T30 | Узгодити документи з виправленнями T21–T29 | docs | Igor Black | S | T28, T29 | todo | — |
 
 **Total:** 20 tasks, ~17 person-days.

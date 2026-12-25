@@ -607,7 +607,7 @@
         "tests/integration/orders-list.test.ts"
       ],
       "file": "docs/features/cooling-crm/tasks/review-fix-test-plan-gaps.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T30",

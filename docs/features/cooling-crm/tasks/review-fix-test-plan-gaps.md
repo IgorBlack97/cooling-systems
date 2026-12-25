@@ -1,6 +1,6 @@
 # T29 — Дописати перевірки, обіцяні в test-plan
 
-- **Status:** todo
+- **Status:** done
 - **Source:** [review 2026-12-25 (r2)](../_review/review-2026-12-25-r2.md)
 - **AC:** AC-07, AC-11, AC-18
 - **Blocked by:** —

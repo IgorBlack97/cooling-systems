@@ -85,7 +85,9 @@ test("US-04 owner creates an order and sees the calculation (AC-07)", async () =
   }
   await page.getByRole("button", { name: "Зберегти" }).click();
 
-  await see(row(page, "TEST-4").getByText("596,00"));
+  for (const amount of ["792,00", "1488,00", "696,00", "596,00"]) {
+    await see(row(page, "TEST-4").getByRole("cell", { name: amount, exact: true }));
+  }
 });
 
 test("US-05 owner overrides the contractor amount (AC-13)", async () => {
@@ -122,7 +124,8 @@ test("US-07 owner cancels one order and deletes another (AC-18, AC-20)", async (
   await page.getByRole("button", { name: "Скасувати" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Скасувати" }).click();
   await see(row(page, "TEST-CANCEL").getByText("Скасоване"));
-  await see(row(page, "TEST-CANCEL").getByText("0,00").first());
+  // The sale price, cost, amount after tax, margin and the contractor's amount.
+  expect(await row(page, "TEST-CANCEL").getByRole("cell", { name: "0,00", exact: true }).count()).toBe(5);
 
   page = await app.open(`/orders/${deleted}`);
   await page.getByRole("button", { name: "Видалити" }).click();
@@ -175,18 +178,37 @@ test("US-10 owner finds an order and sees the empty message (AC-24)", async () =
 });
 
 test("a repeated TTN is saved only after the owner confirms it (AC-11)", async () => {
-  await makeOrder({ ttn: "TEST-11" });
+  const existing = await makeOrder({ ttn: "TEST-11", status: "done" });
   const page = await app.open("/orders/new");
   const count = async () => (await getPool().query("SELECT id FROM orders"))[0] as unknown[];
 
   await fill(page, { "ТТН*": "TEST-11", "Вага, г*": "1", "Ціна продажу, грн*": "1600" });
   await page.getByRole("button", { name: "Зберегти" }).click();
+  await see(page.getByRole("dialog").getByText(`Замовлення №${existing}, стан «виконане».`));
   await page.getByRole("dialog").getByRole("button", { name: "Назад" }).click();
   expect(await count()).toHaveLength(1);
   await page.getByRole("button", { name: "Зберегти" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Зберегти все одно" }).click();
 
   await waitFor(async () => (await count()).length === 2);
+});
+
+test("changing a TTN to a repeated one also needs a confirmation (AC-11)", async () => {
+  const existing = await makeOrder({ ttn: "TEST-11" });
+  const id = await makeOrder({ ttn: "TEST-12" });
+  const page = await app.open(`/orders/${id}`);
+  const ttn = async () => {
+    const [rows] = await getPool().query("SELECT ttn FROM orders WHERE id = ?", [id]);
+    return (rows as { ttn: string }[])[0].ttn;
+  };
+
+  await fill(page, { "ТТН*": "TEST-11" });
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await see(page.getByRole("dialog").getByText(`Замовлення №${existing}, стан «в роботі».`));
+  expect(await ttn()).toBe("TEST-12");
+  await page.getByRole("dialog").getByRole("button", { name: "Зберегти все одно" }).click();
+
+  await waitFor(async () => (await ttn()) === "TEST-11");
 });
 
 test("a script in a name or a comment is shown as text", async () => {
