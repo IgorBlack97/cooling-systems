@@ -22,20 +22,29 @@ export function dueFor(input: { payoutKop: number; paid: boolean; cancelled: boo
 }
 
 /**
- * Marks the payout as given. `balanceWithoutThisKop` is the father's balance without this order;
- * a negative one is his debt, and it offsets what is still outstanding first, so only the rest is real cash (ADR-0006).
- * What was given before is never lowered: only the missing part (`due − given`) is handed over now, so a payout
+ * The cash still to be handed over for this row: what is missing (`due − given`) minus what the father's debt covers.
+ * `balanceWithoutThisKop` is the father's balance without this order; a negative one is his debt (ADR-0006).
+ * One rule for «Віддано», «Віддати решту» and the figure the payouts screen shows.
+ */
+export function restToGiveKop(row: PayoutRow, balanceWithoutThisKop: number): number {
+  if (!row.paid || row.cancelled) return 0;
+  assertKop(row.dueKop);
+  const outstandingKop = Math.max(0, row.dueKop - row.givenKop);
+  const debtKop = Math.max(0, -balanceWithoutThisKop);
+  return outstandingKop - Math.min(outstandingKop, debtKop);
+}
+
+/**
+ * Marks the payout as given. A negative balance without this order is the father's debt: it offsets what is still
+ * outstanding first, so only the rest is real cash (ADR-0006).
+ * What was given before is never lowered: only the missing part is handed over now, so a payout
  * that was paid again after an unpay, or whose due grew, cannot wipe cash or another order's debt.
  */
 export function markGiven(row: PayoutRow, balanceWithoutThisKop: number): PayoutRow {
   if (!row.paid || row.cancelled) {
     throw new AppError("payout.not_payable", "Виплата належить лише тоді, коли замовлення оплачене");
   }
-  assertKop(row.dueKop);
-  const outstandingKop = Math.max(0, row.dueKop - row.givenKop);
-  const debtKop = Math.max(0, -balanceWithoutThisKop);
-  const offsetKop = Math.min(outstandingKop, debtKop);
-  return { ...row, givenKop: row.givenKop + outstandingKop - offsetKop, isGiven: true };
+  return { ...row, givenKop: row.givenKop + restToGiveKop(row, balanceWithoutThisKop), isGiven: true };
 }
 
 /** Undoing a mistaken "given": back to "not given" and due again (AC-70). Only a given, payable row can be undone. */

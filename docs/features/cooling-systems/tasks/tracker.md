@@ -58,7 +58,7 @@
 | T48 | Додати заголовки безпеки й прибрати X-Powered-By | infra | Igor Black | S | T26 | done | COMMIT |
 | T49 | Сесії й пароль: logout відкликає всі сесії, cookie продовжується й видаляється з Secure, CLI зміни пароля, ліміт двох акаунтів | app | Igor Black | M | T12, T26 | done | COMMIT |
 | T50 | Прибрати розбіжності: AC-64 про пресет, цілі picks у planAllocation, одна функція вартості друку | app | Igor Black | S | T7, T17 | done | COMMIT |
-| T51 | Рахувати залишок виплати в domain і показувати «віддано X, лишилось Y»; панель скасування за givenKop | ui | Igor Black | S | T40 | todo | SELECT |
+| T51 | Рахувати залишок виплати в domain і показувати «віддано X, лишилось Y»; панель скасування за givenKop | ui | Igor Black | S | T40 | done | COMMIT |
 | T52 | Знімати «віддано» лише в межах останньої відмітки (закрити TBD-5) | app | Igor Black | M | T51 | todo | SELECT |
 | T53 | Preview і поля редагування перенесеного замовлення показують збережені гроші | ui | Igor Black | S | T41, T45 | todo | SELECT |
 | T54 | Показувати помилку preview замість «0,00 ₴» у формі замовлення | ui | Igor Black | S | T53 | todo | SELECT |

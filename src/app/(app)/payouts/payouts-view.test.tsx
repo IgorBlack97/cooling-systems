@@ -17,6 +17,7 @@ const line = (over: Partial<PayoutLine>): PayoutLine => ({
   paid: true,
   cancelled: false,
   payoutBelowThreshold: false,
+  restKop: 0,
   ...over,
 });
 const base: PayoutsViewProps = { owedKop: 114300, debtKop: 0, pendingKop: 0, due: [line({})], pending: [], adjustments: [] };
@@ -104,16 +105,35 @@ describe("PayoutsView", () => {
   });
 
   it("review G1 (AC-57): a given payout whose due grew shows what is still owed and offers to give the rest", () => {
-    const out = html({ due: [line({ dueKop: 86700, payoutKop: 86700, givenKop: 68100, isGiven: true })] });
+    const out = html({ due: [line({ dueKop: 86700, payoutKop: 86700, givenKop: 68100, isGiven: true, restKop: 18600 })] });
     expect(out).toContain("ще належить");
     expect(out).toContain("186,00 ₴");
     expect(out).toContain("Віддати решту");
     expect(out).toContain("Зняти відмітку");
   });
 
+  it("review R1 (AC-50): a given row whose rest was covered by the debt shows no «ще належить» and no «Віддати решту»", () => {
+    const out = html({ due: [line({ dueKop: 78100, payoutKop: 78100, givenKop: 10000, isGiven: true, restKop: 0 })] });
+    expect(out).not.toContain("ще належить");
+    expect(out).not.toContain("Віддати решту");
+    expect(out).toContain("Зняти відмітку");
+  });
+
+  it("review R1 (AC-71): a not-given row that already holds cash says how much was given", () => {
+    const out = html({ due: [line({ dueKop: 86700, payoutKop: 86700, givenKop: 68100, isGiven: false, restKop: 18600 })] });
+    const text = out.replace(/<[^>]+>/g, "");
+    expect(text).toContain("вже віддано 681,00 ₴, лишилось 186,00 ₴");
+  });
+
   it("review G1 (AC-70): an adjustment of a payable order keeps a way to take the mark off", () => {
     const out = html({ adjustments: [line({ dueKop: 49500, givenKop: 68100, isGiven: true })] });
     expect(out).toContain("Зняти відмітку");
+  });
+
+  it("review R1 (AC-70): the undo button is shown only for a given, paid and live adjustment", () => {
+    expect(html({ adjustments: [line({ dueKop: 0, givenKop: 68100, isGiven: false, paid: false })] })).not.toContain("Зняти відмітку");
+    expect(html({ adjustments: [line({ dueKop: 49500, givenKop: 68100, isGiven: true, paid: true })] })).toContain("Зняти відмітку");
+    expect(html({ adjustments: [line({ dueKop: 0, givenKop: 68100, isGiven: true, paid: false })] })).not.toContain("Зняти відмітку");
   });
 
   it("review G1: an adjustment of a cancelled order has no action", () => {

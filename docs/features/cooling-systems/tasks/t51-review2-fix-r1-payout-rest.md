@@ -8,8 +8,8 @@ acs: ["AC-50", "AC-57", "AC-71", "AC-32"]
 files_hint: ["src/modules/payouts/domain", "src/modules/payouts/app/service.ts", "src/app/(app)/payouts", "src/app/(app)/orders/[id]/page.tsx", "tests/payouts.test.ts"]
 owner: "Igor Black"
 estimate: "S"
-status: "todo"
-step: "SELECT"
+status: "done"
+step: "COMMIT"
 ---
 
 # T51 — Рахувати залишок виплати в domain і показувати «віддано X, лишилось Y»; панель скасування за givenKop

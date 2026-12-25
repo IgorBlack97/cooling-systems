@@ -74,7 +74,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
           лишиться окремим рядком у балансі Батька.
         </ConfirmPanel>
       ) : null}
-      {cancelling ? <CancelPanel orderId={id} orderNumber={order.orderNumber} givenKop={payoutGiven ? (payout?.givenKop ?? 0) : 0} /> : null}
+      {cancelling ? <CancelPanel orderId={id} orderNumber={order.orderNumber} givenKop={payout?.givenKop ?? 0} /> : null}
       {editing ? (
         <div className="flex flex-col gap-4">
           <h1 className="text-xl font-semibold">Редагування #{order.orderNumber}</h1>

@@ -191,6 +191,33 @@ describe("payouts", () => {
       expect(row("o2")).toMatchObject({ due: 78100, given: 10000, isGiven: 1 });
       expect(pay().getPayouts([cancelled, second]).balance.balanceKop).toBe(0);
     });
+
+    it("review R1: after the debt is offset nothing is left to give, the row says so", () => {
+      const first = fact("o1", 68100, true);
+      create(first);
+      pay().markGiven(first);
+      const cancelled = fact("o1", 68100, true, true);
+      sync(cancelled);
+      const second = fact("o2", 78100, true);
+      create(second);
+      const before = pay().getPayouts([cancelled, second]).rows.find((r) => r.orderId === "o2");
+      expect(before?.restKop).toBe(10000); // 100 UAH of real cash is still to be handed over
+
+      pay().markGiven(second);
+      const after = pay().getPayouts([cancelled, second]).rows.find((r) => r.orderId === "o2");
+      expect(after).toMatchObject({ isGiven: true, givenKop: 10000, restKop: 0 });
+    });
+
+    it("review R1: a row whose payout grew after it was given shows exactly the missing part", () => {
+      const f = fact("o1", 68100, true);
+      create(f);
+      pay().markGiven(f);
+      const grown = fact("o1", 86700, true);
+      sync(grown);
+      expect(pay().getPayouts([grown]).rows[0].restKop).toBe(18600);
+      pay().markGiven(grown);
+      expect(pay().getPayouts([grown]).rows[0].restKop).toBe(0);
+    });
   });
 
   describe("AC-53 imported payouts", () => {

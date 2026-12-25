@@ -20,6 +20,7 @@ export default async function PayoutsPage() {
     dueKop: row.dueKop,
     givenKop: row.givenKop,
     isGiven: row.isGiven,
+    restKop: row.restKop,
     paid: row.paid,
     cancelled: row.cancelled,
     payoutBelowThreshold: belowThreshold.has(row.orderId),

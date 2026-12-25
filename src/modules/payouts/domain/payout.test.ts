@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AppError } from "../../../shared/errors";
-import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, unmarkGiven } from "./payout";
+import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, restToGiveKop, unmarkGiven } from "./payout";
 
 const row = (over: Partial<PayoutRow> = {}): PayoutRow => ({
   dueKop: 68100,
@@ -141,5 +141,26 @@ describe("onUnpaid / onPaid", () => {
 
   it("paying a fresh order sets due to the payout", () => {
     expect(onPaid(row({ dueKop: 0 }), 78100).dueKop).toBe(78100);
+  });
+});
+
+describe("restToGiveKop (review R1)", () => {
+  it("is the missing part of the payout when the father owes nothing", () => {
+    expect(restToGiveKop(row({ dueKop: 86700, givenKop: 68100, isGiven: true }), 0)).toBe(18600);
+  });
+  it("is zero when the father's debt covers everything still outstanding (ADR-0006)", () => {
+    expect(restToGiveKop(row({ dueKop: 78100, givenKop: 10000, isGiven: true }), -68100)).toBe(0);
+  });
+  it("is only what the debt leaves uncovered", () => {
+    expect(restToGiveKop(row({ dueKop: 78100, givenKop: 0 }), -50000)).toBe(28100);
+  });
+  it("is zero for a row that is not payable or fully given", () => {
+    expect(restToGiveKop(row({ paid: false }), 0)).toBe(0);
+    expect(restToGiveKop(row({ cancelled: true }), 0)).toBe(0);
+    expect(restToGiveKop(row({ dueKop: 68100, givenKop: 68100, isGiven: true }), 0)).toBe(0);
+  });
+  it("is the same amount markGiven adds to what was given", () => {
+    const r = row({ dueKop: 78100, givenKop: 0 });
+    expect(markGiven(r, -50000).givenKop - r.givenKop).toBe(restToGiveKop(r, -50000));
   });
 });

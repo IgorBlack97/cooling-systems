@@ -17,6 +17,8 @@ export type PayoutLine = {
   dueKop: number;
   givenKop: number;
   isGiven: boolean;
+  /** Cash still to hand over, from the payouts domain (given is cash minus repaid debt, ADR-0006). */
+  restKop: number;
   paid: boolean;
   cancelled: boolean;
   /** The payout is 0 only because the profit is under the 100 UAH deduction (AC-26). */
@@ -47,9 +49,6 @@ function adjustmentReason(line: PayoutLine): string {
   return "суму змінено";
 }
 
-/** What is still owed on a row marked as given, e.g. after the sale price was raised (AC-57). */
-const restKop = (l: PayoutLine) => (l.isGiven ? Math.max(0, l.dueKop - l.givenKop) : 0);
-
 const dueColumns: Column<PayoutLine>[] = [
   { key: "number", header: "№", primary: true, render: (l) => `#${l.orderNumber}` },
   { key: "customer", header: "Клієнт", render: who },
@@ -69,9 +68,14 @@ const dueColumns: Column<PayoutLine>[] = [
     render: (l) => (
       <span className="flex flex-col gap-1">
         <StatusBadge status={l.isGiven ? "given" : "not_given"} />
-        {restKop(l) > 0 ? (
+        {l.isGiven && l.restKop > 0 ? (
           <span className="text-xs text-muted">
-            ще належить <Money kop={restKop(l)} />
+            ще належить <Money kop={l.restKop} />
+          </span>
+        ) : null}
+        {!l.isGiven && l.givenKop > 0 ? (
+          <span className="text-xs text-muted">
+            вже віддано <Money kop={l.givenKop} />, лишилось <Money kop={l.restKop} />
           </span>
         ) : null}
       </span>
@@ -80,7 +84,7 @@ const dueColumns: Column<PayoutLine>[] = [
   {
     key: "action",
     header: "",
-    render: (l) => (l.payoutKop === 0 ? null : <PayoutAction orderId={l.orderId} isGiven={l.isGiven} restKop={restKop(l)} />),
+    render: (l) => (l.payoutKop === 0 ? null : <PayoutAction orderId={l.orderId} isGiven={l.isGiven} restKop={l.isGiven ? l.restKop : 0} />),
   },
 ];
 

@@ -4,7 +4,7 @@ import { runInTransaction, type UnitOfWork, uowDb } from "../../../shared/db/uni
 import { AppError } from "../../../shared/errors";
 import { uuidv7 } from "../../../shared/ids";
 import { type Balance, balanceOf, type BalanceRow, classify, type PayoutKind, pendingKop } from "../domain/balance";
-import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, unmarkGiven } from "../domain/payout";
+import { dueFor, markGiven, onPaid, onUnpaid, type PayoutRow, restToGiveKop, unmarkGiven } from "../domain/payout";
 import {
   balanceExcluding,
   findPayoutByOrder,
@@ -26,6 +26,8 @@ export type PayoutView = {
   payoutKop: number;
   paid: boolean;
   cancelled: boolean;
+  /** Cash still to hand over (due − given, minus what the father's debt covers): one rule with «Віддано» (ADR-0006). */
+  restKop: number;
   kind: PayoutKind;
 };
 export type PayoutsOverview = { rows: PayoutView[]; balance: Balance; pendingKop: number; adjustments: PayoutView[] };
@@ -104,9 +106,12 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
     /** One reading for the payouts screen; the same for every account (AC-28). */
     getPayouts(facts: readonly OrderFact[]): PayoutsOverview {
       const byOrder = new Map(facts.map((f) => [f.orderId, f]));
-      const rows: PayoutView[] = listPayoutRows(db).map((r) => {
+      const records = listPayoutRows(db);
+      const balanceKop = balanceOf(records).balanceKop;
+      const rows: PayoutView[] = records.map((r) => {
         const fact = byOrder.get(r.orderId) ?? { orderId: r.orderId, payoutKop: r.dueKop, paid: r.dueKop > 0, cancelled: false };
         const balanceRow: BalanceRow = { dueKop: r.dueKop, givenKop: r.givenKop, paid: fact.paid, cancelled: fact.cancelled, payoutKop: fact.payoutKop };
+        const payoutRow: PayoutRow = { dueKop: r.dueKop, givenKop: r.givenKop, isGiven: r.isGiven === 1, paid: fact.paid, cancelled: fact.cancelled };
         return {
           orderId: r.orderId,
           dueKop: r.dueKop,
@@ -116,6 +121,7 @@ export function createPayoutsService({ db, now = () => new Date() }: PayoutsDeps
           payoutKop: fact.payoutKop,
           paid: fact.paid,
           cancelled: fact.cancelled,
+          restKop: restToGiveKop(payoutRow, balanceKop - (r.dueKop - r.givenKop)),
           kind: classify(balanceRow),
         };
       });
