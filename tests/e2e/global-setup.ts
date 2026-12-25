@@ -12,7 +12,8 @@ export default async function globalSetup() {
   for (const suffix of ["", "-wal", "-shm"]) rmSync(`${E2E_DB_URL}${suffix}`, { force: true });
   const db = createDb(E2E_DB_URL);
   migrate(db, { migrationsFolder: "./migrations" });
-  const auth = createAuthService({ db });
+  // The lockout scenarios need their own throw-away accounts, so the two-account limit of the product is lifted here.
+  const auth = createAuthService({ db, accountLimit: ACCOUNTS.length });
   for (const login of ACCOUNTS) await auth.createAccount({ login, password: PASSWORD });
   seedDashboardData(db);
   db.$client.close();

@@ -70,8 +70,8 @@ test("one journey on this screen size: batch → order → shipped → paid → 
   const row = (p: Page) => p.locator("main tr:visible, main li:visible").filter({ hasText: new RegExp(`#${number}(?!\\d)`) });
   await expect(row(page)).toContainText("830,00 ₴");
   await row(page).getByRole("button", { name: "Віддано" }).click();
-  await expect(row(page)).toContainText("віддано");
-  await expect(row(page)).not.toContainText("не віддано");
+  await expect(row(page).locator('[data-status="given"]')).toBeVisible();
+  await expect(row(page).locator('[data-status="not_given"]')).toHaveCount(0);
 
   // The father sees the same balance and the same status.
   const owner = { owed: await owedOn(page), row: clean(await row(page).innerText()) };

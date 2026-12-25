@@ -1146,7 +1146,7 @@
         "tests/server-actions-guard.test.ts"
       ],
       "file": "docs/features/cooling-systems/tasks/t46-review-fix-g7.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T47",

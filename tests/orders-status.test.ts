@@ -3,6 +3,7 @@ import { createInventoryService } from "../src/modules/inventory/app";
 import { createPayoutsService } from "../src/modules/payouts/app";
 import { createOrdersWriteService } from "../src/modules/orders/app/write";
 import { createOrderStatusService } from "../src/modules/orders/app/change-status";
+import { createCancelOrderService } from "../src/modules/orders/app/cancel-order";
 import { AppError } from "../src/shared/errors";
 import { assertBatchInvariant, seedComponent, seedStore } from "./helpers/inventory-fixtures";
 import { seedOrderRow, seedSourceRow } from "./helpers/orders-fixtures";
@@ -121,6 +122,10 @@ describe("order status changes", () => {
       status().setDelivery(orderId, "not_shipped");
       write().updateOrder(orderId, { printWeight: "5" });
       expect(row(orderId)).toMatchObject({ tracking_number: "T9", print_weight_dg: 50 });
+      // «cancelled again»: after undoing «shipped» and editing, the order really can be cancelled, and the stock comes back.
+      createCancelOrderService({ db: t.db, now: clock }).cancelOrder(orderId);
+      expect(row(orderId).cancelled_at).not.toBeNull();
+      expect(inv().getStock().components.find((c) => c.componentId === "fan")!.remaining).toBe(2);
     });
   });
 

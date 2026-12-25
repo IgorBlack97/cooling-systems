@@ -92,7 +92,8 @@ test.describe("AC-04: there are two accounts and they can do exactly the same", 
       await page.goto("/payouts");
       const row = page.locator("main tr:visible, main li:visible").filter({ hasText: new RegExp(`#${number}(?!\\d)`) });
       await row.getByRole("button", { name: "Віддано" }).click();
-      await expect(row).toContainText("віддано");
+      await expect(row.locator('[data-status="given"]')).toBeVisible();
+      await expect(row.locator('[data-status="not_given"]')).toHaveCount(0);
       expect(clean(await row.innerText())).toContain("165,00 ₴"); // 500 × 0,93 − 200 − 100
     });
   }

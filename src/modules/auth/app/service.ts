@@ -34,14 +34,15 @@ const MIN_PASSWORD_LENGTH = 8;
 const normalizeLogin = (login: string) => login.trim().toLowerCase();
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
-export type AuthDeps = { db: Db; now?: () => Date };
+/** `accountLimit` is for test setups that need extra accounts (the lockout checks of the end-to-end run); the product keeps two. */
+export type AuthDeps = { db: Db; now?: () => Date; accountLimit?: number };
 
 // Verified for unknown logins so that they cost the same time as a wrong password.
 // One per process: `auth()` builds a service per call, the hash must not be recomputed each time.
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword(randomBytes(16).toString("hex")));
 
-export function createAuthService({ db, now = () => new Date() }: AuthDeps) {
+export function createAuthService({ db, now = () => new Date(), accountLimit = ACCOUNT_LIMIT }: AuthDeps) {
   function assertPassword(password: string): void {
     if (password.length < MIN_PASSWORD_LENGTH) {
       throw validationError("password", `Пароль має містити щонайменше ${MIN_PASSWORD_LENGTH} символів`);
@@ -54,8 +55,8 @@ export function createAuthService({ db, now = () => new Date() }: AuthDeps) {
       if (login === "") throw validationError("login", "Вкажіть логін");
       assertPassword(input.password);
       if (findAccountByLogin(db, login)) throw validationError("login", "Такий логін уже існує");
-      if (countAccounts(db) >= ACCOUNT_LIMIT) {
-        throw new AppError("auth.account_limit", `У системі лише ${ACCOUNT_LIMIT} акаунти: третій створити не можна`);
+      if (countAccounts(db) >= accountLimit) {
+        throw new AppError("auth.account_limit", `У системі лише ${accountLimit} акаунти: третій створити не можна`);
       }
       const passwordHash = await hashPassword(input.password);
       const stamp = now().toISOString();

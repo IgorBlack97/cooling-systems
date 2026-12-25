@@ -59,11 +59,32 @@ test("AC-70: taking the «віддано» mark off makes the payout owed again"
   const base = await owedKop(page);
   const id = makeOrder({ ...SALE_681, payment: "paid", given: true });
   expect(await owedKop(page)).toBe(base);
-  await expect(rowOf(page, id)).toContainText("віддано");
+  await expect(rowOf(page, id).locator('[data-status="given"]')).toBeVisible();
 
   await rowOf(page, id).getByRole("button", { name: "Зняти відмітку" }).click();
   await expect(rowOf(page, id)).toContainText("не віддано");
   await expect.poll(async () => kopOf(await page.locator("div", { hasText: /^Належить Батькові/ }).last().innerText())).toBe(base + KOP_681);
+});
+
+test("AC-71 / AC-54: an order paid again after a cancelled one does not wipe the given money: the 681 ₴ stays on its own row", async ({ page }) => {
+  const base = await owedKop(page);
+  const first = makeOrder({ ...SALE_681, payment: "paid", given: true });
+  await page.goto("/payouts");
+  await expect(rowOf(page, first).locator('[data-status="given"]')).toBeVisible();
+  await expect(rowOf(page, first)).toContainText("681,00 ₴");
+
+  // Taking the payment off and paying again through the screens: the 681 ₴ already handed over is not wiped,
+  // so the same payout is still covered and nothing is owed for it a second time (ADR-0006).
+  await page.goto(`/orders/${first}`);
+  await page.getByRole("link", { name: "Зняти оплату" }).click();
+  await page.getByRole("button", { name: "Так, зняти оплату" }).click();
+  await page.getByRole("button", { name: "Відмітити оплачено" }).click();
+  expect(await owedKop(page)).toBe(base);
+  await expect(rowOf(page, first)).toContainText("681,00 ₴");
+  // Pressing «Віддано» now hands over nothing more: the balance does not move and the row is marked given.
+  await rowOf(page, first).getByRole("button", { name: "Віддано" }).click();
+  await expect(rowOf(page, first).locator('[data-status="given"]')).toBeVisible();
+  expect(await owedKop(page)).toBe(base);
 });
 
 test("AC-27: the payout of an unpaid order is listed apart as expected and is not part of what is owed", async ({ page }) => {

@@ -11,6 +11,15 @@ function serverActionFiles(dir: string): string[] {
   });
 }
 
+/** Every source file under a directory, tests excluded. */
+function allSources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return allSources(path);
+    return /\.(ts|tsx)$/.test(name) && !/\.test\./.test(name) ? [path] : [];
+  });
+}
+
 /** The one action that must work without a session: it creates the session. */
 const PUBLIC = new Set(["src/app/login/actions.ts"]);
 
@@ -22,6 +31,25 @@ describe("Server Actions check the session themselves (ADR-0001, ADR-0003, AC-02
     for (const expected of ["stock", "orders", "orders/[id]", "payouts", "settings", "catalogs"]) {
       expect(names, expected).toContain(`src/app/(app)/${expected}/actions.ts`);
     }
+  });
+
+  it("review G7: no action hides from the check: no `export const x = async`, no re-exported function, no inline \"use server\" outside these files", () => {
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      expect(text, `${file}: export const … = async`).not.toMatch(/^export const \w+\s*=\s*(async|\()/m);
+      expect(text, `${file}: export default`).not.toMatch(/^export default/m);
+      expect(text, `${file}: export { … } list`).not.toMatch(/^export\s*\{/m);
+      expect(text, `${file}: export async function*`).not.toMatch(/^export async function\s*\*/m);
+    }
+    const inline = allSources("src/app").filter((f) => !serverActionFiles("src/app").includes(f) && /["']use server["']/.test(readFileSync(f, "utf8")));
+    expect(inline, "a file with an inline \"use server\" that is not a whole-file action module").toEqual([]);
+  });
+
+  it("review G7: the only public action is loginAction, and it is the only export of the login actions file", () => {
+    const text = readFileSync("src/app/login/actions.ts", "utf8");
+    const exported = [...text.matchAll(/^export (?:async function|const|function) (\w+)/gm)].map((m) => m[1]);
+    expect(exported).toEqual(["loginAction"]);
+    expect([...PUBLIC]).toEqual(["src/app/login/actions.ts"]);
   });
 
   for (const file of files) {

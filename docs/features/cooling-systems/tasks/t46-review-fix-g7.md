@@ -8,8 +8,8 @@ acs: ["AC-71", "AC-54", "AC-68", "AC-55", "AC-02", "AC-25"]
 files_hint: ["tests/e2e", "tests/orders-status.test.ts", "tests/server-actions-guard.test.ts"]
 owner: "Igor Black"
 estimate: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T46 — Підсилити тести: e2e AC-71/54/68/55, перевірка «віддано» що може впасти, охоронець Server Actions

@@ -141,6 +141,16 @@ test("AC-11: a newer batch can be chosen instead of the proposed oldest one and 
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
 });
 
+test("AC-68: a manual choice of no batch is not turned into FIFO: no figures are shown and saving is refused", async ({ page }) => {
+  await addComponent(page, "Радіатор", "1");
+  await page.getByRole("button", { name: "Обрати іншу партію" }).click();
+  await page.getByLabel("Радіатор: партія 07.12.2026, взяти").fill("");
+  await fillSale(page, { source: "ОЛХ", amount: "100" });
+  await expect(calc(page)).toContainText("Розрахунок буде, коли склад покриє кількість");
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await expect(page).not.toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+});
+
 test("AC-12: the exhausted batch is not offered and a batch with 1 left for 3 needed says to take 2 more from another", async ({ page }) => {
   await addComponent(page, "Радіатор", "3");
   await page.getByRole("button", { name: "Обрати іншу партію" }).click();
