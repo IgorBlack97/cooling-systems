@@ -12,3 +12,7 @@ if (!new URL(url).pathname.endsWith("_test")) {
 }
 
 process.env.DATABASE_URL = url;
+
+// A server started by a test must never reach the real group, whatever .env holds.
+process.env.TELEGRAM_BOT_TOKEN = "";
+process.env.TELEGRAM_CHAT_ID = "";

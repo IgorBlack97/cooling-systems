@@ -1,7 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import { getPool } from "@/shared/db";
-
-export type SenderState = "off" | "on" | "bad_settings" | "group_unavailable";
+import type { SenderState } from "../domain/startup";
 
 export type Sender = {
   state: SenderState;

@@ -148,12 +148,13 @@ test("removes a row only while its card was never accepted", async () => {
   expect(await listCards()).toMatchObject([{ orderId: sent }]);
 });
 
-test("forgets every card when the group changes (AC-12c)", async () => {
-  await makeCard(await makeOrder(), { message_id: 1 });
+test("forgets every card and the group when the group changes (AC-12c)", async () => {
+  await recordSuccess(await makeOrder(), 1, "Text", "-100000");
 
   await forgetAllCards();
 
   expect(await listCards()).toEqual([]);
+  expect((await getSender()).chatId).toBeNull();
 });
 
 test("reads and writes the state of the sender", async () => {

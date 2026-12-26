@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/worker/start.ts", "src/modules/notificat
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: "—"
+status: "done"
+step: "COMMIT"
 ---
 
 # T9 — Запустити цикл відправника з правилами ввімкнення, темпом і загальними збоями

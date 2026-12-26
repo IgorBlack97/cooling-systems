@@ -71,8 +71,12 @@ export async function removeUnsentCard(orderId: number) {
   await getPool().execute("DELETE FROM notification_cards WHERE order_id = ? AND message_id IS NULL", [orderId]);
 }
 
+// Another group has accepted none of the cards yet.
 export async function forgetAllCards() {
-  await getPool().execute("DELETE FROM notification_cards");
+  await withTransaction(async (connection) => {
+    await connection.execute("DELETE FROM notification_cards");
+    await connection.execute("UPDATE notification_sender SET chat_id = NULL WHERE id = 1");
+  });
 }
 
 export async function dismissWarning(orderId: number, now: Date) {

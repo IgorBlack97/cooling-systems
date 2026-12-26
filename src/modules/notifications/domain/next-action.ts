@@ -48,3 +48,15 @@ export function nextAction(
   }
   return best;
 }
+
+// The orders that lag when Telegram cannot be reached. A lost card has a warning of its own.
+export function waitingOrderIds(orders: CardOrder[], cards: Card[]): number[] {
+  const byOrder = new Map(cards.map((card) => [card.orderId, card]));
+  return orders
+    .filter((order) => {
+      const card = byOrder.get(order.id);
+      const kind = actionFor(order, card, 0)?.kind;
+      return !card?.lostAt && (kind === "send" || kind === "edit");
+    })
+    .map((order) => order.id);
+}

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { CardOrder } from "@/modules/orders";
 import type { Card } from "./card";
 import { cardText } from "./card-text";
-import { nextAction } from "./next-action";
+import { nextAction, waitingOrderIds } from "./next-action";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 const CHANGED = new Date("2026-12-10T11:00:00Z");
@@ -115,4 +115,15 @@ test("clears the lag of a card that no longer needs an edit", () => {
     kind: "settle",
     orderId: 1,
   });
+});
+
+test("counts the orders whose cards wait for a request, without the lost ones (AC-10)", () => {
+  const orders = [order(1), order(2, { ttn: "TEST-0002" }), order(3), order(4, { updatedAt: NOW }), order(5, { deletedAt: NOW })];
+  const cards = [
+    card(order(1)),
+    card(order(2)),
+    card(order(4), { lostAt: CHANGED, triedOrderUpdatedAt: CHANGED }),
+  ];
+
+  expect(waitingOrderIds(orders, cards)).toEqual([2, 3]);
 });
