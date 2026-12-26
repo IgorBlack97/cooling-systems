@@ -24,7 +24,7 @@ export function cardText(order: CardOrder): string {
     .filter(Boolean)
     .join("\n");
   // An empty line keeps the state apart from what the order is.
-  return `${details}\n\n${order.deletedAt ? "🗑 Видалено" : `Стан: ${stateText(order)}`}`;
+  return `${details}\n\n${order.deletedAt ? "🗑  Видалено" : `Стан: ${stateText(order)}`}`;
 }
 
 // Makes the tracking number of a card a link. It is read from the text itself,

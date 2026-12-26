@@ -43,7 +43,7 @@ test("names the carrier the tracking number looks like", () => {
 test("says a deleted order is deleted instead of its state (AC-05)", () => {
   const deleted: CardOrder = { ...order, status: "cancelled", deletedAt: new Date() };
 
-  expect(cardText(deleted)).toBe("Замовлення №12\nКомплект: Kit 92\nТТН: TEST-0001\n\n🗑 Видалено");
+  expect(cardText(deleted)).toBe("Замовлення №12\nКомплект: Kit 92\nТТН: TEST-0001\n\n🗑  Видалено");
 });
 
 test("links the tracking number to the page of its carrier", () => {
