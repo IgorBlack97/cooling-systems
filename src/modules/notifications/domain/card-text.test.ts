@@ -36,6 +36,10 @@ test("says nothing about a payment before the order is done", () => {
   expect(cardText({ ...order, status: "shipped", paidAt: new Date() })).toMatch(/\nСтан: Відправлене$/);
 });
 
+test("names the carrier the tracking number looks like", () => {
+  expect(cardText({ ...order, ttn: "20450000000000" })).toMatch(/\nТТН: 20450000000000 \(Нова пошта\)\n/);
+});
+
 test("says a deleted order is deleted instead of its state (AC-05)", () => {
   const deleted: CardOrder = { ...order, status: "cancelled", deletedAt: new Date() };
 
