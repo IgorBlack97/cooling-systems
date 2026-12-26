@@ -48,7 +48,11 @@ pnpm test:e2e            # проходи в браузері, потреби т
 ## Застосунок Home Assistant
 
 `Dockerfile` збирає CRM разом із MySQL, опис і налаштування лежать у `home-assistant/cooling_crm/`.
-Перевірити збірку: `docker build --platform linux/amd64 -t cooling-crm .`
+Перевірити збірку: `docker build -t cooling-crm . && docker/smoke.sh cooling-crm`
+
+Пуш у `main` запускає тести, збирає образ і оголошує нову версію в гілці `home-assistant-app`.
+Цю гілку повністю перезаписує GitHub Actions, вручну її не змінюють. Адреса для Home Assistant:
+`https://github.com/IgorBlack97/cooling-systems#home-assistant-app`
 
 ## Дані
 

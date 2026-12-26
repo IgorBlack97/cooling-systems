@@ -1,4 +1,5 @@
 name: Cooling CRM
+# Replaced by the deploy job; see docker/publish-app.sh.
 version: "0.1.0"
 slug: cooling_crm
 description: Замовлення, склад і розрахунки з підрядником
