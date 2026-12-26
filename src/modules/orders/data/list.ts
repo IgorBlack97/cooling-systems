@@ -9,9 +9,10 @@ export async function listOrders(filters: ListFilters): Promise<Order[]> {
   const values: string[] = [];
 
   if (filters.search) {
-    const pattern = `%${filters.search.replace(/[\\%_]/g, "\\$&")}%`;
-    where.push("(ttn LIKE ? OR customer_name LIKE ?)");
-    values.push(pattern, pattern);
+    const pattern = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+    // A number copied from a card comes in groups, so spaces do not count in a tracking number.
+    where.push("(REPLACE(ttn, ' ', '') LIKE ? OR customer_name LIKE ?)");
+    values.push(pattern(filters.search.replace(/\s/g, "")), pattern(filters.search));
   }
   if (filters.status === "in_work") {
     where.push("status IN ('accepted', 'shipped')");

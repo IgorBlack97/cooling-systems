@@ -32,6 +32,15 @@ test("the orders in work are the accepted and the shipped ones", async () => {
   expect((await listOrders({ status: "in_work" })).map((order) => order.id)).toEqual([shipped, accepted]);
 });
 
+test("a tracking number is found whether it is typed with spaces or without", async () => {
+  const plain = await makeOrder({ ttn: "20450000000000" });
+  const spaced = await makeOrder({ ttn: "0 5000 0000 0000" });
+  const found = async (search: string) => (await listOrders({ search })).map((order) => order.id);
+
+  expect(await found("20 4500 0000 0000")).toEqual([plain]);
+  expect(await found("0500000000000")).toEqual([spaced]);
+});
+
 test("counts live orders by colour", async () => {
   expect(await countTones()).toEqual({ waiting: 0, shipped: 0, done: 0, paid: 0, cancelled: 0 });
   await makeOrder();
