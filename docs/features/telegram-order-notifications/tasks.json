@@ -75,7 +75,7 @@
         "src/modules/notifications/domain/card-text.test.ts"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/card-text.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T5",

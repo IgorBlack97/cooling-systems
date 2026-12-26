@@ -1,0 +1,30 @@
+import { expect, test } from "vitest";
+import type { CardOrder } from "@/modules/orders";
+import { cardText } from "./card-text";
+
+const order: CardOrder = {
+  id: 12,
+  status: "accepted",
+  ttn: "TEST-0001",
+  kitName: "Kit 92",
+  deletedAt: null,
+  updatedAt: new Date("2026-12-01T10:00:00Z"),
+};
+
+test("shows the number, the kit name, the tracking number and the state (AC-02)", () => {
+  expect(cardText(order)).toBe("Замовлення №12\nКомплект: Kit 92\nТТН: TEST-0001\nСтан: Прийняте");
+});
+
+test("leaves the kit line out when the order has no kit name", () => {
+  expect(cardText({ ...order, kitName: null })).toBe("Замовлення №12\nТТН: TEST-0001\nСтан: Прийняте");
+});
+
+test("names the cancelled state", () => {
+  expect(cardText({ ...order, status: "cancelled" })).toMatch(/\nСтан: Скасоване$/);
+});
+
+test("says a deleted order is deleted instead of its state (AC-05)", () => {
+  const deleted: CardOrder = { ...order, status: "cancelled", deletedAt: new Date() };
+
+  expect(cardText(deleted)).toBe("Замовлення №12\nКомплект: Kit 92\nТТН: TEST-0001\nВидалено");
+});

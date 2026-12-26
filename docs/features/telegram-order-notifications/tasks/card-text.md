@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/domain/card-text.ts", "src/modules/notif
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T4 — Скласти текст картки замовлення
