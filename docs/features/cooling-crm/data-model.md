@@ -202,7 +202,7 @@ erDiagram
 
 ### `notification_cards` (aggregate root, модуль `notifications`)
 
-Стан Картки замовлення: не більше одного рядка на замовлення. Рядок з'являється після першої спроби надіслати картку, вдалої чи ні.
+Стан Картки замовлення: не більше одного рядка на замовлення. Рядок з'являється перед першою спробою надіслати картку (або разом із загальним збоєм, коли картка чекає).
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -210,7 +210,7 @@ erDiagram
 | `order_id` | BIGINT UNSIGNED | NOT NULL, UNIQUE, FK → `orders(id)` | замовлення ніколи не стираються |
 | `message_id` | BIGINT UNSIGNED | NULL | номер повідомлення в Telegram; NULL — картку ще не прийнято |
 | `sent_text` | VARCHAR(1024) | NULL | останній прийнятий текст; назва (255) і ТТН (64) з підписами вміщаються |
-| `unconfirmed` | BOOLEAN | NOT NULL DEFAULT FALSE | редагування почато, відповіді ще немає (AC-04) |
+| `unconfirmed` | BOOLEAN | NOT NULL DEFAULT FALSE | запит (надсилання чи редагування) почато, успіху ще не записано (AC-04) |
 | `failed_since` | DATETIME | NULL | перша невдала спроба; понад 15 хвилин — відставання (AC-10) |
 | `retry_at` | DATETIME | NULL | відкладення лише цієї картки (AC-09) |
 | `error` | VARCHAR(255) | NULL | причина відставання, без ключа бота |
@@ -230,7 +230,7 @@ erDiagram
 | `state` | ENUM | NOT NULL DEFAULT `off` | `off`, `on`, `bad_settings`, `group_unavailable` |
 | `error` | VARCHAR(255) | NULL | причина для попередження, без ключа бота (AC-11b, AC-12) |
 | `quiet_up_to_order_id` | BIGINT UNSIGNED | NOT NULL DEFAULT 0 | межа тихих карток: `id` не більше неї надсилаються без звуку; без FK, 0 — межі немає |
-| `chat_id` | VARCHAR(64) | NULL | остання група, яка прийняла картку; рядком, як у налаштуваннях |
+| `chat_id` | VARCHAR(64) | NULL | остання група, яка прийняла картку; рядком, як у налаштуваннях. NULL — ще жодна не прийняла; так само після зміни групи, доки нова не прийме першу картку |
 
 Правила запису в ці дві таблиці — у [моделі даних telegram-order-notifications](../telegram-order-notifications/data-model.md).
 

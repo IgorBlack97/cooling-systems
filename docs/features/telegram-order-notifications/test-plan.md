@@ -48,7 +48,7 @@ CRM на сервері веде в групі Telegram по одній карт
 | AC-10 | lag warning appears only after 15 minutes and counts waiting cards | unit | До 15 хвилин немає; після — кількість і причина. |
 | AC-10 | a general outage marks every waiting card as lagging | integration | Відставання записане всім, хто чекає, а не лише пробуваній картці. |
 | AC-10 | orders list shows the lag warning and drops it after catch-up | e2e-through-UI | Попередження з кількістю й причиною; після наздоганяння та перезавантаження його немає. |
-| AC-11 | missing or uneditable message is classified as a lost card | unit | Відповідь дає клас «втрачена», а не відмову всієї групи. |
+| AC-11 | any refusal to edit one card makes it lost | integration | Картка втрачена, а не відкладена; стан групи не змінюється. |
 | AC-11 | lost card gets no replacement and is retried only after the next order change | integration | Нового повідомлення немає; без зміни повторів немає; після зміни спроба є, невдача повертає прибране попередження. |
 | AC-11 | owner dismisses a lost-card warning and it stays dismissed | e2e-through-UI | Номер замовлення видно; після прибирання й перезавантаження попередження немає. |
 | AC-11b | group-wide refusal is not treated as a lost card | unit | Прибраний бот і перетворення на супергрупу дають клас «група недоступна». |
