@@ -53,3 +53,45 @@ test("a dismissed warning of a lost card does not come back (AC-11)", async () =
 
   expect(await warning.count()).toBe(0);
 });
+
+test("the lag warning goes once the CRM has caught up (AC-10)", async () => {
+  await setSenderState({ state: "on" });
+  const id = await makeOrder();
+  await makeCard(id, { failed_since: hourAgo(), error: "Bad Gateway" });
+  const page = await app.open("/orders");
+  const warning = page.getByText("Відстає карток: 1");
+  await see(warning);
+
+  await getPool().query("UPDATE notification_cards SET failed_since = NULL, error = NULL, message_id = 1");
+  await page.reload();
+  await see(page.getByRole("heading", { name: "Замовлення" }));
+
+  expect(await warning.count()).toBe(0);
+});
+
+test("without settings the list shows no warning (AC-12)", async () => {
+  await makeCard(await makeOrder(), { failed_since: hourAgo(), error: "Bad Gateway" });
+  await makeCard(await makeOrder(), { message_id: 1, lost_at: hourAgo() });
+
+  const page = await app.open("/orders");
+  await see(page.getByRole("heading", { name: "Замовлення" }));
+
+  expect(await page.getByText("Відстає карток").count()).toBe(0);
+  expect(await page.getByText("Картку замовлення").count()).toBe(0);
+});
+
+test("a dismissal that fails keeps the warning and says why (AC-11)", async () => {
+  await setSenderState({ state: "on" });
+  const lost = await makeOrder();
+  await makeCard(lost, { message_id: 1, lost_at: hourAgo() });
+  const page = await app.open("/orders");
+  const warning = page.getByText(`Картку замовлення №${lost} втрачено`);
+  await see(warning);
+  // The request never reaches the server, as when the application cannot answer.
+  await page.route("**/*", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+
+  await page.getByRole("button", { name: "Прибрати" }).click();
+
+  await see(page.getByText("Не вдалося зв'язатися з базою."));
+  expect(await warning.count()).toBe(1);
+});

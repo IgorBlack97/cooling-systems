@@ -1,30 +1,36 @@
 #!/usr/bin/env bash
 # Starts the image with an empty database, the way Home Assistant does, and checks that
 # the migrations pass, that nothing opens without signing in, and that signing in works.
+# A second start checks that the notification settings reach the CRM.
 set -euo pipefail
 
 image=${1:?usage: docker/smoke.sh <image>}
-name="cooling-crm-smoke-$$"
+base="cooling-crm-smoke-$$"
 
 cleanup() {
-  docker rm -f "$name" >/dev/null 2>&1 || true
-  docker volume rm "$name" >/dev/null 2>&1 || true
+  for name in "$base" "$base-telegram"; do
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    docker volume rm "$name" >/dev/null 2>&1 || true
+  done
 }
 trap cleanup EXIT
 
 # A throwaway account that lives only in this container.
 options='{"hostname":"crm.example.com","users":[{"login":"owner","password":"smoke-test-only"}]}'
-docker volume create "$name" >/dev/null
-docker run --rm -v "$name:/data" "$image" node -e \
-  'require("node:fs").writeFileSync("/data/options.json", process.argv[1])' "$options"
-docker run -d --init --name "$name" -e TZ=Europe/Kyiv -v "$name:/data" "$image" >/dev/null
+# Half of the Telegram settings: the CRM reports it in the order list and asks Telegram nothing.
+half="${options%\}},\"telegram_chat_id\":\"-100000\"}"
+report="Неправильні налаштування Telegram"
 
 # Exits with 1 while the CRM does not answer yet; otherwise prints what is wrong, or "ok".
 check='
 const { request } = require("node:http");
 const send = (method, path, headers = {}, body = "") => new Promise((resolve, reject) => {
   const options = { host: "127.0.0.1", port: 4888, method, path, headers: { host: "crm.example.com", ...headers } };
-  request(options, (response) => { response.resume(); resolve(response); }).on("error", reject).end(body);
+  request(options, (response) => {
+    let text = "";
+    response.setEncoding("utf8").on("data", (chunk) => (text += chunk));
+    response.on("end", () => resolve(Object.assign(response, { body: text })));
+  }).on("error", reject).end(body);
 });
 (async () => {
   const stranger = await send("GET", "/orders");
@@ -37,21 +43,38 @@ const send = (method, path, headers = {}, body = "") => new Promise((resolve, re
   const cookie = login.headers["set-cookie"]?.[0].split(";")[0];
   if (!cookie) return `/api/login: ${login.statusCode} ${login.headers.location}`;
   const orders = await send("GET", "/orders", { cookie });
-  return orders.statusCode === 200 ? "ok" : `/orders with a session: ${orders.statusCode}`;
+  if (orders.statusCode !== 200) return `/orders with a session: ${orders.statusCode}`;
+  const [report, expected] = process.argv.slice(1);
+  if (orders.body.includes(report) === (expected === "yes")) return "ok";
+  // The sender records its state shortly after the start, so a missing report is asked again.
+  if (expected === "yes") process.exit(1);
+  return "a Telegram warning without Telegram settings";
 })().then(console.log, () => process.exit(1));'
-for _ in $(seq 60); do
-  if result=$(docker exec "$name" node -e "$check" 2>/dev/null); then
-    if [ "$result" = ok ]; then
-      docker stop -t 60 "$name" >/dev/null
-      code=$(docker inspect -f '{{.State.ExitCode}}' "$name")
-      [ "$code" = 0 ] && echo "The image works" && exit 0
-      echo "The app stopped with code $code"
+# Starts the image with these options and runs the check until it has an answer.
+start_and_check() {
+  local name=$1 options=$2 expected=$3 result code
+  docker volume create "$name" >/dev/null
+  docker run --rm -v "$name:/data" "$image" node -e \
+    'require("node:fs").writeFileSync("/data/options.json", process.argv[1])' "$options"
+  docker run -d --init --name "$name" -e TZ=Europe/Kyiv -v "$name:/data" "$image" >/dev/null
+  for _ in $(seq 60); do
+    if result=$(docker exec "$name" node -e "$check" "$report" "$expected" 2>/dev/null); then
+      if [ "$result" = ok ]; then
+        docker stop -t 60 "$name" >/dev/null
+        code=$(docker inspect -f '{{.State.ExitCode}}' "$name")
+        [ "$code" = 0 ] && return 0
+        echo "The app stopped with code $code"
+        break
+      fi
+      echo "$result"
       break
     fi
-    echo "$result"
-    break
-  fi
-  sleep 1
-done
-docker logs "$name"
-exit 1
+    sleep 1
+  done
+  docker logs "$name"
+  return 1
+}
+
+start_and_check "$base" "$options" no
+start_and_check "$base-telegram" "$half" yes
+echo "The image works"
