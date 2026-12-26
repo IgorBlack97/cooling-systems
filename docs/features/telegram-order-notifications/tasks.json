@@ -223,7 +223,7 @@
         "tests/e2e/card-warnings.test.ts"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/card-warnings.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T11",

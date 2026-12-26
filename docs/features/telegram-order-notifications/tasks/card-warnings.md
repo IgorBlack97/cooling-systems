@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/domain/warnings.ts", "src/modules/notifi
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T10 — Показати попередження про картки у списку замовлень
