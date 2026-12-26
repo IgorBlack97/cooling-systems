@@ -56,7 +56,7 @@
         "tests/integration/"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/module-skeleton.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T4",

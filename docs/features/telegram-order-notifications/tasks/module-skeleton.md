@@ -9,8 +9,8 @@ files_hint: ["src/instrumentation.ts", "src/modules/notifications/index.ts", "sr
 owner: "Igor Black"
 estimate: "M"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T3 — Створити каркас модуля notifications і довести, що збірка приймає запуск відправника
