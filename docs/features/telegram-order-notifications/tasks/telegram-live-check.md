@@ -9,8 +9,8 @@ files_hint: ["docs/features/telegram-order-notifications/_audit/telegram-live-ch
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "blocked"
-step: "SELECT — потрібні бот і тестова група від Власника"
+status: "done"
+step: "COMMIT"
 ---
 
 # T1 — Перевірити живим тестом редагування карток у справжній групі Telegram
