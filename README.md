@@ -61,8 +61,10 @@ pnpm test:e2e            # проходи в браузері, потреби т
 
 ## Дані
 
-Дані лежать у Docker volume `cooling-crm_db-data`. Резервних копій немає:
+Локальні дані лежать у Docker volume `cooling-crm_db-data`. Їхніх резервних копій немає:
 **`docker compose down -v` або видалення volume стирає все.**
 
 Паролі з `.env` застосовуються лише під час створення volume. Зміна `.env` пізніше
 не змінює пароль у базі.
+
+Сервер, його резервні копії та перенесення даних: [docs/operations.md](docs/operations.md).

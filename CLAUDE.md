@@ -1,7 +1,12 @@
 # cooling-crm
 
-A local CRM for a single user. The UI is in Ukrainian; code and comments are in English.
-Full rules: `docs/architecture-map.md` and `docs/adr/`.
+A CRM that runs on the owner's computer and, with its own separate database, as a Home Assistant app.
+The UI is in Ukrainian; code and comments are in English.
+
+Read before working on:
+- structure and rules: `docs/architecture-map.md`, `docs/adr/`
+- tables and columns: `docs/features/cooling-crm/data-model.md` (update it with every migration)
+- the server, releases, backups, moving data: `docs/operations.md`
 
 ## Commands
 
@@ -38,4 +43,6 @@ Full rules: `docs/architecture-map.md` and `docs/adr/`.
   of a user from the app configuration (`src/proxy.ts`, ADR 0005); only the login page is open. Publish no ports;
   MySQL stays inside.
 - `.dockerignore` lists what may enter the image; never allow `.env` or `private-data/`.
-- Real data (`private-data/`, `*.xlsx`, `.env`) never goes into git.
+- A push to `main` releases a new version to the server, and its migrations change real data.
+- Real data (`private-data/`, `*.xlsx`, `.env`) never goes into git. Neither do the address of the CRM,
+  passwords, or the schedule and location of backups; ask the owner if you need them.

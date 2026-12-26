@@ -1,8 +1,8 @@
 ---
 status: current
 mode: greenfield-bootstrap
-updated_at: "2026-12-25"
-reflects_commit: "263426d"
+updated_at: "2026-12-26"
+reflects_commit: "fbd0bc6"
 language: "typescript, node 24"
 build_cmd: "pnpm build"
 test_cmd: "pnpm test"
@@ -13,9 +13,8 @@ frontend: "next.js + react + tailwind + shadcn/ui"
 
 # Architecture map — cooling-systems
 
-> **Цільова** основа проєкту: коду ще немає, його створить `scaffold` за
-> `docs/features/_scaffold/tasks.json`. Шляхи й команди нижче — вирішені, але ще не наявні у репозиторії.
-> Після появи коду онови карту командою `survey`.
+> Стан коду на коміт із `reflects_commit`. Таблиці й колонки описує [data-model.md](./features/cooling-crm/data-model.md),
+> сервер, випуск версій і резервні копії — [operations.md](./operations.md).
 
 ## Stack
 
@@ -23,19 +22,31 @@ frontend: "next.js + react + tailwind + shadcn/ui"
 - Frameworks: Next.js 16 (App Router), React 19, Tailwind CSS, shadcn/ui, Zod, `decimal.js`
 - Database: MySQL 8.4 в окремому контейнері, драйвер `mysql2`, міграції `dbmate` ([ADR-0003](./adr/0003-use-plain-sql-on-a-dedicated-mysql-container.md))
 - Build / test / lint: `pnpm build`, `pnpm test` (формули, без бази), `pnpm test:integration` (на тестовій базі), `pnpm lint`
-- Run: `pnpm dev` або `pnpm start`, адреса `http://localhost:4888`
+- Run: `pnpm dev` або `pnpm start`, адреса `http://localhost:4888`; на сервері — застосунок Home Assistant (`Dockerfile`, `docker/run.mjs`)
 - Database commands: `pnpm db:up` (контейнер), `pnpm db:migrate`, `pnpm db:rollback`
 
 ## C4 — system as it is
 
 ```mermaid
 C4Container
-    title Target containers of cooling-crm
-    Person(owner, "Власник", "Єдиний користувач")
-    Container(app, "cooling-crm", "Next.js 16, Node 24", "Сторінки, серверні дії, розрахунки, порт 4888")
-    ContainerDb(db, "cooling-crm-db", "MySQL 8.4 у Docker", "Партії, замовлення, налаштування, порт 3307")
+    title Containers of cooling-crm
+    Person(owner, "Власник", "Має доступ до обох середовищ")
+    Person(contractor, "Підрядник", "Лише сервер")
+    System_Boundary(local, "Комп'ютер Власника") {
+        Container(app, "cooling-crm", "Next.js 16, Node 24", "Без входу, порт 4888")
+        ContainerDb(db, "cooling-crm-db", "MySQL 8.4 у Docker", "Порт 3307")
+    }
+    System_Ext(tunnel, "Cloudflare Tunnel", "HTTPS без відкритих портів")
+    System_Boundary(server, "Застосунок Home Assistant, один контейнер") {
+        Container(sapp, "cooling-crm", "Next.js 16, Node 24", "Вхід за логіном і паролем, порт 4888")
+        ContainerDb(sdb, "MySQL", "MySQL 8.4", "/data/mysql, порт 3306 лише всередині")
+    }
     Rel(owner, app, "Браузер, localhost:4888")
     Rel(app, db, "SQL через mysql2, 127.0.0.1:3307")
+    Rel(owner, tunnel, "Браузер")
+    Rel(contractor, tunnel, "Браузер")
+    Rel(tunnel, sapp, "HTTP")
+    Rel(sapp, sdb, "SQL через mysql2, 127.0.0.1:3306")
 ```
 
 ## Module inventory
@@ -46,11 +57,12 @@ C4Container
 | orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук |
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
 | presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
-| shared | `src/shared/` | db/money/ui | з модулів | пул з'єднань, гроші, спільні UI-примітиви |
+| shared | `src/shared/` | db/money/ui/lib | з модулів | пул з'єднань, гроші, спільні UI-примітиви, перевірка входу |
+| вхід | `src/proxy.ts`, `src/shared/lib/access.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
 
 ## Conventions (cited — the rules a new feature must match)
 
-Коду ще немає, тому приклади посилаються на ADR, а не на `file:line`.
+Правила пояснюють ADR; як приклад коду бери модуль `orders` або `inventory`.
 
 - **Module wiring / registration:** `src/app/` містить лише маршрути й збирає сторінку з модуля. Шари модуля: `domain/` (чисті функції й типи, без бази та React), `data/` (SQL), `actions/` (серверні дії: перевірка, транзакція), `ui/` (компоненти) — [ADR-0002](./adr/0002-organise-code-as-feature-modules.md)
 - **Error handling:** серверна дія перевіряє вхід схемою Zod і повертає `{ ok: true, data }` або `{ ok: false, fieldErrors, message }`. Порушення правил домену повертаються цим самим форматом, винятки лишаються для несправностей — [ADR-0002](./adr/0002-organise-code-as-feature-modules.md)
@@ -66,17 +78,18 @@ C4Container
 
 | Store | Engine | Accessed via | Notes |
 |---|---|---|---|
-| `cooling_crm` | MySQL 8.4, Docker | `mysql2`, `127.0.0.1:3307` | робочі дані в окремому named volume; доступна також із MySQL Workbench |
+| `cooling_crm` | MySQL 8.4, Docker | `mysql2`, `127.0.0.1:3307` | локальні дані в named volume `cooling-crm_db-data`; доступна також із MySQL Workbench |
 | `cooling_crm_test` | той самий контейнер | `mysql2` | тести очищують її; робочу базу тести не чіпають |
+| `cooling_crm` на сервері | MySQL 8.4 у контейнері застосунку | `mysql2`, `127.0.0.1:3306` | `/data/mysql`; окремі дані, з локальною базою не синхронізуються |
 
 ## Frontend / UI foundation
 
 - **Component library / design system:** shadcn/ui, копії компонентів у `src/shared/ui/`
 - **Design tokens:** CSS-змінні в `src/app/globals.css`
 - **Styling approach:** Tailwind CSS
-- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog, Form
+- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog; поверх них `form-dialog`, `form-field`, `record-table`, `toast`, `unsaved-guard`, `use-server-action`
 - **State / data-fetching:** серверні компоненти читають дані, серверні дії пишуть; окремого сховища стану немає
-- **Closest UI precedent:** ще немає; перший екран фічі задає зразок
+- **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`
 
 ## Where things live / closest precedents
 
@@ -88,8 +101,9 @@ C4Container
 - Застосунок слухає лише `127.0.0.1:4888`, база — лише `127.0.0.1:3307` (spec AC-25). Входу на комп'ютері Власника немає.
 - На сервері CRM працює як застосунок Home Assistant за Cloudflare Tunnel ([ADR-0004](./adr/0004-publish-as-a-home-assistant-app-behind-cloudflare-access.md)) із власним логіном і паролем: `src/proxy.ts` перевіряє сесію кожного запиту ([ADR-0005](./adr/0005-sign-in-with-a-login-and-password.md)). Ролей ще немає: кожен користувач бачить і змінює все.
 - Контейнер бази стороннього проєкту (`mysql-db`, порт 3306) не використовується.
-- Резервних копій немає (spec §3): `docker compose down -v` або видалення volume стирає всі дані.
-- CRM доступна, лише коли запущений Docker.
+- Пуш у `main` випускає нову версію для сервера, а її міграції змінюють справжні дані ([operations.md](./operations.md)).
+- Локальна база резервних копій не має (spec §3): `docker compose down -v` або видалення volume стирає її. Серверна входить у копію Home Assistant; відновлення з неї ще не пробували.
+- Локальна CRM доступна, лише коли запущений Docker.
 - Реальні дані (`private-data/`, `*.xlsx`, `.env*`) не потрапляють у git.
 
 ## Reconciliation with the authored architecture doc
