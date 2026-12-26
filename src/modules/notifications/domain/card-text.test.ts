@@ -29,7 +29,7 @@ test("marks a done order with a check so it is easy to skip", () => {
 });
 
 test("marks a done and paid order with two checks", () => {
-  expect(cardText({ ...order, status: "done", paidAt: new Date() })).toMatch(/\nСтан: ✅✅ Виконане й виплачене$/);
+  expect(cardText({ ...order, status: "done", paidAt: new Date() })).toMatch(/\nСтан: ✅ ✅ Виконане й виплачене$/);
 });
 
 test("says nothing about a payment before the order is done", () => {

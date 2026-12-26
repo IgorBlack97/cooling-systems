@@ -4,7 +4,7 @@ import { type CardOrder, STATUS_LABELS } from "@/modules/orders";
 // The checks let the reader skip finished orders: one for done, two once it is paid for too.
 function stateText({ status, paidAt }: CardOrder): string {
   if (status !== "done") return STATUS_LABELS[status];
-  return paidAt ? "✅✅ Виконане й виплачене" : `✅ ${STATUS_LABELS.done}`;
+  return paidAt ? "✅ ✅ Виконане й виплачене" : `✅ ${STATUS_LABELS.done}`;
 }
 
 export function cardText(order: CardOrder): string {
