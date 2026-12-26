@@ -169,7 +169,7 @@
         "tests/integration/notification-step.test.ts"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/sync-pass.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T9",

@@ -10,7 +10,7 @@ owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
 status: "todo"
-step: ""
+step: "—"
 ---
 
 # T9 — Запустити цикл відправника з правилами ввімкнення, темпом і загальними збоями

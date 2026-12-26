@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/worker/step.ts", "src/modules/notificati
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T8 — Виконувати один крок синхронізації картки

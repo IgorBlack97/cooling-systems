@@ -1,7 +1,14 @@
+// A failure that is not about one card.
+export type Fault =
+  | { kind: "temporary"; reason: string; retryAfter?: number }
+  | { kind: "bad_settings"; reason: string }
+  | { kind: "group_unavailable"; reason: string };
+
 export type Reply =
   | { kind: "ok"; messageId: number | null }
-  | { kind: "temporary"; reason: string; retryAfter?: number }
-  | { kind: "bad_settings" | "group_unavailable" | "lost" | "card_refused"; reason: string };
+  | Fault
+  | { kind: "lost"; reason: string }
+  | { kind: "card_refused"; reason: string };
 
 type Body = {
   ok?: boolean;
@@ -32,5 +39,5 @@ export function classifyReply(status: number, body: unknown): Reply {
   }
   if (code !== 400) return { kind: "temporary", reason };
   if (UNCHANGED.test(reason)) return { kind: "ok", messageId: null };
-  return { kind: LOST.test(reason) ? "lost" : "card_refused", reason };
+  return LOST.test(reason) ? { kind: "lost", reason } : { kind: "card_refused", reason };
 }
