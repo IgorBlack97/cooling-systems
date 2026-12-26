@@ -24,7 +24,7 @@ updated_at: "2026-12-26"
 | 3 | Статистика → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 5. Out of scope | fog | idea |
 | 4 | Вкладка підрядника → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 3. Users | fog | idea |
 | 5 | Зовнішній хостинг зі входом → see [Not yet specified](#not-yet-specified) | `features/cooling-crm/spec.md` § 8. Open questions | fog | idea |
-| 6 | Картки замовлень у групі Telegram → [`telegram-order-notifications`](./features/telegram-order-notifications/spec.md) | `features/telegram-order-notifications/spec.md` | M | building |
+| 6 | Картки замовлень у групі Telegram → [`telegram-order-notifications`](./features/telegram-order-notifications/spec.md) | `features/telegram-order-notifications/spec.md` | M | shipped |
 
 ## Not yet specified
 
@@ -81,3 +81,4 @@ flowchart LR
 | Step | Shipped | Link |
 |---|---|---|
 | 2 · Облік замовлень | 2026-12-25 | [changelog](./features/cooling-crm/changelog.md) |
+| 6 · Картки в Telegram | 2026-12-26 | [changelog](./features/telegram-order-notifications/changelog.md) |
