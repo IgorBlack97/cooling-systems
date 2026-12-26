@@ -1,6 +1,6 @@
 ---
 status: living
-updated_at: "2026-12-25"
+updated_at: "2026-12-26"
 ---
 
 # Roadmap — cooling-systems
@@ -24,6 +24,7 @@ updated_at: "2026-12-25"
 | 3 | Статистика → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 5. Out of scope | fog | idea |
 | 4 | Вкладка підрядника → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 3. Users | fog | idea |
 | 5 | Зовнішній хостинг зі входом → see [Not yet specified](#not-yet-specified) | `features/cooling-crm/spec.md` § 8. Open questions | fog | idea |
+| 6 | Картки замовлень у групі Telegram → [`telegram-order-notifications`](./features/telegram-order-notifications/spec.md) | `features/telegram-order-notifications/spec.md` | M | spec'd |
 
 ## Not yet specified
 
@@ -62,6 +63,7 @@ flowchart LR
   s2 -->|"статистика рахується з даних замовлень"| s3["3 · Статистика"]
   s2 -->|"показує суми із замовлень"| s4["4 · Вкладка підрядника"]
   s2 -->|"нема чого розміщувати без застосунку"| s5["5 · Хостинг зі входом"]
+  s2 -->|"картки показують замовлення"| s6["6 · Картки в Telegram"]
 ```
 
 ## Execution path
@@ -71,7 +73,8 @@ flowchart LR
 | Wave | Steps | Zone per step (why parallel-safe) | Unlocks |
 |:---:|---|---|---|
 | 1 | 1 | корінь репозиторію, `src/shared/` (new) | 2 |
-| 2 | 2 | `src/modules/` (new), `src/app/` (new), `db/migrations/` (new) | 3, 4, 5 |
+| 2 | 2 | `src/modules/` (new), `src/app/` (new), `db/migrations/` (new) | 3, 4, 5, 6 |
+| 3 | 6 | `src/modules/notifications/` (new), `db/migrations/`, `home-assistant/` | — |
 
 ## Shipped
 
