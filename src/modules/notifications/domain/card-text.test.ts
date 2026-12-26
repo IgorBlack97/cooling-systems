@@ -7,6 +7,7 @@ const order: CardOrder = {
   status: "accepted",
   ttn: "TEST-0001",
   kitName: "Kit 92",
+  paidAt: null,
   deletedAt: null,
   updatedAt: new Date("2026-12-01T10:00:00Z"),
 };
@@ -25,6 +26,14 @@ test("names the cancelled state", () => {
 
 test("marks a done order with a check so it is easy to skip", () => {
   expect(cardText({ ...order, status: "done" })).toMatch(/\nСтан: ✅ Виконане$/);
+});
+
+test("marks a done and paid order with two checks", () => {
+  expect(cardText({ ...order, status: "done", paidAt: new Date() })).toMatch(/\nСтан: ✅✅ Виконане й виплачене$/);
+});
+
+test("says nothing about a payment before the order is done", () => {
+  expect(cardText({ ...order, status: "shipped", paidAt: new Date() })).toMatch(/\nСтан: Відправлене$/);
 });
 
 test("says a deleted order is deleted instead of its state (AC-05)", () => {

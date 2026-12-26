@@ -15,7 +15,7 @@ test("lists every order, deleted ones too, with only what a card needs", async (
 
   const at = new Date("2026-12-01T10:00:00Z");
   expect(await listCardOrders()).toEqual([
-    { id: first, status: "accepted", ttn: "TEST-1", kitName: "Kit", deletedAt: null, updatedAt: at },
-    { id: second, status: "cancelled", ttn: "TEST-1", kitName: null, deletedAt: at, updatedAt: at },
+    { id: first, status: "accepted", ttn: "TEST-1", kitName: "Kit", paidAt: null, deletedAt: null, updatedAt: at },
+    { id: second, status: "cancelled", ttn: "TEST-1", kitName: null, paidAt: null, deletedAt: at, updatedAt: at },
   ]);
 });

@@ -8,7 +8,7 @@ const NOW = new Date("2026-12-10T12:00:00Z");
 const CHANGED = new Date("2026-12-10T11:00:00Z");
 
 function order(id: number, values: Partial<CardOrder> = {}): CardOrder {
-  return { id, status: "accepted", ttn: "TEST-0001", kitName: null, deletedAt: null, updatedAt: CHANGED, ...values };
+  return { id, status: "accepted", ttn: "TEST-0001", kitName: null, paidAt: null, deletedAt: null, updatedAt: CHANGED, ...values };
 }
 
 // A card that already shows the order as it is.
