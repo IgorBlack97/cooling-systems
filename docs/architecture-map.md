@@ -2,7 +2,7 @@
 status: current
 mode: greenfield-bootstrap
 updated_at: "2026-12-26"
-reflects_commit: "fbd0bc6"
+reflects_commit: "4ec729e"
 language: "typescript, node 24"
 build_cmd: "pnpm build"
 test_cmd: "pnpm test"
@@ -37,6 +37,7 @@ C4Container
         ContainerDb(db, "cooling-crm-db", "MySQL 8.4 у Docker", "Порт 3307")
     }
     System_Ext(tunnel, "Cloudflare Tunnel", "HTTPS без відкритих портів")
+    System_Ext(telegram, "Telegram Bot API", "Картки замовлень у групі")
     System_Boundary(server, "Застосунок Home Assistant, один контейнер") {
         Container(sapp, "cooling-crm", "Next.js 16, Node 24", "Вхід за логіном і паролем, порт 4888")
         ContainerDb(sdb, "MySQL", "MySQL 8.4", "/data/mysql, порт 3306 лише всередині")
@@ -47,6 +48,7 @@ C4Container
     Rel(contractor, tunnel, "Браузер")
     Rel(tunnel, sapp, "HTTP")
     Rel(sapp, sdb, "SQL через mysql2, 127.0.0.1:3306")
+    Rel(sapp, telegram, "HTTPS, фонова задача")
 ```
 
 ## Module inventory
@@ -56,6 +58,7 @@ C4Container
 | inventory | `src/modules/inventory/` | domain/data/actions/ui | `src/app/inventory/` | партії п'яти видів запчастин і залишки |
 | orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук |
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
+| notifications | `src/modules/notifications/` | domain/data/worker/actions/ui | `src/instrumentation.ts`, `src/app/orders/` | картки замовлень у групі Telegram і попередження про них |
 | presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
 | shared | `src/shared/` | db/money/ui/lib | з модулів | пул з'єднань, гроші, спільні UI-примітиви, перевірка входу |
 | вхід | `src/proxy.ts`, `src/shared/lib/access.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
@@ -98,6 +101,7 @@ C4Container
 
 ## Constraints & known tech-debt
 
+- Відправник карток — фонова задача в процесі CRM (`src/instrumentation.ts`), розрахована на один екземпляр. Без налаштувань Telegram він нічого не надсилає ([operations.md](./operations.md)).
 - Застосунок слухає лише `127.0.0.1:4888`, база — лише `127.0.0.1:3307` (spec AC-25). Входу на комп'ютері Власника немає.
 - На сервері CRM працює як застосунок Home Assistant за Cloudflare Tunnel ([ADR-0004](./adr/0004-publish-as-a-home-assistant-app-behind-cloudflare-access.md)) із власним логіном і паролем: `src/proxy.ts` перевіряє сесію кожного запиту ([ADR-0005](./adr/0005-sign-in-with-a-login-and-password.md)). Ролей ще немає: кожен користувач бачить і змінює все.
 - Контейнер бази стороннього проєкту (`mysql-db`, порт 3306) не використовується.

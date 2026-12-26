@@ -46,7 +46,7 @@ async function stop(code) {
 
 function readOptions() {
   const options = JSON.parse(readFileSync("/data/options.json", "utf8"));
-  const { hostname, users } = options;
+  const { hostname, users, telegram_bot_token: token, telegram_chat_id: chat } = options;
   if (!hostname || !users?.length || users.some(({ login, password }) => !login?.trim() || !password)) {
     throw new Error("Fill in hostname and users in the app configuration");
   }
@@ -56,7 +56,10 @@ function readOptions() {
   const logins = users.map(({ login }) => login.trim().normalize("NFC").toLowerCase());
   if (new Set(logins).size < logins.length) throw new Error("Two users have the same login");
 
-  return { PUBLIC_HOST: hostname, SESSION_KEY: readSessionKey(), USERS: JSON.stringify(users) };
+  // Not checked here: a mistake in the notification settings must not stop the CRM, which reports it itself.
+  const telegram = { TELEGRAM_BOT_TOKEN: token ?? "", TELEGRAM_CHAT_ID: chat ?? "" };
+
+  return { PUBLIC_HOST: hostname, SESSION_KEY: readSessionKey(), USERS: JSON.stringify(users), ...telegram };
 }
 
 // Signs the sessions. Stored, so an update or a restart does not sign anyone out.

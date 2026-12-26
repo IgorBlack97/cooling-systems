@@ -20,3 +20,5 @@ schema:
   users:
     - login: str
       password: password
+  telegram_bot_token: password?
+  telegram_chat_id: str?
