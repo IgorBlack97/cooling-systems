@@ -1,0 +1,10 @@
+# Everything is left out unless it is listed: .env and private-data must never get into the image.
+*
+!db/migrations
+!docker
+!src
+!next.config.ts
+!package.json
+!pnpm-lock.yaml
+!postcss.config.mjs
+!tsconfig.json

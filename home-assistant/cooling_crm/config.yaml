@@ -1,0 +1,22 @@
+name: Cooling CRM
+version: "0.1.0"
+slug: cooling_crm
+description: Замовлення, склад і розрахунки з підрядником
+arch:
+  - amd64
+# The tag is always the version above.
+image: ghcr.io/igorblack97/cooling-crm
+startup: application
+boot: auto
+# No ports on purpose: the CRM is reached only through the Cloudflared app.
+watchdog: tcp://[HOST]:[PORT:4888]
+# MySQL needs time to write everything down before it stops.
+timeout: 120
+# Stopped during a backup, so the copy of the database is consistent.
+backup: cold
+schema:
+  hostname: match(^[a-z0-9-]+(\.[a-z0-9-]+)+$)
+  access_team: match(^[a-z0-9-]+\.cloudflareaccess\.com$)
+  access_audience: match(^[0-9a-f]{64}$)
+  emails:
+    - email

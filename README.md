@@ -45,6 +45,11 @@ pnpm test:e2e            # проходи в браузері, потреби т
 | Password | `MYSQL_PASSWORD` з `.env` |
 | Schema | `cooling_crm` |
 
+## Застосунок Home Assistant
+
+`Dockerfile` збирає CRM разом із MySQL, опис і налаштування лежать у `home-assistant/cooling_crm/`.
+Перевірити збірку: `docker build --platform linux/amd64 -t cooling-crm .`
+
 ## Дані
 
 Дані лежать у Docker volume `cooling-crm_db-data`. Резервних копій немає:

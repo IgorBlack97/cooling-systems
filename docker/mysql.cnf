@@ -1,0 +1,13 @@
+[mysqld]
+datadir=/data/mysql
+bind-address=127.0.0.1
+mysqlx=OFF
+# Home Assistant sets TZ, but the application reads every DATETIME as UTC.
+default-time-zone=+00:00
+# Root signs in only through the socket and only as the root of this container.
+plugin-load-add=auth_socket.so
+# A small database on a shared machine: keep the memory and the backups small.
+skip-log-bin
+performance-schema=OFF
+innodb-buffer-pool-size=64M
+innodb-redo-log-capacity=32M

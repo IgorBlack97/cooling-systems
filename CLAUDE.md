@@ -33,5 +33,8 @@ Full rules: `docs/architecture-map.md` and `docs/adr/`.
 
 ## Safety
 
-- The app and the database listen on `127.0.0.1` only. There is no login.
+- On the owner's computer the app and the database listen on `127.0.0.1` only. There is no login.
+- In the Home Assistant app (`Dockerfile`, `docker/`, `home-assistant/`) every request must carry a valid
+  Cloudflare Access token of an allowed email (`src/proxy.ts`, ADR 0004). Publish no ports; MySQL stays inside.
+- `.dockerignore` lists what may enter the image; never allow `.env` or `private-data/`.
 - Real data (`private-data/`, `*.xlsx`, `.env`) never goes into git.
