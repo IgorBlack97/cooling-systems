@@ -1,22 +1,30 @@
 import { type CardOrder, carrierName, formatTtn, STATUS_LABELS, trackingUrl } from "@/modules/orders";
 
 // Plain text without parse_mode, so a kit name or a tracking number never needs escaping.
-// The checks let the reader skip finished orders: one for done, two once it is paid for too.
+const STATUS_MARKS: Record<CardOrder["status"], string> = {
+  accepted: "📥",
+  shipped: "🚚",
+  done: "✅",
+  cancelled: "❌",
+};
+
+// The marks tell the states apart at a glance; a done order gets a second one once it is paid for.
 function stateText({ status, paidAt }: CardOrder): string {
-  if (status !== "done") return STATUS_LABELS[status];
-  return paidAt ? "✅ ✅ Виконане й виплачене" : `✅ ${STATUS_LABELS.done}`;
+  if (status === "done" && paidAt) return "✅ ✅ Виконане й виплачене";
+  return `${STATUS_MARKS[status]} ${STATUS_LABELS[status]}`;
 }
 
 export function cardText(order: CardOrder): string {
   const carrier = carrierName(order.ttn);
-  return [
+  const details = [
     `Замовлення №${order.id}`,
     order.kitName && `Комплект: ${order.kitName}`,
     carrier ? `ТТН: ${formatTtn(order.ttn)} (${carrier})` : `ТТН: ${formatTtn(order.ttn)}`,
-    order.deletedAt ? "Видалено" : `Стан: ${stateText(order)}`,
   ]
     .filter(Boolean)
     .join("\n");
+  // An empty line keeps the state apart from what the order is.
+  return `${details}\n\n${order.deletedAt ? "🗑 Видалено" : `Стан: ${stateText(order)}`}`;
 }
 
 // Makes the tracking number of a card a link. It is read from the text itself,

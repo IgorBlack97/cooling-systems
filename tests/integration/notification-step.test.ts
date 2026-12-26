@@ -43,7 +43,7 @@ test("sends the card of a new order with sound, once (AC-01)", async () => {
       method: "sendMessage",
       body: {
         chat_id: CHAT,
-        text: `Замовлення №${id}\nКомплект: Kit 92\nТТН: TEST-1\nСтан: Прийняте`,
+        text: `Замовлення №${id}\nКомплект: Kit 92\nТТН: TEST-1\n\nСтан: 📥 Прийняте`,
         disable_notification: false,
       },
     },
