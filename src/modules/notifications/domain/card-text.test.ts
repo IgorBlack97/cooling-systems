@@ -37,7 +37,7 @@ test("says nothing about a payment before the order is done", () => {
 });
 
 test("names the carrier the tracking number looks like", () => {
-  expect(cardText({ ...order, ttn: "20450000000000" })).toMatch(/\nТТН: 20450000000000 \(Нова пошта\)\n/);
+  expect(cardText({ ...order, ttn: "20450000000000" })).toMatch(/\nТТН: 20 4500 0000 0000 \(Нова пошта\)\n/);
 });
 
 test("says a deleted order is deleted instead of its state (AC-05)", () => {

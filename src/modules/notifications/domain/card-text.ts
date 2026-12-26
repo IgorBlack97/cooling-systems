@@ -1,4 +1,4 @@
-import { type CardOrder, carrierName, STATUS_LABELS } from "@/modules/orders";
+import { type CardOrder, carrierName, formatTtn, STATUS_LABELS } from "@/modules/orders";
 
 // Plain text without parse_mode, so a kit name or a tracking number never needs escaping.
 // The checks let the reader skip finished orders: one for done, two once it is paid for too.
@@ -12,7 +12,7 @@ export function cardText(order: CardOrder): string {
   return [
     `Замовлення №${order.id}`,
     order.kitName && `Комплект: ${order.kitName}`,
-    carrier ? `ТТН: ${order.ttn} (${carrier})` : `ТТН: ${order.ttn}`,
+    carrier ? `ТТН: ${formatTtn(order.ttn)} (${carrier})` : `ТТН: ${formatTtn(order.ttn)}`,
     order.deletedAt ? "Видалено" : `Стан: ${stateText(order)}`,
   ]
     .filter(Boolean)

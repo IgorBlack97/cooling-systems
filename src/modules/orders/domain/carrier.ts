@@ -10,3 +10,9 @@ export function carrierName(ttn: string): string | null {
   const number = ttn.replace(/\s/g, "");
   return FORMATS.find(([format]) => format.test(number))?.[1] ?? null;
 }
+
+// For reading only: digits in fours counted from the end. Other numbers are shown as they were typed.
+export function formatTtn(ttn: string): string {
+  const number = ttn.replace(/\s/g, "");
+  return /^\d+$/.test(number) ? number.replace(/\B(?=(\d{4})+$)/g, " ") : ttn;
+}
