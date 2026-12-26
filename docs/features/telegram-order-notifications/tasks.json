@@ -1,0 +1,277 @@
+{
+  "slug": "telegram-order-notifications",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Перевірити живим тестом редагування карток у справжній групі Telegram",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-03",
+        "AC-11"
+      ],
+      "dod": "у `_audit/telegram-live-check.md` записано: редагування одразу й через 3 доби проходить і без звуку (чи ні), тексти відмов Bot API, поведінка після перетворення на супергрупу; §8 spec оновлено.",
+      "files_hint": [
+        "docs/features/telegram-order-notifications/_audit/telegram-live-check.md",
+        "docs/features/telegram-order-notifications/spec.md"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/telegram-live-check.md",
+      "status": "todo"
+    },
+    {
+      "id": "T2",
+      "title": "Перенести staged-міграції сповіщень у db/migrations",
+      "layer": "migration",
+      "deps": [],
+      "acs": [
+        "AC-07",
+        "AC-12b"
+      ],
+      "dod": "три міграції застосовуються й відкочуються на тестовій базі; `tests/integration/schema.test.ts` бачить дві нові таблиці й рядок відправника; наявні інтеграційні тести зелені.",
+      "files_hint": [
+        "db/migrations/",
+        "docs/features/telegram-order-notifications/migrations/",
+        "tests/integration/fixtures.ts",
+        "tests/integration/schema.test.ts",
+        "docs/features/cooling-crm/data-model.md"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/promote-migrations.md",
+      "status": "todo"
+    },
+    {
+      "id": "T3",
+      "title": "Створити каркас модуля notifications і довести, що збірка приймає запуск відправника",
+      "layer": "wiring",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "`pnpm build` і `docker/smoke.sh` проходять із `src/instrumentation.ts`, який через `index.ts` запускає порожній відправник; інтеграційний тест `listCardOrders` повертає й видалені замовлення.",
+      "files_hint": [
+        "src/instrumentation.ts",
+        "src/modules/notifications/index.ts",
+        "src/modules/notifications/worker/",
+        "src/modules/orders/index.ts",
+        "src/modules/orders/data/cards.ts",
+        "tests/integration/"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/module-skeleton.md",
+      "status": "todo"
+    },
+    {
+      "id": "T4",
+      "title": "Скласти текст картки замовлення",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-05"
+      ],
+      "dod": "unit-тести: текст містить лише номер, назву (якщо є), ТТН і стан; для видаленого замовлення «Видалено» замість стану.",
+      "files_hint": [
+        "src/modules/notifications/domain/card-text.ts",
+        "src/modules/notifications/domain/card-text.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/card-text.md",
+      "status": "todo"
+    },
+    {
+      "id": "T5",
+      "title": "Вирішувати чистою функцією, яку картку обробляти наступною",
+      "layer": "domain",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-01b",
+        "AC-04",
+        "AC-06",
+        "AC-07",
+        "AC-09",
+        "AC-11"
+      ],
+      "dod": "unit-тести черговості (нова зі звуком, редагування, тихі від старіших), відкладення, втраченої картки та видаленого замовлення проходять.",
+      "files_hint": [
+        "src/modules/notifications/domain/card.ts",
+        "src/modules/notifications/domain/next-action.ts",
+        "src/modules/notifications/domain/next-action.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/next-action.md",
+      "status": "todo"
+    },
+    {
+      "id": "T6",
+      "title": "Додати клієнт Bot API і розбір його відмов",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-11",
+        "AC-11b",
+        "AC-12"
+      ],
+      "dod": "unit-тести розбирають кожен клас відповіді; жодне повідомлення про помилку клієнта не містить ключа бота.",
+      "files_hint": [
+        "src/modules/notifications/data/telegram.ts",
+        "src/modules/notifications/domain/telegram-reply.ts",
+        "src/modules/notifications/domain/telegram-reply.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/telegram-client.md",
+      "status": "todo"
+    },
+    {
+      "id": "T7",
+      "title": "Писати й читати стан карток та відправника",
+      "layer": "infra",
+      "deps": [
+        "T2",
+        "T5"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-10",
+        "AC-11",
+        "AC-12c"
+      ],
+      "dod": "інтеграційні тести кожного правила запису проходять на тестовій базі.",
+      "files_hint": [
+        "src/modules/notifications/data/cards.ts",
+        "src/modules/notifications/data/sender.ts",
+        "tests/integration/notification-storage.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/card-storage.md",
+      "status": "todo"
+    },
+    {
+      "id": "T8",
+      "title": "Виконувати один крок синхронізації картки",
+      "layer": "app",
+      "deps": [
+        "T3",
+        "T6",
+        "T7"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-04",
+        "AC-05",
+        "AC-06",
+        "AC-09",
+        "AC-11"
+      ],
+      "dod": "інтеграційні тести з підробленим Telegram: надсилання, редагування тієї самої картки, «Видалено», відмова однієї картки не затримує інші, втрата без нової картки.",
+      "files_hint": [
+        "src/modules/notifications/worker/step.ts",
+        "src/modules/notifications/index.ts",
+        "tests/integration/fake-telegram.ts",
+        "tests/integration/notification-step.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/sync-pass.md",
+      "status": "todo"
+    },
+    {
+      "id": "T9",
+      "title": "Запустити цикл відправника з правилами ввімкнення, темпом і загальними збоями",
+      "layer": "app",
+      "deps": [
+        "T8"
+      ],
+      "acs": [
+        "AC-01b",
+        "AC-07",
+        "AC-08",
+        "AC-11b",
+        "AC-12",
+        "AC-12b",
+        "AC-12c",
+        "AC-13"
+      ],
+      "dod": "тести проходять: перше й повторне ввімкнення, інша група, неправильні налаштування, недоступна група, недоступний Telegram, не більше одного запиту на 3 с.",
+      "files_hint": [
+        "src/modules/notifications/worker/start.ts",
+        "src/modules/notifications/worker/loop.ts",
+        "src/modules/notifications/domain/startup.ts",
+        "src/modules/notifications/domain/startup.test.ts",
+        "tests/integration/notification-loop.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/sender-loop.md",
+      "status": "todo"
+    },
+    {
+      "id": "T10",
+      "title": "Показати попередження про картки у списку замовлень",
+      "layer": "ui",
+      "deps": [
+        "T7"
+      ],
+      "acs": [
+        "AC-10",
+        "AC-11",
+        "AC-11b",
+        "AC-12"
+      ],
+      "dod": "unit-тести правил і e2e: три види попереджень видно у списку незалежно від фільтрів, прибране не повертається після перезавантаження.",
+      "files_hint": [
+        "src/modules/notifications/domain/warnings.ts",
+        "src/modules/notifications/domain/warnings.test.ts",
+        "src/modules/notifications/ui/card-warnings.tsx",
+        "src/modules/notifications/actions/dismiss-warning.ts",
+        "src/modules/notifications/index.ts",
+        "src/app/orders/page.tsx",
+        "tests/e2e/card-warnings.test.ts"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/card-warnings.md",
+      "status": "todo"
+    },
+    {
+      "id": "T11",
+      "title": "Додати налаштування Telegram у застосунок Home Assistant і документацію",
+      "layer": "wiring",
+      "deps": [
+        "T1",
+        "T9",
+        "T10",
+        "T12"
+      ],
+      "acs": [
+        "AC-12",
+        "AC-13",
+        "AC-14"
+      ],
+      "dod": "`docker/smoke.sh` проходить без обох полів і з хибними; DOCS.md пояснює бота, групу, вимкнення й заміну ключа.",
+      "files_hint": [
+        "home-assistant/cooling_crm/config.yaml",
+        "home-assistant/cooling_crm/DOCS.md",
+        "docker/run.mjs",
+        ".env.example",
+        "docs/operations.md",
+        "docs/architecture-map.md"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/server-settings.md",
+      "status": "todo"
+    },
+    {
+      "id": "T12",
+      "title": "Перевірити NFR і наскрізні сценарії з підробленим Telegram",
+      "layer": "tests",
+      "deps": [
+        "T9",
+        "T10"
+      ],
+      "acs": [
+        "AC-07",
+        "AC-08",
+        "AC-14"
+      ],
+      "dod": "тести наздоганяння, перезапуску під час заповнення, затримки збереження, темпу й відсутності ключа в журналі та базі проходять; цифри записані в `_audit/`.",
+      "files_hint": [
+        "tests/integration/notification-nfr.test.ts",
+        "docs/features/telegram-order-notifications/_audit/"
+      ],
+      "file": "docs/features/telegram-order-notifications/tasks/nfr-checks.md",
+      "status": "todo"
+    }
+  ]
+}
