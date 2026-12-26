@@ -99,7 +99,7 @@
         "src/modules/notifications/domain/next-action.test.ts"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/next-action.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T6",

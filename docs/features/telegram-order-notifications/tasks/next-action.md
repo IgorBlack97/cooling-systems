@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/domain/card.ts", "src/modules/notificati
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T5 — Вирішувати чистою функцією, яку картку обробляти наступною

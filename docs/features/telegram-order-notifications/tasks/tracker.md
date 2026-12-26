@@ -12,7 +12,7 @@
 | T2 | Перенести staged-міграції сповіщень у db/migrations | migration | Igor Black | S | — | done | COMMIT |
 | T3 | Створити каркас модуля notifications і довести, що збірка приймає запуск відправника | wiring | Igor Black | M | — | done | COMMIT |
 | T4 | Скласти текст картки замовлення | domain | Igor Black | S | T3 | done | COMMIT |
-| T5 | Вирішувати чистою функцією, яку картку обробляти наступною | domain | Igor Black | M | T4 | todo | — |
+| T5 | Вирішувати чистою функцією, яку картку обробляти наступною | domain | Igor Black | M | T4 | done | COMMIT |
 | T6 | Додати клієнт Bot API і розбір його відмов | infra | Igor Black | M | — | todo | — |
 | T7 | Писати й читати стан карток та відправника | infra | Igor Black | M | T2, T5 | todo | — |
 | T8 | Виконувати один крок синхронізації картки | app | Igor Black | M | T3, T6, T7 | todo | — |
