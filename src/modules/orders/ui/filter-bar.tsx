@@ -4,13 +4,14 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Label } from "@/shared/ui/label";
 import { Input } from "@/shared/ui/input";
 import { SelectField } from "@/shared/ui/select-field";
-import type { ListFilters } from "../domain/list-filters";
+import { type ListFilters, STATUS_FILTERS } from "../domain/list-filters";
 import { ORDER_STATUSES, STATUS_LABELS } from "../domain/order";
 
 const ALL = "all";
 const STATUS_ITEMS = [
   { value: ALL, label: "Усі" },
   ...ORDER_STATUSES.map((status) => ({ value: status, label: STATUS_LABELS[status] })),
+  { value: "in_work", label: "Прийняте й відправлене" },
 ];
 const PAID_ITEMS = [
   { value: ALL, label: "Усі" },
@@ -43,7 +44,7 @@ export function FilterBar({
           label="Стан"
           value={filters.status ?? ALL}
           items={STATUS_ITEMS}
-          onChange={(value) => onChange({ status: ORDER_STATUSES.find((status) => status === value) })}
+          onChange={(value) => onChange({ status: STATUS_FILTERS.find((status) => status === value) })}
         />
       </div>
       <div className="w-[calc(50%-0.5rem)] sm:w-40">

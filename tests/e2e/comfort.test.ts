@@ -98,8 +98,10 @@ test("the colours and the debt filter the list", async () => {
   await shown("TEST-PAID");
   await page.getByRole("button", { name: "Виконане й виплачене 1" }).click();
   await shown("TEST-WAIT", "TEST-DONE", "TEST-PAID");
-  await page.getByRole("button", { name: "Борг підряднику" }).click();
-  await shown("TEST-WAIT", "TEST-DONE");
+  await page.getByRole("button", { name: "Активний:" }).click();
+  await shown("TEST-DONE");
+  await page.getByRole("button", { name: "В очікуванні:" }).click();
+  await shown("TEST-WAIT");
 });
 
 test("on a phone the save button is always in sight and leads to the mistake", async () => {

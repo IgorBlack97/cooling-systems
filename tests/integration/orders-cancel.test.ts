@@ -93,7 +93,7 @@ test("a deleted order leaves the list and the debt, and is found among the delet
   await deleteOrder(id);
 
   expect((await listOrders({})).map((order) => order.id)).toEqual([kept.id]);
-  expect(await getDebt()).toBe("100.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "100.00" });
   for (const search of ["gone", "olena"]) {
     expect((await listOrders({ deleted: true, search })).map((order) => order.id)).toEqual([id]);
   }
@@ -118,20 +118,20 @@ test("a paid order can be cancelled or deleted (AC-27)", async () => {
   expect((await cancelOrder(first.id)).ok).toBe(true);
   expect((await deleteOrder(second.id)).ok).toBe(true);
 
-  expect(await getDebt()).toBe("100.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "100.00" });
 });
 
 test("marking an order paid takes it out of the debt and back (AC-21)", async () => {
   const first = await makeOrder({ contractor_auto_amount: "596.00", status: "shipped" });
   await makeOrder({ contractor_auto_amount: "300.00" });
   await makeOrder({ contractor_auto_amount: "-40.00" });
-  expect(await getDebt()).toBe("856.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "856.00" });
 
   await setOrderPaid(first, true);
-  expect(await getDebt()).toBe("260.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "260.00" });
 
   await setOrderPaid(first, false);
-  expect(await getDebt()).toBe("856.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "856.00" });
 });
 
 test("sets and clears the paid mark (AC-21)", async () => {

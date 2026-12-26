@@ -10,6 +10,10 @@ test("reads the filters from the address", () => {
   });
 });
 
+test("reads the filter of the orders in work", () => {
+  expect(parseListFilters({ status: "in_work" }).status).toBe("in_work");
+});
+
 test("ignores empty, repeated and unknown values", () => {
   const filters = parseListFilters({ q: ["a", "b"], status: "lost", paid: "", deleted: "yes" });
 

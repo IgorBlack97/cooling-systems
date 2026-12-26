@@ -17,7 +17,8 @@ afterAll(async () => {
   await getPool().end();
 });
 
-const debt = (page: Page, amount: string) => see(page.getByText(`Борг підряднику: ${amount} грн`));
+const debt = (page: Page, amount: string, part = "В очікуванні") =>
+  see(page.getByRole("button", { name: `${part}: ${amount} грн` }));
 const row = (page: Page, text: string) => page.getByRole("row").filter({ hasText: text });
 
 async function choose(page: Page, label: string, option: string) {

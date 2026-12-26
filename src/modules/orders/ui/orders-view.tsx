@@ -12,6 +12,7 @@ import { notify } from "@/shared/ui/toast";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { setOrderPaid } from "../actions/close-order";
 import { setOrderStatus } from "../actions/update-order";
+import type { Debt } from "../data/list";
 import { isFiltered, listAddress, type ListFilters } from "../domain/list-filters";
 import { type OrderTone, orderTone } from "../domain/tone";
 import { useHiddenColumns } from "./column-choice";
@@ -30,7 +31,7 @@ export function OrdersView({
   filters,
 }: {
   orders: OrderRow[];
-  debt: string;
+  debt: Debt;
   toneCounts: Record<OrderTone, number>;
   filters: ListFilters;
 }) {
@@ -79,14 +80,21 @@ export function OrdersView({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-        <button
-          type="button"
-          title="Показати невиплачені замовлення"
-          onClick={() => apply({ paid: "unpaid" })}
-          className="cursor-pointer rounded-md text-left text-lg underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          Борг підряднику: <strong className="tabular-nums">{formatMoney(debt)} грн</strong>
-        </button>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-lg">
+          <span>Борг підряднику</span>
+          <DebtButton
+            label="Активний"
+            amount={debt.active}
+            title="Показати виконані невиплачені"
+            onClick={() => apply({ status: "done", paid: "unpaid" })}
+          />
+          <DebtButton
+            label="В очікуванні"
+            amount={debt.expected}
+            title="Показати прийняті й відправлені невиплачені"
+            onClick={() => apply({ status: "in_work", paid: "unpaid" })}
+          />
+        </div>
         {newOrder}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-card p-4">
@@ -123,6 +131,29 @@ export function OrdersView({
         </div>
       )}
     </>
+  );
+}
+
+function DebtButton({
+  label,
+  amount,
+  title,
+  onClick,
+}: {
+  label: string;
+  amount: string;
+  title: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      className="cursor-pointer rounded-md text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {label}: <strong className="tabular-nums">{formatMoney(amount)} грн</strong>
+    </button>
   );
 }
 

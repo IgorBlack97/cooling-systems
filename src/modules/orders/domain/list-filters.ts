@@ -2,17 +2,20 @@ import { ORDER_STATUSES, type OrderStatus } from "./order";
 
 export type ListFilters = {
   search?: string;
-  status?: OrderStatus;
+  // "in_work" is accepted and shipped together: the orders behind the expected debt.
+  status?: OrderStatus | "in_work";
   paid?: "paid" | "unpaid";
   // Deleted orders are shown only on their own, never mixed with live ones.
   deleted?: boolean;
 };
 
+export const STATUS_FILTERS = [...ORDER_STATUSES, "in_work"] as const;
+
 export function parseListFilters(params: Record<string, string | string[] | undefined>): ListFilters {
   const { q, status, paid, deleted } = params;
   return {
     search: typeof q === "string" ? q.trim() || undefined : undefined,
-    status: ORDER_STATUSES.find((value) => value === status),
+    status: STATUS_FILTERS.find((value) => value === status),
     paid: paid === "paid" || paid === "unpaid" ? paid : undefined,
     deleted: deleted === "1",
   };

@@ -144,12 +144,12 @@ test("a negative automatic amount can be replaced with zero (AC-15)", async () =
   const amounts = { salePrice: "132", taxExempt: true };
   const kept = await create(orderForm(amounts));
   expect(await getOrder(kept)).toMatchObject({ contractorAuto: "-40.00", contractorManual: null });
-  expect(await getDebt()).toBe("-40.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "-40.00" });
 
   const replaced = await create(orderForm({ ...amounts, contractorManual: "0" }));
 
   expect(await getOrder(replaced)).toMatchObject({ contractorAuto: "-40.00", contractorManual: "0.00" });
-  expect(await getDebt()).toBe("-40.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "-40.00" });
 });
 
 test("a repeated submit of one form saves one order", async () => {

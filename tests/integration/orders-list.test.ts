@@ -9,7 +9,7 @@ afterAll(async () => {
 });
 
 test("the debt is zero without unpaid orders", async () => {
-  expect(await getDebt()).toBe("0.00");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "0.00" });
 });
 
 test("sums the effective amounts of unpaid live orders (AC-21)", async () => {
@@ -20,7 +20,16 @@ test("sums the effective amounts of unpaid live orders (AC-21)", async () => {
   await makeOrder({ contractor_auto_amount: "70.00", deleted_at: new Date() });
   await makeOrder({ contractor_auto_amount: "0.00", status: "cancelled" });
 
-  expect(await getDebt()).toBe("856.00");
+  expect(await getDebt()).toEqual({ active: "300.00", expected: "556.00" });
+});
+
+test("the orders in work are the accepted and the shipped ones", async () => {
+  const accepted = await makeOrder();
+  const shipped = await makeOrder({ status: "shipped" });
+  await makeOrder({ status: "done" });
+  await makeOrder({ status: "cancelled" });
+
+  expect((await listOrders({ status: "in_work" })).map((order) => order.id)).toEqual([shipped, accepted]);
 });
 
 test("counts live orders by colour", async () => {

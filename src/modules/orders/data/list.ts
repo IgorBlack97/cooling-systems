@@ -13,7 +13,9 @@ export async function listOrders(filters: ListFilters): Promise<Order[]> {
     where.push("(ttn LIKE ? OR customer_name LIKE ?)");
     values.push(pattern, pattern);
   }
-  if (filters.status) {
+  if (filters.status === "in_work") {
+    where.push("status IN ('accepted', 'shipped')");
+  } else if (filters.status) {
     where.push("status = ?");
     values.push(filters.status);
   }
@@ -43,13 +45,24 @@ export async function countTones(): Promise<Record<OrderTone, number>> {
   return { waiting, shipped, done, paid, cancelled };
 }
 
+export type Debt = {
+  // Done and not paid yet.
+  active: string;
+  // Accepted or shipped and not paid yet.
+  expected: string;
+};
+
 // Independent of the list filters: everything still owed to the contractor.
-export async function getDebt(): Promise<string> {
+export async function getDebt(): Promise<Debt> {
   const [rows] = await getPool().query<RowDataPacket[]>(
-    `SELECT CAST(COALESCE(SUM(COALESCE(contractor_manual_amount, contractor_auto_amount)), 0)
-            AS DECIMAL(14, 2)) AS debt
+    `SELECT
+       CAST(COALESCE(SUM(IF(status = 'done', COALESCE(contractor_manual_amount, contractor_auto_amount), 0)), 0)
+            AS DECIMAL(14, 2)) AS active,
+       CAST(COALESCE(SUM(IF(status <> 'done', COALESCE(contractor_manual_amount, contractor_auto_amount), 0)), 0)
+            AS DECIMAL(14, 2)) AS expected
      FROM orders
      WHERE deleted_at IS NULL AND paid_at IS NULL AND status <> 'cancelled'`,
   );
-  return rows[0].debt;
+  const { active, expected } = rows[0];
+  return { active, expected };
 }
