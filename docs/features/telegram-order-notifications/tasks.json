@@ -271,7 +271,7 @@
         "docs/features/telegram-order-notifications/_audit/"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/nfr-checks.md",
-      "status": "todo"
+      "status": "done"
     }
   ]
 }

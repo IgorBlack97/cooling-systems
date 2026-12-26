@@ -9,8 +9,8 @@ files_hint: ["tests/integration/notification-nfr.test.ts", "docs/features/telegr
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T12 — Перевірити NFR і наскрізні сценарії з підробленим Telegram

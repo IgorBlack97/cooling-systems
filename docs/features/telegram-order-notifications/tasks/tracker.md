@@ -19,6 +19,6 @@
 | T9 | Запустити цикл відправника з правилами ввімкнення, темпом і загальними збоями | app | Igor Black | M | T8 | done | COMMIT |
 | T10 | Показати попередження про картки у списку замовлень | ui | Igor Black | M | T7 | done | COMMIT |
 | T11 | Додати налаштування Telegram у застосунок Home Assistant і документацію | wiring | Igor Black | S | T1, T9, T10, T12 | todo | — |
-| T12 | Перевірити NFR і наскрізні сценарії з підробленим Telegram | tests | Igor Black | M | T9, T10 | todo | — |
+| T12 | Перевірити NFR і наскрізні сценарії з підробленим Telegram | tests | Igor Black | M | T9, T10 | done | COMMIT |
 
 **Total:** 12 tasks, ~10 person-days.
