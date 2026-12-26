@@ -141,7 +141,7 @@
         "tests/integration/notification-storage.test.ts"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/card-storage.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T8",

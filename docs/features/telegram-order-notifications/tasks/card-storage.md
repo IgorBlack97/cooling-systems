@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/data/cards.ts", "src/modules/notificatio
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T7 — Писати й читати стан карток та відправника
