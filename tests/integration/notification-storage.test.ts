@@ -92,6 +92,14 @@ test("an edit that has started is marked unconfirmed (AC-04)", async () => {
   expect(await listCards()).toMatchObject([{ unconfirmed: true }]);
 });
 
+test("the mark before a first send creates the row (AC-04)", async () => {
+  const id = await makeOrder();
+
+  await markUnconfirmed(id);
+
+  expect(await listCards()).toEqual([{ ...NOTHING, orderId: id, unconfirmed: true }]);
+});
+
 test("a lost card remembers the tried change and shows its warning again (AC-11)", async () => {
   const id = await makeOrder();
   await makeCard(id, {

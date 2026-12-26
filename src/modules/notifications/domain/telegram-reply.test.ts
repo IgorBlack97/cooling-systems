@@ -17,9 +17,9 @@ test("treats an edit that changes nothing as success (AC-04)", () => {
 });
 
 test.each(["Bad Request: message to edit not found", "Bad Request: message can't be edited"])(
-  "calls the card lost on '%s' (AC-11)",
+  "blames only the card on '%s' (AC-11)",
   (description) => {
-    expect(refusal(400, description)).toEqual({ kind: "lost", reason: description });
+    expect(refusal(400, description)).toEqual({ kind: "card_refused", reason: description });
   },
 );
 
@@ -35,6 +35,7 @@ test.each([
   [403, "Forbidden: bot was kicked from the supergroup chat", undefined],
   [400, "Bad Request: group chat was upgraded to a supergroup chat", { migrate_to_chat_id: -1001 }],
   [400, "Bad Request: not enough rights to send text messages to the chat", undefined],
+  [400, "Bad Request: have no rights to send a message", undefined],
 ])("blames the whole group on %i %s (AC-11b)", (code, description, parameters) => {
   expect(refusal(code, description, parameters)).toEqual({ kind: "group_unavailable", reason: description });
 });

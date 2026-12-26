@@ -53,12 +53,14 @@ export function createSender(token: string, chatId: string): () => Promise<numbe
   // Asked at the start, so wrong settings show up even with no card to send.
   async function check() {
     const reply: Reply = await client.getChat();
+    if (reply.kind !== "ok") console.warn(`group check: ${reply.reason}`);
     if (reply.kind === "temporary" || reply.kind === "group_unavailable") return faulted(reply);
     if (reply.kind !== "ok") return faulted({ kind: "bad_settings", reason: reply.reason });
 
     // Settings fixed without a restart, such as the bot added to the group: what was missed is quiet.
     if ((await getSender()).state === "bad_settings") await quietExisting();
     reachable = true;
+    failures = 0;
     return REQUEST_GAP_MS;
   }
 
@@ -80,9 +82,8 @@ export function createSender(token: string, chatId: string): () => Promise<numbe
       if (step.kind === "fault") return await faulted(step.fault);
       if (step.kind === "tidied") return 0;
       await working();
-      if (step.kind === "idle") return IDLE_MS;
       failures = 0;
-      return REQUEST_GAP_MS;
+      return step.kind === "idle" ? IDLE_MS : REQUEST_GAP_MS;
     } catch (error) {
       // Most likely the database. The sender must never take the CRM down with it.
       console.error("card sender:", error instanceof Error ? error.message : error);

@@ -26,7 +26,10 @@ export async function recordSuccess(orderId: number, messageId: number, text: st
 }
 
 export async function markUnconfirmed(orderId: number) {
-  await getPool().execute("UPDATE notification_cards SET unconfirmed = TRUE WHERE order_id = ?", [orderId]);
+  await getPool().execute(
+    "INSERT INTO notification_cards (order_id, unconfirmed) VALUES (?, TRUE) ON DUPLICATE KEY UPDATE unconfirmed = TRUE",
+    [orderId],
+  );
 }
 
 // Telegram refused this card alone: only this one waits.

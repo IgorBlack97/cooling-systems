@@ -7,7 +7,6 @@ export type Fault =
 export type Reply =
   | { kind: "ok"; messageId: number | null }
   | Fault
-  | { kind: "lost"; reason: string }
   | { kind: "card_refused"; reason: string };
 
 type Body = {
@@ -20,9 +19,8 @@ type Body = {
 
 // The Bot API tells failures apart only by their wording, checked by the live test (T1).
 const UNCHANGED = /message is not modified/i;
-const LOST = /message to edit not found|message can't be edited/i;
 const NO_CHAT = /chat not found/i;
-const NO_RIGHTS = /not enough rights/i;
+const NO_RIGHTS = /not enough rights|have no rights/i;
 
 export function classifyReply(status: number, body: unknown): Reply {
   const { ok, result, error_code, description, parameters } = (body ?? {}) as Body;
@@ -39,5 +37,5 @@ export function classifyReply(status: number, body: unknown): Reply {
   }
   if (code !== 400) return { kind: "temporary", reason };
   if (UNCHANGED.test(reason)) return { kind: "ok", messageId: null };
-  return LOST.test(reason) ? { kind: "lost", reason } : { kind: "card_refused", reason };
+  return { kind: "card_refused", reason };
 }

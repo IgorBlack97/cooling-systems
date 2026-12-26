@@ -138,7 +138,10 @@ test("keeps the cards while the group is unavailable and catches up with sound (
   expect(await tick()).toBe(60_000);
   expect(await tick()).toBe(60_000);
   expect(await getSender()).toMatchObject({ state: "group_unavailable", error: "Forbidden: bot was kicked" });
-  expect(await listCards()).toMatchObject([{ orderId: old, lostAt: null }]);
+  expect(await listCards()).toMatchObject([
+    { orderId: old, lostAt: null },
+    { orderId: fresh, messageId: null, lostAt: null },
+  ]);
 
   telegram.refuse = () => undefined;
   telegram.requests.length = 0;
@@ -166,8 +169,14 @@ test("waits longer while Telegram is down, marks what lags, then catches up (AC-
   expect((await getSender()).state).toBe("on");
 
   telegram.refuse = () => undefined;
+  telegram.requests.length = 0;
   await drain(tick);
 
+  // Cards that were late because of the outage still ring (AC-01b).
+  expect(sends()).toEqual([
+    [first, false],
+    [second, false],
+  ]);
   expect(await listCards()).toMatchObject([
     { messageId: expect.any(Number), failedSince: null },
     { messageId: expect.any(Number), failedSince: null },
@@ -178,6 +187,55 @@ test("waits as long as Telegram asks", async () => {
   telegram.refuse = () => ({ error_code: 429, description: "Too Many Requests", parameters: { retry_after: 90 } });
 
   expect(await start()()).toBe(90_000);
+});
+
+test("starts the pauses over once Telegram answers the group check", async () => {
+  telegram.refuse = () => ({ error_code: 502, description: "Bad Gateway" });
+  const tick = start();
+  expect([await tick(), await tick(), await tick()]).toEqual([3_000, 6_000, 12_000]);
+
+  telegram.refuse = () => undefined;
+  await tick();
+  await makeOrder();
+  telegram.refuse = () => ({ error_code: 502, description: "Bad Gateway" });
+
+  expect(await tick()).toBe(3_000);
+});
+
+test("starts the pauses over once nothing waits", async () => {
+  const tick = start();
+  await drain(tick);
+  telegram.refuse = () => ({ error_code: 502, description: "Bad Gateway" });
+  const id = await makeOrder();
+  expect([await tick(), await tick()]).toEqual([3_000, 6_000]);
+
+  await getPool().query("UPDATE orders SET deleted_at = NOW() WHERE id = ?", [id]);
+  await drain(tick);
+  await makeOrder();
+
+  expect(await tick()).toBe(3_000);
+});
+
+test("writes a refused group check to the log", async () => {
+  telegram.refuse = () => ({ error_code: 403, description: "Forbidden: bot was kicked" });
+
+  await start()();
+
+  expect(console.warn).toHaveBeenCalledWith("group check: Forbidden: bot was kicked");
+});
+
+test("a copy without settings leaves the copied cards alone (AC-13)", async () => {
+  const id = await makeOrder();
+  await drain(start());
+  const copied = await listCards();
+  await getPool().query("UPDATE orders SET ttn = 'TEST-2' WHERE id = ?", [id]);
+  await makeOrder();
+  telegram.requests.length = 0;
+
+  expect(await start("", "")()).toBeNull();
+
+  expect(telegram.requests).toEqual([]);
+  expect(await listCards()).toEqual(copied);
 });
 
 test("outlives a database that does not answer", async () => {

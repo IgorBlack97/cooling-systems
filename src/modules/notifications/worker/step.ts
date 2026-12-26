@@ -40,8 +40,9 @@ export async function syncStep(
   }
 
   const { order, text } = action;
-  // Marked before the request: without a reply the card has to be edited again (AC-04).
-  if (action.kind === "edit") await markUnconfirmed(order.id);
+  // Marked before every request: nothing is sent that could not be recorded, and an edit
+  // without a reply has to be made again (AC-04).
+  await markUnconfirmed(order.id);
   const reply =
     action.kind === "edit" ? await client.edit(action.messageId, text) : await client.send(text, action.silent);
 
@@ -56,7 +57,8 @@ export async function syncStep(
     console.log(`card of order ${order.id} ${action.kind}: ${secondsSince(order, now)} s after the change`);
   } else {
     console.warn(`card of order ${order.id}: ${reply.reason}`);
-    if (reply.kind === "lost" && action.kind === "edit") {
+    // A card that Telegram will not edit is lost, whatever the wording (AC-11).
+    if (action.kind === "edit") {
       await recordLost(order.id, reply.reason, order.updatedAt, now);
     } else {
       await recordRefusal(order.id, reply.reason, now, new Date(now.getTime() + REFUSED_PAUSE_MS));
