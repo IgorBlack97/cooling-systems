@@ -23,6 +23,10 @@ test("names the cancelled state", () => {
   expect(cardText({ ...order, status: "cancelled" })).toMatch(/\nСтан: Скасоване$/);
 });
 
+test("marks a done order with a check so it is easy to skip", () => {
+  expect(cardText({ ...order, status: "done" })).toMatch(/\nСтан: ✅ Виконане$/);
+});
+
 test("says a deleted order is deleted instead of its state (AC-05)", () => {
   const deleted: CardOrder = { ...order, status: "cancelled", deletedAt: new Date() };
 

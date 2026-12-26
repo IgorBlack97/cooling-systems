@@ -6,7 +6,7 @@ export function cardText(order: CardOrder): string {
     `Замовлення №${order.id}`,
     order.kitName && `Комплект: ${order.kitName}`,
     `ТТН: ${order.ttn}`,
-    order.deletedAt ? "Видалено" : `Стан: ${STATUS_LABELS[order.status]}`,
+    order.deletedAt ? "Видалено" : `Стан: ${order.status === "done" ? "✅ " : ""}${STATUS_LABELS[order.status]}`,
   ]
     .filter(Boolean)
     .join("\n");
