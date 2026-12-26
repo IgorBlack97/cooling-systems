@@ -163,6 +163,23 @@ test("a TTN is copied without opening the order, and a phone can be called", asy
   expect(await page.getByRole("link", { name: "Подзвонити" }).getAttribute("href")).toBe("tel:+380000000000");
 });
 
+test("a tracking number leads to its carrier and leaves the list open", async () => {
+  await makeOrder({ ttn: "20450000000000" });
+  await makeOrder({ ttn: "TEST-PLAIN" });
+  const page = await app.open("/orders");
+  // The carrier itself is never asked.
+  await page.context().route("https://novaposhta.ua/**", (route) => route.fulfill({ body: "carrier" }));
+  const link = page.getByRole("link", { name: "20 4500 0000 0000" });
+  await see(link);
+  await see(page.getByText("Нова пошта"));
+  expect(await page.getByRole("link", { name: "TEST-PLAIN" }).count()).toBe(0);
+
+  const [carrier] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+
+  await carrier.waitForURL("https://novaposhta.ua/tracking/20450000000000");
+  expect(new URL(page.url()).pathname).toBe("/orders");
+});
+
 test("a long list keeps its header in sight and its place after an order is viewed", async () => {
   for (let index = 0; index < 40; index++) await makeOrder({ ttn: `TEST-${index}-` });
   const page = await app.open("/orders");

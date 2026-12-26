@@ -134,6 +134,18 @@ test("marking an order paid takes it out of the debt and back (AC-21)", async ()
   expect(await getDebt()).toEqual({ active: "0.00", expected: "856.00" });
 });
 
+test("the debt waits until the order is done and goes once it is paid (AC-21)", async () => {
+  const id = await makeOrder({ contractor_auto_amount: "596.00" });
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "596.00" });
+
+  await setOrderStatus(id, "shipped");
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "596.00" });
+  await setOrderStatus(id, "done");
+  expect(await getDebt()).toEqual({ active: "596.00", expected: "0.00" });
+  await setOrderPaid(id, true);
+  expect(await getDebt()).toEqual({ active: "0.00", expected: "0.00" });
+});
+
 test("sets and clears the paid mark (AC-21)", async () => {
   const id = await makeOrder({ status: "shipped" });
 

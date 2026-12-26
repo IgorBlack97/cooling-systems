@@ -2,7 +2,8 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { createServer, type IncomingHttpHeaders, request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { readAccess, SESSION_COOKIE, signIn } from "@/shared/lib/access";
 
 const HOST = "crm.example.com";
 const PASSWORD = "correct horse battery";
@@ -44,6 +45,9 @@ beforeAll(async () => {
   port = await startApp(ENV);
 }, 40_000);
 
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterAll(() => {
   servers.forEach((server) => server.kill());
 });
@@ -152,6 +156,23 @@ test("signing out removes the cookie", async () => {
 
   expect(response.headers.location).toBe("/login");
   expect(response.headers["set-cookie"]).toEqual([expect.stringMatching(/^__Host-session=;.*Max-Age=0;/)]);
+});
+
+test("a visit renews a session older than a day, signing out does not", async () => {
+  vi.useFakeTimers({ now: Date.now() - 2 * 86_400_000, toFake: ["Date"] });
+  const token = await signIn(readAccess(ENV)!, "owner", PASSWORD);
+  vi.useRealTimers();
+  const old = { cookie: `${SESSION_COOKIE}=${token}` };
+
+  const visit = await send("/orders", { headers: old });
+  expect(visit.status).toBe(200);
+  expect(visit.headers["set-cookie"]).toEqual([expect.stringContaining(`Max-Age=${400 * 86_400}`)]);
+  const renewed = visit.headers["set-cookie"]![0].split(";")[0];
+  expect(renewed).not.toBe(old.cookie);
+  expect((await send("/orders", { headers: { cookie: renewed } })).headers["set-cookie"]).toBeUndefined();
+
+  const left = await send("/api/logout", { method: "POST", headers: old });
+  expect(left.headers["set-cookie"]).toEqual([expect.stringContaining("Max-Age=0;")]);
 });
 
 test("a form on another site cannot sign a visitor in", async () => {

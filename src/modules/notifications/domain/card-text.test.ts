@@ -46,12 +46,17 @@ test("says a deleted order is deleted instead of its state (AC-05)", () => {
   expect(cardText(deleted)).toBe("Замовлення №12\nКомплект: Kit 92\nТТН: TEST-0001\n\n🗑  Видалено");
 });
 
-test("links the tracking number to the page of its carrier", () => {
-  const text = cardText({ ...order, ttn: "20450000000000" });
+// Every carrier is here: the link is found by the name in the text, so a renamed one would lose it.
+test.each([
+  ["20450000000000", "20 4500 0000 0000", "https://novaposhta.ua/tracking/20450000000000"],
+  ["RA123456789UA", "RA123456789UA", "https://track.ukrposhta.ua/tracking_UA.html?barcode=RA123456789UA"],
+  ["200000000000", "2000 0000 0000", "https://meestposhta.com.ua/parcel-track?parcel_number=200000000000"],
+])("links %s to the page of its carrier", (ttn, shown, url) => {
+  const text = cardText({ ...order, ttn });
   const [link] = cardLinks(text);
 
-  expect(text.slice(link.offset, link.offset + link.length)).toBe("20 4500 0000 0000");
-  expect(link.url).toBe("https://novaposhta.ua/tracking/20450000000000");
+  expect(text.slice(link.offset, link.offset + link.length)).toBe(shown);
+  expect(link.url).toBe(url);
 });
 
 test("links nothing when the carrier is unknown", () => {
