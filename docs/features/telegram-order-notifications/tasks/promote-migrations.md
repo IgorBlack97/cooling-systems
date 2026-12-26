@@ -9,8 +9,8 @@ files_hint: ["db/migrations/", "docs/features/telegram-order-notifications/migra
 owner: "Igor Black"
 estimate: "S"
 context_budget: "S"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T2 — Перенести staged-міграції сповіщень у db/migrations

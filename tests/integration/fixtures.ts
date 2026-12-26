@@ -1,14 +1,20 @@
 import type { ResultSetHeader } from "mysql2";
 import { getPool } from "@/shared/db";
 
-// Every test starts from an empty database with the seeded rates.
+// Every test starts from an empty database with the seeded rates and the sender switched off.
 export async function resetDatabase() {
   const pool = getPool();
+  await pool.query("DELETE FROM notification_cards");
   await pool.query("DELETE FROM order_parts");
   await pool.query("DELETE FROM orders");
   await pool.query("DELETE FROM batches");
   await pool.query("DELETE FROM order_presets");
   await pool.query("UPDATE settings SET gram_price = 0.60, tax_percent = 7, owner_fee_per_kit = 100 WHERE id = 1");
+  await setSenderState({ state: "off", error: null, quiet_up_to_order_id: 0, chat_id: null });
+}
+
+export async function setSenderState(values: Record<string, unknown>) {
+  await getPool().query("UPDATE notification_sender SET ? WHERE id = 1", [values]);
 }
 
 async function insert(table: string, row: Record<string, unknown>): Promise<number> {
@@ -60,4 +66,8 @@ export function makeOrderPart(orderId: number, batchId: number, overrides: Recor
     quantity: 1,
     ...overrides,
   });
+}
+
+export function makeCard(orderId: number, overrides: Record<string, unknown> = {}) {
+  return insert("notification_cards", { order_id: orderId, ...overrides });
 }

@@ -2,7 +2,7 @@
 status: Draft
 owner: "Igor Black"
 reviewers: []
-updated_at: "2026-12-25"
+updated_at: "2026-12-26"
 feature_size: "M"
 ---
 
@@ -13,6 +13,7 @@ feature_size: "M"
 ```mermaid
 erDiagram
     orders ||--o{ order_parts : "contains"
+    orders ||--o| notification_cards : "shown by"
     batches |o..o{ order_parts : "copied into"
     batches {
         bigint id PK
@@ -68,6 +69,26 @@ erDiagram
         int quantity
         datetime returned_at
     }
+    notification_cards {
+        bigint id PK
+        bigint order_id FK
+        bigint message_id
+        varchar sent_text
+        boolean unconfirmed
+        datetime failed_since
+        datetime retry_at
+        varchar error
+        datetime lost_at
+        datetime tried_order_updated_at
+        datetime warning_dismissed_at
+    }
+    notification_sender {
+        bigint id PK
+        enum state
+        varchar error
+        bigint quiet_up_to_order_id
+        varchar chat_id
+    }
     settings {
         bigint id PK
         decimal gram_price
@@ -86,7 +107,7 @@ erDiagram
     }
 ```
 
-Пунктирний зв'язок означає посилання без зовнішнього ключа. `settings` ні з чим не пов'язана: замовлення копіює ставки собі. Так само `order_presets`: замовлення копіює значення шаблону й не зберігає посилання на нього.
+Пунктирний зв'язок означає посилання без зовнішнього ключа. `notification_sender` і `settings` ні з чим не пов'язані; замовлення копіює ставки собі. Так само `order_presets`: замовлення копіює значення шаблону й не зберігає посилання на нього.
 
 ## Entities
 
@@ -179,6 +200,40 @@ erDiagram
 | `weight_grams` | DECIMAL(10,2) | NOT NULL, CHECK >= 0 | на один комплект |
 | `cooler_count`, `control_board_count`, `power_supply_count`, `plug_count`, `extension_cord_count` | INT UNSIGNED | NOT NULL | на один комплект; 0 — вид не потрібен |
 
+### `notification_cards` (aggregate root, модуль `notifications`)
+
+Стан Картки замовлення: не більше одного рядка на замовлення. Рядок з'являється після першої спроби надіслати картку, вдалої чи ні.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | |
+| `order_id` | BIGINT UNSIGNED | NOT NULL, UNIQUE, FK → `orders(id)` | замовлення ніколи не стираються |
+| `message_id` | BIGINT UNSIGNED | NULL | номер повідомлення в Telegram; NULL — картку ще не прийнято |
+| `sent_text` | VARCHAR(1024) | NULL | останній прийнятий текст; назва (255) і ТТН (64) з підписами вміщаються |
+| `unconfirmed` | BOOLEAN | NOT NULL DEFAULT FALSE | редагування почато, відповіді ще немає (AC-04) |
+| `failed_since` | DATETIME | NULL | перша невдала спроба; понад 15 хвилин — відставання (AC-10) |
+| `retry_at` | DATETIME | NULL | відкладення лише цієї картки (AC-09) |
+| `error` | VARCHAR(255) | NULL | причина відставання, без ключа бота |
+| `lost_at` | DATETIME | NULL | картка втрачена (AC-11) |
+| `tried_order_updated_at` | DATETIME | NULL | `orders.updated_at` під час останньої спроби по втраченій картці |
+| `warning_dismissed_at` | DATETIME | NULL | попередження прибране для всіх |
+
+**Access patterns:** читання разом з усіма замовленнями; зміна за `order_id`; читання всіх рядків для попереджень.
+
+### `notification_sender` (aggregate root, модуль `notifications`)
+
+Один рядок з `id = 1`, як `settings`.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, CHECK = 1 | без AUTO_INCREMENT |
+| `state` | ENUM | NOT NULL DEFAULT `off` | `off`, `on`, `bad_settings`, `group_unavailable` |
+| `error` | VARCHAR(255) | NULL | причина для попередження, без ключа бота (AC-11b, AC-12) |
+| `quiet_up_to_order_id` | BIGINT UNSIGNED | NOT NULL DEFAULT 0 | межа тихих карток: `id` не більше неї надсилаються без звуку; без FK, 0 — межі немає |
+| `chat_id` | VARCHAR(64) | NULL | остання група, яка прийняла картку; рядком, як у налаштуваннях |
+
+Правила запису в ці дві таблиці — у [моделі даних telegram-order-notifications](../telegram-order-notifications/data-model.md).
+
 ## Indexes
 
 | Index | Columns | Query it serves |
@@ -188,6 +243,7 @@ erDiagram
 | `idx_orders_deleted_paid` | `orders(deleted_at, paid_at)` | борг: невидалені, невиплачені, нескасовані (AC-21); відбір «Видалені» |
 | `uq_order_parts_order_batch` | `order_parts(order_id, batch_id)` | частини одного замовлення; індекс зовнішнього ключа |
 | `idx_order_parts_batch_returned` | `order_parts(batch_id, returned_at)` | скільки штук із партії взято чинними замовленнями (AC-06) |
+| `uq_notification_cards_order` | `notification_cards(order_id)` | з'єднання карток із замовленнями; не більше однієї картки на замовлення |
 
 Пошук за частиною ТТН чи імені (`LIKE '%…%'`) звичайний індекс не прискорює; на 2000 замовлень повного перегляду досить.
 

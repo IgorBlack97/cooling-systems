@@ -13,11 +13,25 @@ test("migrations create the feature tables", async () => {
      ORDER BY table_name`,
   );
 
-  expect(rows.map((row) => row.name)).toEqual(["batches", "order_parts", "order_presets", "orders", "settings"]);
+  expect(rows.map((row) => row.name)).toEqual([
+    "batches",
+    "notification_cards",
+    "notification_sender",
+    "order_parts",
+    "order_presets",
+    "orders",
+    "settings",
+  ]);
 });
 
 test("the settings row is seeded", async () => {
   const [rows] = await getPool().query("SELECT id, gram_price, tax_percent, owner_fee_per_kit FROM settings");
 
   expect(rows).toEqual([{ id: 1, gram_price: "0.6000", tax_percent: "7.00", owner_fee_per_kit: "100.00" }]);
+});
+
+test("the notification sender row is seeded switched off", async () => {
+  const [rows] = await getPool().query("SELECT id, state, error, quiet_up_to_order_id, chat_id FROM notification_sender");
+
+  expect(rows).toEqual([{ id: 1, state: "off", error: null, quiet_up_to_order_id: 0, chat_id: null }]);
 });
