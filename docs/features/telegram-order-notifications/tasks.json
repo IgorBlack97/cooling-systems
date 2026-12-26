@@ -118,7 +118,7 @@
         "src/modules/notifications/domain/telegram-reply.test.ts"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/telegram-client.md",
-      "status": "todo"
+      "status": "done"
     },
     {
       "id": "T7",

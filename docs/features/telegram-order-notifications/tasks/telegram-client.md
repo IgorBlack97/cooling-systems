@@ -9,8 +9,8 @@ files_hint: ["src/modules/notifications/data/telegram.ts", "src/modules/notifica
 owner: "Igor Black"
 estimate: "M"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "done"
+step: "COMMIT"
 ---
 
 # T6 — Додати клієнт Bot API і розбір його відмов
