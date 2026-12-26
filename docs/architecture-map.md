@@ -85,8 +85,8 @@ C4Container
 
 ## Constraints & known tech-debt
 
-- Застосунок слухає лише `127.0.0.1:4888`, база — лише `127.0.0.1:3307` (spec AC-25). Входу й ролей немає.
-- На сервері CRM працює як застосунок Home Assistant за Cloudflare Access: `src/proxy.ts` перевіряє підпис і пошту кожного запиту ([ADR-0004](./adr/0004-publish-as-a-home-assistant-app-behind-cloudflare-access.md)). Ролей ще немає: кожен дозволений користувач бачить усе.
+- Застосунок слухає лише `127.0.0.1:4888`, база — лише `127.0.0.1:3307` (spec AC-25). Входу на комп'ютері Власника немає.
+- На сервері CRM працює як застосунок Home Assistant за Cloudflare Tunnel ([ADR-0004](./adr/0004-publish-as-a-home-assistant-app-behind-cloudflare-access.md)) із власним логіном і паролем: `src/proxy.ts` перевіряє сесію кожного запиту ([ADR-0005](./adr/0005-sign-in-with-a-login-and-password.md)). Ролей ще немає: кожен користувач бачить і змінює все.
 - Контейнер бази стороннього проєкту (`mysql-db`, порт 3306) не використовується.
 - Резервних копій немає (spec §3): `docker compose down -v` або видалення volume стирає всі дані.
 - CRM доступна, лише коли запущений Docker.

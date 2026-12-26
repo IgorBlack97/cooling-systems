@@ -9,7 +9,7 @@ ticket: ""
 
 # 0004 — Publish the CRM as a Home Assistant app behind Cloudflare Access
 
-- **Status:** Accepted
+- **Status:** Accepted; перевірку доступу замінив [[0005-sign-in-with-a-login-and-password]]
 - **Date:** 2026-12-26
 - **Deciders:** Igor Black
 

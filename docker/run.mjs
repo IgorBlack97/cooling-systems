@@ -5,6 +5,8 @@ import { randomBytes } from "node:crypto";
 import { chownSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 
 const DATA = "/data/mysql";
+const SESSION_KEY_FILE = "/data/session.key";
+const MIN_PASSWORD_LENGTH = 12;
 const INIT_FILE = "/run/mysqld/init.sql";
 const MYSQL = { uid: 999, gid: 999 };
 const APP = { uid: 10001, gid: 10001 };
@@ -44,16 +46,27 @@ async function stop(code) {
 
 function readOptions() {
   const options = JSON.parse(readFileSync("/data/options.json", "utf8"));
-  const { hostname, access_team: team, access_audience: audience, emails } = options;
-  if (!hostname || !team || !audience || !emails?.length) {
-    throw new Error("Fill in hostname, access_team, access_audience and emails in the app configuration");
+  const { hostname, users } = options;
+  if (!hostname || !users?.length || users.some(({ login, password }) => !login?.trim() || !password)) {
+    throw new Error("Fill in hostname and users in the app configuration");
   }
-  return {
-    PUBLIC_HOST: hostname,
-    ACCESS_ISSUER: `https://${team}`,
-    ACCESS_AUDIENCE: audience,
-    ACCESS_EMAILS: emails.join(","),
-  };
+  // The login page is open to the whole internet, so a short password would be guessed.
+  const weak = users.find(({ password }) => password.length < MIN_PASSWORD_LENGTH);
+  if (weak) throw new Error(`The password of ${weak.login} is shorter than ${MIN_PASSWORD_LENGTH} characters`);
+  const logins = users.map(({ login }) => login.trim().normalize("NFC").toLowerCase());
+  if (new Set(logins).size < logins.length) throw new Error("Two users have the same login");
+
+  return { PUBLIC_HOST: hostname, SESSION_KEY: readSessionKey(), USERS: JSON.stringify(users) };
+}
+
+// Signs the sessions. Stored, so an update or a restart does not sign anyone out.
+function readSessionKey() {
+  const stored = existsSync(SESSION_KEY_FILE) ? readFileSync(SESSION_KEY_FILE, "utf8") : "";
+  // An interrupted write leaves a short file, which is replaced.
+  if (/^[0-9a-f]{64}$/.test(stored)) return stored;
+  const key = randomBytes(32).toString("hex");
+  writeFileSync(SESSION_KEY_FILE, key, { mode: 0o600 });
+  return key;
 }
 
 async function main() {

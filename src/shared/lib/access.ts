@@ -1,45 +1,93 @@
-import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { errors, jwtVerify, SignJWT } from "jose";
+import { z } from "zod";
 
-// Set only where the CRM is published through Cloudflare. Nothing set means the owner's computer.
-const VARIABLES = ["PUBLIC_HOST", "ACCESS_ISSUER", "ACCESS_AUDIENCE", "ACCESS_EMAILS"] as const;
+// Set only where the CRM is published. Nothing set means the owner's computer, which has no login.
+const VARIABLES = ["PUBLIC_HOST", "SESSION_KEY", "USERS"] as const;
 
-export type Access = { host: string; issuer: string; audience: string; emails: Set<string> };
+const usersSchema = z.array(z.object({ login: z.string().trim().min(1), password: z.string().min(1) })).min(1);
+
+type User = { login: string; password: string; key: Uint8Array };
+export type Access = { host: string; users: Map<string, User> };
+export type Session = { login: string; issuedAt: number };
+
+// The longest a browser agrees to keep a cookie. Every visit moves the end further,
+// so a device stays signed in until its user signs out.
+const SESSION_SECONDS = 400 * 24 * 60 * 60;
+const RENEW_AFTER_SECONDS = 24 * 60 * 60;
+
+// The prefix makes the browser refuse the cookie from another subdomain or without HTTPS.
+export const SESSION_COOKIE = "__Host-session";
+
+// Phones like to start a login with a capital letter.
+const normalize = (login: string) => login.trim().normalize("NFC").toLowerCase();
+
+const digest = (key: string, ...parts: string[]) =>
+  createHmac("sha256", key).update(JSON.stringify(parts)).digest();
 
 // A half-filled configuration throws: it must never be served as if no check was asked for.
 export function readAccess(env: Record<string, string | undefined>): Access | null {
   if (VARIABLES.every((name) => env[name] === undefined)) return null;
 
-  const [host, issuer, audience, emails] = VARIABLES.map((name) => {
+  const [host, sessionKey, list] = VARIABLES.map((name) => {
     const value = env[name]?.trim();
     if (!value) throw new Error(`${name} is not set, see docker/run.mjs`);
     return value;
   });
-  return {
-    host,
-    issuer,
-    audience,
-    emails: new Set(emails.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)),
-  };
-}
-
-// Cloudflare rotates the keys, so they are fetched and cached instead of being stored.
-export function remoteKeys({ issuer }: Access): JWTVerifyGetKey {
-  return createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
-}
-
-// The email is checked here as well: a policy that lets everyone in still signs valid tokens.
-export async function isAllowed(token: string | null, access: Access, keys: JWTVerifyGetKey): Promise<boolean> {
-  if (!token) return false;
-  try {
-    const { payload } = await jwtVerify(token, keys, {
-      issuer: access.issuer,
-      audience: access.audience,
-      algorithms: ["RS256"],
-      requiredClaims: ["exp"],
-    });
-    return typeof payload.email === "string" && access.emails.has(payload.email.toLowerCase());
-  } catch (error) {
-    console.error("Access token refused:", error instanceof Error ? error.message : error);
-    return false;
+  const users = new Map<string, User>();
+  for (const { login, password } of usersSchema.parse(JSON.parse(list))) {
+    const name = normalize(login);
+    if (users.has(name)) throw new Error(`USERS has the login ${login} twice`);
+    // The key depends on the password, so changing it signs the user out on every device.
+    users.set(name, { login, password, key: digest(sessionKey, name, password) });
   }
+  return { host, users };
+}
+
+function createToken({ login, key }: User): Promise<string> {
+  return new SignJWT()
+    .setProtectedHeader({ alg: "HS256", kid: normalize(login) })
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_SECONDS}s`)
+    .sign(key);
+}
+
+// Returns the token of a new session, or null when the login or the password is wrong.
+export async function signIn(access: Access, login: string, password: string): Promise<string | null> {
+  const user = access.users.get(normalize(login));
+  // Digests have the same length and are compared in constant time.
+  const matches = timingSafeEqual(digest("password", password), digest("password", user?.password ?? ""));
+  return user && matches ? createToken(user) : null;
+}
+
+export async function readSession(access: Access, token: string | undefined): Promise<Session | null> {
+  if (!token) return null;
+  try {
+    let user: User | undefined;
+    const { payload } = await jwtVerify(
+      token,
+      ({ kid }) => {
+        user = access.users.get(kid ?? "");
+        if (!user) throw new errors.JWKSNoMatchingKey();
+        return user.key;
+      },
+      { algorithms: ["HS256"], requiredClaims: ["iat", "exp"] },
+    );
+    return { login: user!.login, issuedAt: payload.iat! };
+  } catch (error) {
+    if (error instanceof errors.JOSEError) return null;
+    throw error;
+  }
+}
+
+// A fresh token for a session older than a day, so not every response carries a cookie.
+export async function renewSession(access: Access, session: Session): Promise<string | null> {
+  if (Date.now() / 1000 - session.issuedAt < RENEW_AFTER_SECONDS) return null;
+  return createToken(access.users.get(normalize(session.login))!);
+}
+
+// The value of Set-Cookie; null removes the cookie.
+export function sessionCookie(token: string | null): string {
+  const age = token ? SESSION_SECONDS : 0;
+  return `${SESSION_COOKIE}=${token ?? ""}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
 }

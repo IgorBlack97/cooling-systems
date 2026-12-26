@@ -45,6 +45,11 @@ pnpm test:e2e            # проходи в браузері, потреби т
 | Password | `MYSQL_PASSWORD` з `.env` |
 | Schema | `cooling_crm` |
 
+## Вхід
+
+На цьому комп'ютері входу немає. На сервері потрібні логін і пароль, їх задають у налаштуваннях
+застосунку Home Assistant: [DOCS.md](home-assistant/cooling_crm/DOCS.md).
+
 ## Застосунок Home Assistant
 
 `Dockerfile` збирає CRM разом із MySQL, опис і налаштування лежать у `home-assistant/cooling_crm/`.

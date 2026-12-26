@@ -1,37 +1,21 @@
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { beforeAll, expect, test, vi } from "vitest";
-import { isAllowed, readAccess } from "./access";
+import { SignJWT } from "jose";
+import { afterEach, expect, test, vi } from "vitest";
+import { type Access, readAccess, readSession, renewSession, sessionCookie, signIn } from "./access";
 
-const env = {
-  PUBLIC_HOST: "crm.example.com",
-  ACCESS_ISSUER: "https://team.example.com",
-  ACCESS_AUDIENCE: "crm-audience",
-  ACCESS_EMAILS: "Owner@example.com, second@example.com",
-};
+const DAY = 24 * 60 * 60 * 1000;
+const users = [
+  { login: "Owner", password: "owner-password" },
+  { login: "Підрядник", password: "contractor-password" },
+];
+const env = { PUBLIC_HOST: "crm.example.com", SESSION_KEY: "key", USERS: JSON.stringify(users) };
 const access = readAccess(env)!;
 
-let ours: CryptoKeyPair;
-let foreign: CryptoKeyPair;
-let keys: ReturnType<typeof createLocalJWKSet>;
+const later = (time: number) => vi.useFakeTimers({ now: Date.now() + time });
+const withUsers = (list: object[]): Access => readAccess({ ...env, USERS: JSON.stringify(list) })!;
 
-beforeAll(async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  ours = await generateKeyPair("RS256");
-  foreign = await generateKeyPair("RS256");
-  keys = createLocalJWKSet({ keys: [{ ...(await exportJWK(ours.publicKey)), alg: "RS256" }] });
+afterEach(() => {
+  vi.useRealTimers();
 });
-
-type Claims = { email?: string; issuer?: string; audience?: string; expires?: string };
-
-function sign(key: CryptoKey, claims: Claims = {}) {
-  const { email = "owner@example.com", issuer = access.issuer, audience = access.audience, expires = "1h" } = claims;
-  return new SignJWT({ email })
-    .setProtectedHeader({ alg: "RS256" })
-    .setIssuer(issuer)
-    .setAudience(audience)
-    .setExpirationTime(expires)
-    .sign(key);
-}
 
 test("no configuration means the owner's computer", () => {
   expect(readAccess({})).toBeNull();
@@ -42,35 +26,86 @@ test.each(Object.keys(env))("a configuration without %s is refused", (name) => {
   expect(() => readAccess({ ...env, [name]: " " })).toThrow(name);
 });
 
-test.each(["owner@example.com", "OWNER@example.com", "second@example.com"])("lets %s in", async (email) => {
-  expect(await isAllowed(await sign(ours.privateKey, { email }), access, keys)).toBe(true);
+test.each([
+  ["no users", []],
+  ["an empty password", [{ login: "owner", password: "" }]],
+  ["the same login twice", [users[0], { login: "owner ", password: "another" }]],
+])("a configuration with %s is refused", (_, list) => {
+  expect(() => withUsers(list)).toThrow();
 });
 
-test.each<[string, Claims]>([
-  ["another person", { email: "stranger@example.com" }],
-  ["another team", { issuer: "https://other.example.com" }],
-  ["another application", { audience: "other" }],
-  ["an expired token", { expires: "-1m" }],
-])("refuses %s", async (_, claims) => {
-  expect(await isAllowed(await sign(ours.privateKey, claims), access, keys)).toBe(false);
+test.each([
+  ["Owner", "owner-password", "Owner"],
+  [" owner ", "owner-password", "Owner"],
+  ["підрядник", "contractor-password", "Підрядник"],
+])("signs %j in", async (login, password, name) => {
+  const token = await signIn(access, login, password);
+
+  expect(await readSession(access, token!)).toMatchObject({ login: name });
+});
+
+test.each([
+  ["owner", "contractor-password"],
+  ["owner", "Owner-password"],
+  ["owner", ""],
+  ["stranger", "owner-password"],
+  ["stranger", ""],
+  ["", ""],
+])("refuses the login %j with the password %j", async (login, password) => {
+  expect(await signIn(access, login, password)).toBeNull();
+});
+
+test("a session lasts 400 days without a visit", async () => {
+  const token = await signIn(access, "owner", "owner-password");
+
+  later(399 * DAY);
+  expect(await readSession(access, token!)).not.toBeNull();
+  later(2 * DAY);
+  expect(await readSession(access, token!)).toBeNull();
+});
+
+test("a visit after a day starts the 400 days again", async () => {
+  const token = await signIn(access, "owner", "owner-password");
+  expect(await renewSession(access, (await readSession(access, token!))!)).toBeNull();
+
+  later(399 * DAY);
+  const renewed = await renewSession(access, (await readSession(access, token!))!);
+  later(399 * DAY);
+  expect(await readSession(access, renewed!)).toMatchObject({ login: "Owner" });
+});
+
+test("a new password or a removed user ends the sessions, others keep theirs", async () => {
+  const owner = await signIn(access, "owner", "owner-password");
+  const contractor = await signIn(access, "підрядник", "contractor-password");
+  const changed = withUsers([{ ...users[0], password: "new-password" }, users[1]]);
+
+  expect(await readSession(changed, owner!)).toBeNull();
+  expect(await readSession(changed, contractor!)).not.toBeNull();
+  expect(await readSession(withUsers([users[0]]), contractor!)).toBeNull();
 });
 
 test("refuses a missing, broken, unsigned or foreign token", async () => {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  const claims = { email: "owner@example.com", iss: access.issuer, aud: access.audience, exp: 4e9 };
+  const claims = { iat: 1, exp: 4e9 };
+  const foreign = await signIn(readAccess({ ...env, SESSION_KEY: "other" })!, "owner", "owner-password");
+  const endless = await new SignJWT()
+    .setProtectedHeader({ alg: "HS256", kid: "owner" })
+    .setIssuedAt()
+    .sign(access.users.get("owner")!.key);
 
-  expect(await isAllowed(null, access, keys)).toBe(false);
-  expect(await isAllowed("nonsense", access, keys)).toBe(false);
-  expect(await isAllowed(`${part({ alg: "none" })}.${part(claims)}.`, access, keys)).toBe(false);
-  expect(await isAllowed(await sign(foreign.privateKey), access, keys)).toBe(false);
+  for (const token of [
+    undefined,
+    "",
+    "nonsense",
+    `${part({ alg: "none", kid: "owner" })}.${part(claims)}.`,
+    `${part({ alg: "HS256" })}.${part(claims)}.AAAA`,
+    foreign!,
+    endless,
+  ]) {
+    expect(await readSession(access, token)).toBeNull();
+  }
 });
 
-test("refuses a token that never expires", async () => {
-  const token = await new SignJWT({ email: "owner@example.com" })
-    .setProtectedHeader({ alg: "RS256" })
-    .setIssuer(access.issuer)
-    .setAudience(access.audience)
-    .sign(ours.privateKey);
-
-  expect(await isAllowed(token, access, keys)).toBe(false);
+test("signing out removes the cookie", () => {
+  expect(sessionCookie(null)).toContain("Max-Age=0;");
 });

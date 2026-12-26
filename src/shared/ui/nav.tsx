@@ -8,7 +8,11 @@ import { activeSection, SECTIONS } from "./nav-sections";
 
 // One menu: a bar at the bottom of a narrow screen, a sidebar on a wide one.
 export function Nav() {
-  const active = activeSection(usePathname());
+  const pathname = usePathname();
+  const active = activeSection(pathname);
+
+  // Nothing in the menu opens before signing in.
+  if (pathname === "/login") return null;
 
   return (
     <nav

@@ -1,17 +1,18 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { createServer, get, type Server } from "node:http";
+import { existsSync, readdirSync } from "node:fs";
+import { createServer, type IncomingHttpHeaders, request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
-import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 const HOST = "crm.example.com";
-const AUDIENCE = "crm-audience";
+const PASSWORD = "correct horse battery";
+const ENV = {
+  PUBLIC_HOST: HOST,
+  SESSION_KEY: "integration-key",
+  USERS: JSON.stringify([{ login: "owner", password: PASSWORD }]),
+};
 
 const servers: ChildProcess[] = [];
-let certs: Server;
-let issuer: string;
-let privateKey: CryptoKey;
 let port: number;
 
 async function startApp(env: Record<string, string>) {
@@ -40,85 +41,145 @@ async function startApp(env: Record<string, string>) {
 
 beforeAll(async () => {
   if (!existsSync(".next/BUILD_ID")) throw new Error("Run `pnpm build` first");
-
-  const pair = await generateKeyPair("RS256");
-  privateKey = pair.privateKey;
-  const jwk = { ...(await exportJWK(pair.publicKey)), alg: "RS256", kid: "test" };
-
-  // Stands in for https://<team>.cloudflareaccess.com.
-  certs = createServer((request, response) => {
-    if (request.url !== "/cdn-cgi/access/certs") response.statusCode = 404;
-    response.end(JSON.stringify({ keys: [jwk] }));
-  });
-  await new Promise<void>((resolve) => certs.listen(0, "127.0.0.1", resolve));
-  issuer = `http://127.0.0.1:${(certs.address() as AddressInfo).port}`;
-
-  port = await startApp({
-    PUBLIC_HOST: HOST,
-    ACCESS_ISSUER: issuer,
-    ACCESS_AUDIENCE: AUDIENCE,
-    ACCESS_EMAILS: "owner@example.com",
-  });
+  port = await startApp(ENV);
 }, 40_000);
 
 afterAll(() => {
   servers.forEach((server) => server.kill());
-  certs?.close();
 });
 
-function sign(email: string) {
-  return new SignJWT({ email })
-    .setProtectedHeader({ alg: "RS256", kid: "test" })
-    .setIssuer(issuer)
-    .setAudience(AUDIENCE)
-    .setExpirationTime("1h")
-    .sign(privateKey);
-}
+type Options = { to?: number; method?: string; headers?: Record<string, string>; body?: string };
+type Reply = { status?: number; headers: IncomingHttpHeaders; body: string };
 
-function request(to: number, headers: Record<string, string>, path = "/orders") {
-  return new Promise<{ status?: number; body: string }>((resolve, reject) => {
-    get({ host: "127.0.0.1", port: to, path, headers }, (response) => {
-      let body = "";
-      response.on("data", (chunk) => (body += chunk));
-      response.on("end", () => resolve({ status: response.statusCode, body }));
-    }).on("error", reject);
+// fetch() does not let a caller replace Host, so the requests go through node:http.
+function send(path: string, { to = port, method = "GET", headers = {}, body = "" }: Options = {}) {
+  return new Promise<Reply>((resolve, reject) => {
+    httpRequest({ host: "127.0.0.1", port: to, path, method, headers: { host: HOST, ...headers } }, (response) => {
+      let text = "";
+      response.on("data", (chunk) => (text += chunk));
+      response.on("end", () => resolve({ status: response.statusCode, headers: response.headers, body: text }));
+    })
+      .on("error", reject)
+      .end(body);
   });
 }
 
-test("serves the owner who came through Cloudflare Access", async () => {
-  const response = await request(port, { host: HOST, "cf-access-jwt-assertion": await sign("owner@example.com") });
+function login(password: string, headers: Record<string, string> = {}) {
+  return send("/api/login", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+    body: new URLSearchParams({ login: "Owner", password }).toString(),
+  });
+}
 
-  expect(response.status).toBe(200);
-  expect(response.body).toContain("cooling-crm");
+async function signedIn() {
+  const cookie = (await login(PASSWORD)).headers["set-cookie"]?.[0];
+  return cookie!.split(";")[0];
+}
+
+test("signing in opens the application for as long as a browser allows", async () => {
+  const response = await login(PASSWORD);
+  const cookie = response.headers["set-cookie"]![0];
+
+  expect(response.status).toBe(303);
+  expect(response.headers.location).toBe("/orders");
+  for (const part of ["__Host-session=", "HttpOnly", "Secure", "SameSite=Lax", "Path=/", `Max-Age=${400 * 86_400}`]) {
+    expect(cookie).toContain(part);
+  }
+  const orders = await send("/orders", { headers: { cookie: cookie.split(";")[0] } });
+  expect(orders.status).toBe(200);
+  expect(orders.body).toContain("Борг підряднику");
 });
 
-test.each(["/", "/orders", "/settings", "/_next/static/none.js"])("refuses %s without a token", async (path) => {
-  const response = await request(port, { host: HOST }, path);
+test("a wrong password opens nothing", async () => {
+  const response = await login("wrong");
 
-  expect(response.status).toBe(403);
-  expect(response.body).not.toContain("cooling-crm");
+  expect(response.headers.location).toBe("/login?error=wrong");
+  expect(response.headers["set-cookie"]).toBeUndefined();
 });
 
-test("refuses another person", async () => {
-  const response = await request(port, { host: HOST, "cf-access-jwt-assertion": await sign("stranger@example.com") });
+test.each([
+  "/",
+  "/orders",
+  "/orders/1",
+  "/inventory",
+  "/settings",
+  "/api/logout",
+  "/_next/image?url=x",
+  "/_next/static/../../orders",
+  "/_next/static/%2e%2e/%2e%2e/orders",
+  "/login/../orders",
+])("%s without a session leads to the login page", async (path) => {
+  const response = await send(path);
 
-  expect(response.status).toBe(403);
+  expect(response.status).toBe(307);
+  expect(response.headers.location).toBe("/login");
+  expect(response.body).toBe("/login");
 });
 
-// The local address is not a way around the token, and a token does not open another address.
+test("an encoded slash does not lead out of the static files", async () => {
+  const response = await send("/_next/static/..%2f..%2forders");
+
+  expect(response.status).not.toBe(200);
+  expect(response.body).not.toContain("Борг підряднику");
+});
+
+test("the login page has its styles but not the menu", async () => {
+  const page = await send("/login");
+  const chunk = readdirSync(".next/static", { recursive: true }).find((name) => String(name).endsWith(".css"));
+
+  expect(page.status).toBe(200);
+  expect(page.body).toContain("Увійти");
+  expect(page.body).not.toContain("Головне меню");
+  expect((await send(`/_next/static/${chunk}`)).status).toBe(200);
+});
+
+// Next.js runs a server action for a POST to any page, so none is accepted without a session.
+test.each(["/login", "/orders", "/settings", "/_next/static/x"])("a POST to %s without a session is refused", async (path) => {
+  const response = await send(path, { method: "POST", headers: { "next-action": "00", origin: `https://${HOST}` } });
+
+  expect(response.status).toBe(401);
+});
+
+test("a changed cookie is not a session", async () => {
+  const [header, payload] = (await signedIn()).split(".");
+
+  expect((await send("/orders", { headers: { cookie: `${header}.${payload}.${"A".repeat(43)}` } })).status).toBe(307);
+});
+
+test("signing out removes the cookie", async () => {
+  const response = await send("/api/logout", { method: "POST", headers: { cookie: await signedIn() } });
+
+  expect(response.headers.location).toBe("/login");
+  expect(response.headers["set-cookie"]).toEqual([expect.stringMatching(/^__Host-session=;.*Max-Age=0;/)]);
+});
+
+test("a form on another site cannot sign a visitor in", async () => {
+  expect((await login(PASSWORD, { "sec-fetch-site": "cross-site" })).status).toBe(403);
+});
+
+test("ten wrong passwords stop their address and nobody else", async () => {
+  const address = { "cf-connecting-ip": "203.0.113.7" };
+  for (let attempt = 0; attempt < 10; attempt++) await login("wrong", address);
+
+  expect((await login(PASSWORD, address)).headers.location).toBe("/login?error=limit");
+  expect((await login(PASSWORD, { "cf-connecting-ip": "203.0.113.8" })).headers.location).toBe("/orders");
+});
+
+// The local address is not a way around the login, and a session does not open another address.
 test("refuses another host", async () => {
-  const token = await sign("owner@example.com");
+  const cookie = await signedIn();
 
-  expect((await request(port, { host: "127.0.0.1:4888" })).status).toBe(403);
-  expect((await request(port, { host: "127.0.0.1:4888", "cf-access-jwt-assertion": token })).status).toBe(403);
+  expect((await send("/login", { headers: { host: "127.0.0.1:4888" } })).status).toBe(403);
+  expect((await send("/orders", { headers: { host: "127.0.0.1:4888", cookie } })).status).toBe(403);
 });
 
 test("a half-filled configuration serves nothing", async () => {
   const broken = await startApp({ PUBLIC_HOST: HOST });
 
   for (const host of [HOST, "127.0.0.1:4888"]) {
-    const response = await request(broken, { host });
+    const response = await send("/orders", { to: broken, headers: { host } });
     expect(response.status).toBeGreaterThanOrEqual(400);
-    expect(response.body).not.toContain("cooling-crm");
+    expect(response.body).not.toContain("Борг підряднику");
   }
 }, 40_000);
