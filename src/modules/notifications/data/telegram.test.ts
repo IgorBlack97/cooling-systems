@@ -30,6 +30,17 @@ test("sends plain text to the group, with or without sound", async () => {
   });
 });
 
+test("sends the tracking number as a link without a preview", async () => {
+  const fetch = reply({ ok: true, result: { message_id: 5 } });
+
+  await client.send("ТТН: 20 4500 0000 0000 (Нова пошта)", true);
+
+  expect(sent(fetch).body).toMatchObject({
+    entities: [{ type: "text_link", offset: 5, length: 17, url: "https://novaposhta.ua/tracking/20450000000000" }],
+    link_preview_options: { is_disabled: true },
+  });
+});
+
 test("edits one message of the group", async () => {
   const fetch = reply({ ok: true, result: { message_id: 5 } });
 

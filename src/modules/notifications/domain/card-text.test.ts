@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { CardOrder } from "@/modules/orders";
-import { cardText } from "./card-text";
+import { cardLinks, cardText } from "./card-text";
 
 const order: CardOrder = {
   id: 12,
@@ -44,4 +44,16 @@ test("says a deleted order is deleted instead of its state (AC-05)", () => {
   const deleted: CardOrder = { ...order, status: "cancelled", deletedAt: new Date() };
 
   expect(cardText(deleted)).toBe("Замовлення №12\nКомплект: Kit 92\nТТН: TEST-0001\nВидалено");
+});
+
+test("links the tracking number to the page of its carrier", () => {
+  const text = cardText({ ...order, ttn: "20450000000000" });
+  const [link] = cardLinks(text);
+
+  expect(text.slice(link.offset, link.offset + link.length)).toBe("20 4500 0000 0000");
+  expect(link.url).toBe("https://novaposhta.ua/tracking/20450000000000");
+});
+
+test("links nothing when the carrier is unknown", () => {
+  expect(cardLinks(cardText(order))).toEqual([]);
 });

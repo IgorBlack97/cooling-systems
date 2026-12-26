@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { carrierName, formatTtn } from "./carrier";
+import { carrierName, formatTtn, trackingUrl } from "./carrier";
 
 // Invented numbers.
 test.each([
@@ -27,4 +27,13 @@ test.each([
   ["два рази", "два рази"],
 ])("groups the digits of %j from the end", (ttn, shown) => {
   expect(formatTtn(ttn)).toBe(shown);
+});
+
+test.each([
+  ["20 4500 0000 0000", "https://novaposhta.ua/tracking/20450000000000"],
+  ["0500000000000", "https://track.ukrposhta.ua/tracking_UA.html?barcode=0500000000000"],
+  ["200000000000", "https://meestposhta.com.ua/parcel-track?parcel_number=200000000000"],
+  ["TEST-0001", null],
+])("leads %j to the page of its carrier", (ttn, url) => {
+  expect(trackingUrl(ttn)).toBe(url);
 });
