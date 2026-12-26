@@ -16,7 +16,7 @@
         "docs/features/telegram-order-notifications/spec.md"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/telegram-live-check.md",
-      "status": "todo"
+      "status": "blocked"
     },
     {
       "id": "T2",
@@ -250,7 +250,7 @@
         "docs/architecture-map.md"
       ],
       "file": "docs/features/telegram-order-notifications/tasks/server-settings.md",
-      "status": "todo"
+      "status": "blocked"
     },
     {
       "id": "T12",

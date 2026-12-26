@@ -9,8 +9,8 @@ files_hint: ["home-assistant/cooling_crm/config.yaml", "home-assistant/cooling_c
 owner: "Igor Black"
 estimate: "S"
 context_budget: "M"
-status: "todo"
-step: ""
+status: "blocked"
+step: "dep T1 blocked"
 ---
 
 # T11 — Додати налаштування Telegram у застосунок Home Assistant і документацію
