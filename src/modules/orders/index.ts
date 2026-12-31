@@ -1,5 +1,6 @@
 // Public API of the orders module: other modules import only from here.
 export { checkTtn, createOrder } from "./actions/create-order";
+export { listEvents } from "./data/events";
 export { getOrder, type Order } from "./data/orders";
 export { setOrderStatus, updateOrder } from "./actions/update-order";
 export { cancelOrder, deleteOrder, setOrderPaid } from "./actions/close-order";
@@ -14,3 +15,4 @@ export { duplicateValues } from "./domain/duplicate";
 export { newOrderValues, orderValues } from "./domain/form";
 export { partOptions, type PartOption } from "./domain/part-options";
 export { OrderForm } from "./ui/order-form";
+export { OrderHistory } from "./ui/order-history";

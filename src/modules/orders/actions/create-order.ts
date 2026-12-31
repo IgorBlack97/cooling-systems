@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withTransaction } from "@/shared/db";
+import { currentSession } from "@/shared/lib/session";
 import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
+import { insertEvent } from "../data/events";
 import { findByTtn, findOrderIdByFormKey, insertOrder } from "../data/orders";
 import type { OrderStatus } from "../domain/order";
 import { NOT_SAVED, orderSchema } from "../domain/order-schema";
@@ -22,12 +24,14 @@ export async function createOrder(formKey: unknown, input: unknown): Promise<Act
     return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error), message: NOT_SAVED };
   }
 
+  const actor = (await currentSession())?.login ?? null;
   let id: number;
   try {
     // The order row goes first: a second submit waits on its unique key, not on the stock.
     id = await withTransaction(async (connection) => {
       const orderId = await insertOrder(connection, key, parsed.data);
       await savePartsAndAmounts(connection, orderId, parsed.data);
+      await insertEvent(connection, orderId, actor, { kind: "created", changes: [] });
       return orderId;
     });
   } catch (error) {

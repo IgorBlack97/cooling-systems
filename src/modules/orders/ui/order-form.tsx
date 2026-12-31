@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Preset } from "@/modules/presets";
 import { PART_KIND_LABELS } from "@/shared/lib/parts";
 import { formatMoney } from "@/shared/money";
@@ -61,6 +61,7 @@ export function OrderForm({
   presets = [],
   missing = [],
   order,
+  history,
 }: {
   initial: OrderInput;
   options: PartOption[];
@@ -69,6 +70,8 @@ export function OrderForm({
   // Parts of a duplicated order that the stock no longer has.
   missing?: MissingParts;
   order?: Order;
+  // Shown beside a saved order.
+  history?: ReactNode;
 }) {
   const router = useRouter();
   const listAddress = useListAddress();
@@ -236,20 +239,24 @@ export function OrderForm({
             locked={locked}
           />
         </div>
-        <aside className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-6 lg:sticky lg:top-8">
-          <AmountsPanel
-            amounts={amounts}
-            manual={values.contractorManual}
-            onManual={(contractorManual) => change({ contractorManual })}
-            disabled={locked}
-            priced={values.salePrice.trim() !== ""}
-            error={errors.contractorManual}
-          />
-          {!readOnly && (
-            <Button type="submit" disabled={pending} className="max-lg:hidden">
-              Зберегти
-            </Button>
-          )}
+        {/* On a wide screen the calculation stays in sight and a long history scrolls under it. */}
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)]">
+          <div className="flex shrink-0 flex-col gap-4 rounded-xl border bg-card p-4 md:p-6">
+            <AmountsPanel
+              amounts={amounts}
+              manual={values.contractorManual}
+              onManual={(contractorManual) => change({ contractorManual })}
+              disabled={locked}
+              priced={values.salePrice.trim() !== ""}
+              error={errors.contractorManual}
+            />
+            {!readOnly && (
+              <Button type="submit" disabled={pending} className="max-lg:hidden">
+                Зберегти
+              </Button>
+            )}
+          </div>
+          {history}
         </aside>
       </div>
       {/* Where the calculation goes under the form, the sum and the button stay in sight. */}

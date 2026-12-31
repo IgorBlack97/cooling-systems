@@ -1,18 +1,11 @@
-import { cookies } from "next/headers";
 import { listPresets, PresetsView } from "@/modules/presets";
 import { getSettings, SettingsForm } from "@/modules/settings";
-import { readAccess, readSession, SESSION_COOKIE } from "@/shared/lib/access";
+import { currentSession } from "@/shared/lib/session";
 import { Button } from "@/shared/ui/button";
 import { ThemeField } from "@/shared/ui/theme-field";
 
 // Reads the database on every request; the build runs without one.
 export const dynamic = "force-dynamic";
-
-// Null on the owner's computer, where there is no login.
-async function currentSession() {
-  const access = readAccess(process.env);
-  return access && readSession(access, (await cookies()).get(SESSION_COOKIE)?.value);
-}
 
 export default async function SettingsPage() {
   const [settings, presets, session] = await Promise.all([getSettings(), listPresets(), currentSession()]);

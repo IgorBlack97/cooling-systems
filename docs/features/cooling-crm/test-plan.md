@@ -71,6 +71,7 @@ feature_size: "M"
 | AC-27 | `cancelling or deleting a paid order removes it from totals` | integration | виплачена сума ніде не врахована, борг за іншими без змін |
 | AC-28 | `manual stock correction changes only the remaining stock` | integration | залишок 10, «активна», +10; далі штуки рахуються від нього |
 | AC-29 | `empty, fractional or negative stock is rejected` | unit + integration | не збережено, пояснено: ціле число від 0 |
+| AC-35 | `tells who did what to an order and when` | unit + integration + e2e | кожна дія має автора, час і зміни; порожня чи відхилена дія не записана |
 
 ## Edge cases / error paths
 

@@ -17,6 +17,7 @@ test("migrations create the feature tables", async () => {
     "batches",
     "notification_cards",
     "notification_sender",
+    "order_events",
     "order_parts",
     "order_presets",
     "orders",

@@ -56,12 +56,12 @@ C4Container
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
 | inventory | `src/modules/inventory/` | domain/data/actions/ui | `src/app/inventory/` | партії п'яти видів запчастин і залишки |
-| orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук |
+| orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук, історія змін |
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
 | notifications | `src/modules/notifications/` | domain/data/worker/actions/ui | `src/instrumentation.ts`, `src/app/orders/` | картки замовлень у групі Telegram і попередження про них |
 | presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
 | shared | `src/shared/` | db/money/ui/lib | з модулів | пул з'єднань, гроші, спільні UI-примітиви, перевірка входу |
-| вхід | `src/proxy.ts`, `src/shared/lib/access.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
+| вхід | `src/proxy.ts`, `src/shared/lib/access.ts`, `src/shared/lib/session.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
 
 ## Conventions (cited — the rules a new feature must match)
 

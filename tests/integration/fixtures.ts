@@ -5,6 +5,7 @@ import { getPool } from "@/shared/db";
 export async function resetDatabase() {
   const pool = getPool();
   await pool.query("DELETE FROM notification_cards");
+  await pool.query("DELETE FROM order_events");
   await pool.query("DELETE FROM order_parts");
   await pool.query("DELETE FROM orders");
   await pool.query("DELETE FROM batches");

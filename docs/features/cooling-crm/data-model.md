@@ -13,6 +13,7 @@ feature_size: "M"
 ```mermaid
 erDiagram
     orders ||--o{ order_parts : "contains"
+    orders ||--o{ order_events : "history"
     orders ||--o| notification_cards : "shown by"
     batches |o..o{ order_parts : "copied into"
     batches {
@@ -88,6 +89,14 @@ erDiagram
         varchar error
         bigint quiet_up_to_order_id
         varchar chat_id
+    }
+    order_events {
+        bigint id PK
+        bigint order_id FK
+        enum kind
+        varchar actor
+        json changes
+        datetime created_at
     }
     settings {
         bigint id PK
@@ -180,6 +189,21 @@ erDiagram
 
 Один рядок на пару «замовлення + партія». Під час зміни замовлення наявний рядок зберігає свою копію й міняє лише `quantity`; прибрана партія означає видалення рядка з поверненням штук. Скасування й видалення замовлення рядки не стирають, а ставлять `returned_at`.
 
+### `order_events` (частина замовлення, модуль `orders`)
+
+Історія замовлення (AC-35). Рядки лише додаються, у тій самій транзакції, що й сама зміна.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | порядок подій |
+| `order_id` | BIGINT UNSIGNED | NOT NULL, FK → `orders(id)` | замовлення ніколи не стираються |
+| `kind` | ENUM | NOT NULL | `created`, `edited`, `status`, `paid`, `unpaid`, `cancelled`, `deleted` |
+| `actor` | VARCHAR(255) | NULL | логін на момент дії; NULL — без входу або подія з міграції |
+| `changes` | JSON | NULL | для `edited` і `status`: масив `{field, from, to}`; для запчастин `field = "part"` ще `kind` і `name` |
+| `created_at` | DATETIME | NOT NULL | |
+
+Подію визначає `describeChange` (`src/modules/orders/domain/history.ts`): `changeOrder` порівнює замовлення до і після дії. Нове поле форми треба додати і в `FIELDS` там само. Міграція `20261231000001` дала давнім замовленням події створення, виплати й видалення з відомим часом, без імені.
+
 ### `settings` (aggregate root, модуль `settings`)
 
 | Column | Type | Constraints | Notes |
@@ -243,6 +267,7 @@ erDiagram
 | `idx_orders_deleted_paid` | `orders(deleted_at, paid_at)` | борг: невидалені, невиплачені, нескасовані (AC-21); відбір «Видалені» |
 | `uq_order_parts_order_batch` | `order_parts(order_id, batch_id)` | частини одного замовлення; індекс зовнішнього ключа |
 | `idx_order_parts_batch_returned` | `order_parts(batch_id, returned_at)` | скільки штук із партії взято чинними замовленнями (AC-06) |
+| `idx_order_events_order` | `order_events(order_id, id)` | історія одного замовлення; індекс зовнішнього ключа |
 | `uq_notification_cards_order` | `notification_cards(order_id)` | з'єднання карток із замовленнями; не більше однієї картки на замовлення |
 
 Пошук за частиною ТТН чи імені (`LIKE '%…%'`) звичайний індекс не прискорює; на 2000 замовлень повного перегляду досить.
