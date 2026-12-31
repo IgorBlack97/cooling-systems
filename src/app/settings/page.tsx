@@ -22,7 +22,7 @@ export default async function SettingsPage() {
           method="post"
           className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4 md:max-w-md md:p-6"
         >
-          <span className="min-w-0 break-words">Ви увійшли як {session.login}</span>
+          <span className="min-w-0 break-words">Ви увійшли як {session.name}</span>
           <Button type="submit" variant="outline">
             Вийти
           </Button>

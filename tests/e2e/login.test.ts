@@ -13,7 +13,7 @@ beforeAll(async () => {
   app = await startApp({
     PUBLIC_HOST: "127.0.0.1:4888",
     SESSION_KEY: "e2e-key",
-    USERS: JSON.stringify([{ login: "Підрядник", password: PASSWORD }]),
+    USERS: JSON.stringify([{ login: "Підрядник", password: PASSWORD, name: "Майстерня" }]),
   });
 });
 afterAll(async () => {
@@ -42,10 +42,10 @@ test("signs in, saves with a server action and signs out", async () => {
   await page.getByRole("option", { name: "Відправлене" }).click();
   const history = page.getByRole("region", { name: "Історія змін" });
   await see(history.getByText("Позначено як «Відправлене»"));
-  await see(history.getByText("Підрядник · "));
+  await see(history.getByText("Майстерня · "));
 
   await page.getByRole("link", { name: "Налаштування" }).click();
-  await see(page.getByText("Ви увійшли як Підрядник"));
+  await see(page.getByText("Ви увійшли як Майстерня"));
   await page.getByRole("button", { name: "Зберегти" }).click();
   await see(page.getByText("Збережено."));
 

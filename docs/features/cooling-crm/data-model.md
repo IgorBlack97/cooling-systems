@@ -198,7 +198,7 @@ erDiagram
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | порядок подій |
 | `order_id` | BIGINT UNSIGNED | NOT NULL, FK → `orders(id)` | замовлення ніколи не стираються |
 | `kind` | ENUM | NOT NULL | `created`, `edited`, `status`, `paid`, `unpaid`, `cancelled`, `deleted` |
-| `actor` | VARCHAR(255) | NULL | логін на момент дії; NULL — без входу або подія з міграції |
+| `actor` | VARCHAR(255) | NULL | ім'я користувача на момент дії, а без нього логін; NULL — без входу або подія з міграції |
 | `changes` | JSON | NULL | для `edited` і `status`: масив `{field, from, to}`; для запчастин `field = "part"` ще `kind` і `name` |
 | `created_at` | DATETIME | NOT NULL | |
 

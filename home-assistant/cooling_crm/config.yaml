@@ -20,5 +20,7 @@ schema:
   users:
     - login: str
       password: password
+      # Shown instead of the login; the limit keeps it inside its column.
+      name: str(,100)?
   telegram_bot_token: password?
   telegram_chat_id: str?

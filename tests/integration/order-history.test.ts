@@ -23,7 +23,7 @@ const ENV = {
   SESSION_KEY: "integration-key",
   USERS: JSON.stringify([
     { login: "Власник", password: "owner-password" },
-    { login: "Підрядник", password: "contractor-password" },
+    { login: "Підрядник", password: "contractor-password", name: "Майстерня" },
   ]),
 };
 
@@ -62,7 +62,7 @@ test("tells who did what to an order and when", async () => {
 
   expect(await history(id)).toEqual([
     ["created", "Власник"],
-    ["status", "Підрядник"],
+    ["status", "Майстерня"],
     ["status", "Власник"],
     ["paid", "Власник"],
   ]);

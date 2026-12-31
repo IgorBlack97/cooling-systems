@@ -24,7 +24,7 @@ export async function createOrder(formKey: unknown, input: unknown): Promise<Act
     return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error), message: NOT_SAVED };
   }
 
-  const actor = (await currentSession())?.login ?? null;
+  const actor = (await currentSession())?.name ?? null;
   let id: number;
   try {
     // The order row goes first: a second submit waits on its unique key, not on the stock.

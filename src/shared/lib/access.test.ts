@@ -55,6 +55,15 @@ test.each([
   expect(await signIn(access, login, password)).toBeNull();
 });
 
+test("shows the name of a user, or the login without one, and a new name keeps the session", async () => {
+  const token = await signIn(access, "owner", "owner-password");
+  const shown = async (name?: string | null) =>
+    (await readSession(withUsers([{ ...users[0], name }]), token!))?.name;
+
+  expect(await shown(" Майстерня ")).toBe("Майстерня");
+  for (const name of [undefined, null, "", " "]) expect(await shown(name)).toBe("Owner");
+});
+
 test("a session lasts 400 days without a visit", async () => {
   const token = await signIn(access, "owner", "owner-password");
 

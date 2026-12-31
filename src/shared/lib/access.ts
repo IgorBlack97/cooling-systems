@@ -5,11 +5,20 @@ import { z } from "zod";
 // Set only where the CRM is published. Nothing set means the owner's computer, which has no login.
 const VARIABLES = ["PUBLIC_HOST", "SESSION_KEY", "USERS"] as const;
 
-const usersSchema = z.array(z.object({ login: z.string().trim().min(1), password: z.string().min(1) })).min(1);
+const usersSchema = z
+  .array(
+    z.object({
+      login: z.string().trim().min(1),
+      password: z.string().min(1),
+      name: z.string().trim().nullish(),
+    }),
+  )
+  .min(1);
 
-type User = { login: string; password: string; key: Uint8Array };
+// `name` is what the CRM shows: the one from the configuration, or the login.
+type User = { login: string; password: string; name: string; key: Uint8Array };
 export type Access = { host: string; users: Map<string, User> };
-export type Session = { login: string; issuedAt: number };
+export type Session = { login: string; name: string; issuedAt: number };
 
 // The longest a browser agrees to keep a cookie. Every visit moves the end further,
 // so a device stays signed in until its user signs out.
@@ -35,11 +44,11 @@ export function readAccess(env: Record<string, string | undefined>): Access | nu
     return value;
   });
   const users = new Map<string, User>();
-  for (const { login, password } of usersSchema.parse(JSON.parse(list))) {
-    const name = normalize(login);
-    if (users.has(name)) throw new Error(`USERS has the login ${login} twice`);
+  for (const { login, password, name } of usersSchema.parse(JSON.parse(list))) {
+    const id = normalize(login);
+    if (users.has(id)) throw new Error(`USERS has the login ${login} twice`);
     // The key depends on the password, so changing it signs the user out on every device.
-    users.set(name, { login, password, key: digest(sessionKey, name, password) });
+    users.set(id, { login, password, name: name || login, key: digest(sessionKey, id, password) });
   }
   return { host, users };
 }
@@ -73,7 +82,7 @@ export async function readSession(access: Access, token: string | undefined): Pr
       },
       { algorithms: ["HS256"], requiredClaims: ["iat", "exp"] },
     );
-    return { login: user!.login, issuedAt: payload.iat! };
+    return { login: user!.login, name: user!.name, issuedAt: payload.iat! };
   } catch (error) {
     if (error instanceof errors.JOSEError) return null;
     throw error;

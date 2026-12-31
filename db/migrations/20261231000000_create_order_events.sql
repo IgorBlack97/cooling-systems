@@ -1,6 +1,6 @@
 -- migrate:up
 -- What was done to an order, when and by whom. Rows are only added, never changed.
--- `actor` is the login of the user; NULL where there is no login or it was not recorded.
+-- `actor` is the name of the user at that moment; NULL where there is no login or it was not recorded.
 CREATE TABLE IF NOT EXISTS order_events (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   order_id   BIGINT UNSIGNED NOT NULL,

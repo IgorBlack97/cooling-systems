@@ -17,7 +17,7 @@ cleanup() {
 trap cleanup EXIT
 
 # A throwaway account that lives only in this container.
-options='{"hostname":"crm.example.com","users":[{"login":"owner","password":"smoke-test-only"}]}'
+options='{"hostname":"crm.example.com","users":[{"login":"owner","password":"smoke-test-only","name":"Smoke"}]}'
 # Half of the Telegram settings: the CRM reports it in the order list and asks Telegram nothing.
 half="${options%\}},\"telegram_chat_id\":\"-100000\"}"
 report="Неправильні налаштування Telegram"

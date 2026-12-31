@@ -26,7 +26,7 @@ export async function changeOrder(
   change: (connection: PoolConnection, order: Order) => Promise<ActionResult>,
 ): Promise<ActionResult> {
   const orderId = z.number().int().positive().parse(id);
-  const actor = (await currentSession())?.login ?? null;
+  const actor = (await currentSession())?.name ?? null;
   const result = await withTransaction(async (connection) => {
     const order = await lockOrder(connection, orderId);
     if (!order) return refused("Такого замовлення немає.");
