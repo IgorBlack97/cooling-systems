@@ -174,6 +174,14 @@ test("finds a repeated TTN in orders that are not deleted (AC-11)", async () => 
   expect(await checkTtn("TEST-8")).toEqual([]);
 });
 
+test("spaces do not hide a repeated TTN (AC-11)", async () => {
+  const plain = await makeOrder({ ttn: "20450000000000" });
+  const spaced = await makeOrder({ ttn: "0 5000 0000 0000" });
+
+  expect(await checkTtn("20 4500 0000 0000")).toEqual([{ id: plain, status: "accepted" }]);
+  expect(await checkTtn("0500000000000")).toEqual([{ id: spaced, status: "accepted" }]);
+});
+
 test("stores the extra spending as part of the cost (AC-34)", async () => {
   const id = await create(orderForm({ extraCost: "49,85" }));
 

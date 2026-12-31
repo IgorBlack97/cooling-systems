@@ -239,7 +239,7 @@ erDiagram
 | Index | Columns | Query it serves |
 |---|---|---|
 | `uq_orders_form_key` | `orders(form_key)` | чи вже записане замовлення з цим ключем форми |
-| `idx_orders_ttn` | `orders(ttn)` | перевірка повтору: `ttn = ? AND deleted_at IS NULL` (AC-11) |
+| `idx_orders_ttn` | `orders(ttn)` | не використовується: перевірка повтору порівнює ТТН без пробілів (AC-11), тому переглядає всі замовлення |
 | `idx_orders_deleted_paid` | `orders(deleted_at, paid_at)` | борг: невидалені, невиплачені, нескасовані (AC-21); відбір «Видалені» |
 | `uq_order_parts_order_batch` | `order_parts(order_id, batch_id)` | частини одного замовлення; індекс зовнішнього ключа |
 | `idx_order_parts_batch_returned` | `order_parts(batch_id, returned_at)` | скільки штук із партії взято чинними замовленнями (AC-06) |
