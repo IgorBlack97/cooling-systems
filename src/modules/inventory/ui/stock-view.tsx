@@ -10,7 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { ACTIONS_CELL, RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
 import { ToneLegend } from "@/shared/ui/tone";
 import { batchStatus, type StockBatch, stockWarning, totalRemaining } from "../domain/batch";
-import { BatchDialog, DeleteBatchDialog, FrozenBatchDialog, RemainingDialog } from "./batch-dialogs";
+import { BatchDialog, DeleteBatchDialog, FrozenBatchDialog, RemainingDialog, RenameBatchDialog } from "./batch-dialogs";
 
 type OpenDialog =
   | { type: "create"; kind: PartKind }
@@ -69,7 +69,14 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
 
       {dialog?.type === "create" && <BatchDialog kind={dialog.kind} onSaved={expand} onClose={close} />}
       {dialog?.type === "remaining" && <RemainingDialog batch={dialog.batch} onClose={close} />}
-      {(dialog?.type === "edit" || dialog?.type === "delete") &&
+      {dialog?.type === "edit" &&
+        // Only the name of a batch that orders took from can be edited.
+        (dialog.batch.taken > 0 ? (
+          <RenameBatchDialog batch={dialog.batch} onClose={close} />
+        ) : (
+          <BatchDialog batch={dialog.batch} kind={dialog.batch.kind} onSaved={expand} onClose={close} />
+        ))}
+      {dialog?.type === "delete" &&
         // A batch that orders took from explains the rule and offers the correction.
         (dialog.batch.taken > 0 ? (
           <FrozenBatchDialog
@@ -77,8 +84,6 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
             onCorrect={() => setDialog({ type: "remaining", batch: dialog.batch })}
             onClose={close}
           />
-        ) : dialog.type === "edit" ? (
-          <BatchDialog batch={dialog.batch} kind={dialog.batch.kind} onSaved={expand} onClose={close} />
         ) : (
           <DeleteBatchDialog batch={dialog.batch} onClose={close} />
         ))}
@@ -149,7 +154,7 @@ function KindSection({
                 <RecordRow
                   key={batch.id}
                   tone={usedUp ? "done" : "waiting"}
-                  // A batch that orders took from keeps its data; only its remaining units change.
+                  // For a batch that orders took from, its remaining units are what changes most.
                   onOpen={() => open({ type: batch.taken > 0 ? "remaining" : "edit", batch })}
                 >
                   <RecordCell title className="max-md:-order-2 max-md:col-span-4 md:min-w-48 md:whitespace-normal">

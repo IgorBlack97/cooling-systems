@@ -9,7 +9,7 @@ import { FormAlert } from "@/shared/ui/form-alert";
 import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
 import { SelectField } from "@/shared/ui/select-field";
-import { createBatch, deleteBatch, setRemaining, updateBatch } from "../actions/batch-actions";
+import { createBatch, deleteBatch, renameBatch, setRemaining, updateBatch } from "../actions/batch-actions";
 import { linkedPrices, type StockBatch } from "../domain/batch";
 
 const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LABELS[kind].one }));
@@ -89,6 +89,30 @@ export function BatchDialog({
   );
 }
 
+// For a batch that orders took from: the rest of its data is frozen.
+export function RenameBatchDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
+  const [name, setName] = useState(batch.name);
+  const { errors, message, pending, fault, submit } = useSubmit(onClose, "Партія збережена");
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    submit(() => renameBatch(batch.id, { name }));
+  }
+
+  return (
+    <Modal title="Змінити партію" onClose={onClose}>
+      <form onSubmit={save} className="flex flex-col gap-3">
+        <DialogDescription>
+          З партії вже взято {batch.taken} шт., тому тут можна змінити лише назву. Збережені замовлення покажуть стару.
+        </DialogDescription>
+        <FormAlert message={message} fault={fault} />
+        <TextField label="Назва*" value={name} onChange={setName} error={errors.name} />
+        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
+      </form>
+    </Modal>
+  );
+}
+
 export function RemainingDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
   const [remaining, setValue] = useState(String(batch.remaining));
   const { errors, message, pending, fault, submit } = useSubmit(onClose, "Залишок збережений");
@@ -136,7 +160,7 @@ export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClo
   );
 }
 
-// Only the remaining units of such a batch can change, so that is what it offers.
+// Such a batch cannot be deleted, so it offers to correct the remaining units instead.
 export function FrozenBatchDialog({
   batch,
   onCorrect,
@@ -148,7 +172,9 @@ export function FrozenBatchDialog({
 }) {
   return (
     <Modal title={batch.name} onClose={onClose}>
-      <DialogDescription>Партія, з якої вже брали, незмінна. Взято {batch.taken} шт.</DialogDescription>
+      <DialogDescription>
+        З партії вже взято {batch.taken} шт., тому видалити її не можна.
+      </DialogDescription>
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onClose}>
           Зрозуміло

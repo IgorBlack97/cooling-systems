@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { createBatch, deleteBatch, listBatches, setRemaining, updateBatch } from "@/modules/inventory";
+import { createBatch, deleteBatch, getOrderParts, listBatches, renameBatch, setRemaining, updateBatch } from "@/modules/inventory";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "./fixtures";
 
@@ -75,13 +75,31 @@ describe("a batch with taken units (AC-06)", () => {
     await makeOrderPart(await makeOrder(), id, { quantity: 13 });
     return id;
   }
-  const refusal = { ok: false, message: "Партія, з якої вже брали, незмінна. Взято 13 шт." };
+  const refusal = { ok: false, message: "З партії вже взято 13 шт., тому змінити можна лише назву й залишок." };
 
   test("cannot be edited", async () => {
     const id = await takenBatch();
 
     expect(await updateBatch(id, { ...form, name: "Other" })).toMatchObject(refusal);
     expect(await listBatches()).toMatchObject([{ name: "Cooler 92", remaining: 27 }]);
+  });
+
+  test("can be renamed, while its order keeps the old name", async () => {
+    const id = await makeBatch({ remaining: 27 });
+    const orderId = await makeOrder();
+    await makeOrderPart(orderId, id, { quantity: 13, name: "Cooler 92" });
+
+    expect((await renameBatch(id, { ...form, name: " Cooler 80 ", quantity: "1" })).ok).toBe(true);
+
+    expect(await listBatches()).toMatchObject([{ name: "Cooler 80", quantity: 40, remaining: 27, correction: 0 }]);
+    expect(await getOrderParts(orderId)).toMatchObject([{ name: "Cooler 92", quantity: 13 }]);
+  });
+
+  test("cannot lose its name", async () => {
+    const id = await takenBatch();
+
+    expect(await renameBatch(id, { name: " " })).toMatchObject({ ok: false, fieldErrors: { name: "Вкажіть назву" } });
+    expect(await listBatches()).toMatchObject([{ name: "Cooler 92" }]);
   });
 
   test("cannot be deleted", async () => {
@@ -112,6 +130,7 @@ test("a batch that is gone is reported, not thrown", async () => {
   const gone = { ok: false, message: "Цієї партії вже немає." };
 
   expect(await updateBatch(999999, form)).toMatchObject(gone);
+  expect(await renameBatch(999999, form)).toMatchObject(gone);
   expect(await deleteBatch(999999)).toMatchObject(gone);
   expect(await setRemaining(999999, { remaining: "1" })).toMatchObject(gone);
 });

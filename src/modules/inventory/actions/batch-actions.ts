@@ -5,8 +5,8 @@ import type { PoolConnection } from "mysql2/promise";
 import { z } from "zod";
 import { withTransaction } from "@/shared/db";
 import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
-import { insertBatch, lockBatch, removeBatch, replaceBatch, takenQuantity, writeStock } from "../data/batches";
-import { type Batch, batchSchema, correctedStock, remainingSchema } from "../domain/batch";
+import { insertBatch, lockBatch, removeBatch, replaceBatch, takenQuantity, writeName, writeStock } from "../data/batches";
+import { type Batch, batchNameSchema, batchSchema, correctedStock, remainingSchema } from "../domain/batch";
 
 const idSchema = z.number().int().positive();
 
@@ -32,10 +32,10 @@ async function changeBatch(
   return result;
 }
 
-// A batch that live orders took parts from is frozen.
+// A batch that live orders took parts from is frozen, except its name and remaining units.
 async function refusalIfTaken(connection: PoolConnection, batchId: number): Promise<ActionResult | null> {
   const taken = await takenQuantity(connection, batchId);
-  return taken > 0 ? refused(`Партія, з якої вже брали, незмінна. Взято ${taken} шт.`) : null;
+  return taken > 0 ? refused(`З партії вже взято ${taken} шт., тому змінити можна лише назву й залишок.`) : null;
 }
 
 export async function createBatch(input: unknown): Promise<ActionResult> {
@@ -59,6 +59,16 @@ export async function updateBatch(id: unknown, input: unknown): Promise<ActionRe
     if (parsed.data.quantity !== batch.quantity) {
       await writeStock(connection, batch.id, { remaining: parsed.data.quantity, correction: 0 });
     }
+    return { ok: true, data: null };
+  });
+}
+
+export async function renameBatch(id: unknown, input: unknown): Promise<ActionResult> {
+  const parsed = batchNameSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  return changeBatch(id, async (connection, batch) => {
+    await writeName(connection, batch.id, parsed.data.name);
     return { ok: true, data: null };
   });
 }

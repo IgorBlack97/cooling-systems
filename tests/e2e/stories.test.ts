@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { getPool } from "@/shared/db";
-import { makeBatch, makeOrder, resetDatabase } from "../integration/fixtures";
+import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "../integration/fixtures";
 import { type App, startApp } from "./app";
 import { expand, fill, see, waitFor } from "./actions";
 
@@ -68,6 +68,19 @@ test("US-03 owner fixes a wrong batch and corrects its stock (AC-05, AC-28)", as
   await page.getByRole("button", { name: "Зберегти" }).click();
 
   await see(row(page, "Cooler 80").getByText("виправлено вручну -2"));
+});
+
+test("US-03 owner renames a batch that an order took from (AC-06)", async () => {
+  const batch = await makeBatch({ remaining: 39 });
+  await makeOrderPart(await makeOrder(), batch);
+  const page = await app.open("/inventory");
+
+  await expand(page, "Кулери");
+  await page.getByRole("button", { name: "Змінити" }).click();
+  await fill(page, { "Назва*": "Cooler 80" });
+  await page.getByRole("button", { name: "Зберегти" }).click();
+
+  await see(row(page, "Cooler 80").getByText("39"));
 });
 
 test("US-04 owner creates an order and sees the calculation (AC-07)", async () => {

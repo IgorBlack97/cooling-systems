@@ -204,7 +204,7 @@ test("a kind that runs out is marked, and a taken batch leads to its correction"
 
   await see(page.getByRole("heading", { name: "Кулери — разом 4" }).getByText("закінчуються"));
   await expand(page, "Кулери");
-  await page.getByRole("button", { name: "Змінити" }).click();
+  await page.getByRole("button", { name: "Видалити" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Виправити залишок" }).click();
   await fill(page, { "Новий залишок*": "0" });
   await save(page);

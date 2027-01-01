@@ -51,6 +51,11 @@ export async function replaceBatch(connection: PoolConnection, id: number, batch
   );
 }
 
+// Orders keep the name they copied, so this is safe for a batch with taken units too.
+export async function writeName(connection: PoolConnection, id: number, name: string): Promise<void> {
+  await connection.execute("UPDATE batches SET name = ? WHERE id = ?", [name, id]);
+}
+
 export async function removeBatch(connection: PoolConnection, id: number): Promise<void> {
   await connection.execute("DELETE FROM batches WHERE id = ?", [id]);
 }

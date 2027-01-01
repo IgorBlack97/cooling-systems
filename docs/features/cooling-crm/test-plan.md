@@ -37,7 +37,8 @@ feature_size: "M"
 | AC-04 | `US-02 owner sees remaining stock after an order` | e2e-through-UI | залишок партії та виду на екрані правильний |
 | AC-05 | `untouched batch can be edited or deleted` | integration | нові значення збережені або партії немає; залишок дорівнює кількості, виправлення знято |
 | AC-05 | `US-03 owner fixes a wrong batch and corrects its stock` | e2e-through-UI | партія змінена, залишок виправлений, позначка видна |
-| AC-06 | `batch with taken units cannot be changed or deleted` | integration | відмова з кількістю взятих штук, партія без змін |
+| AC-06 | `batch with taken units cannot be changed or deleted` | integration | відмова з кількістю взятих штук, партія без змін; назву змінити можна, у замовленні лишається стара |
+| AC-06 | `US-03 owner renames a batch that an order took from` | e2e-through-UI | нова назва на складі, залишок той самий |
 | AC-07 | `order amounts are calculated from parts and rates` | unit | 792,00 / 1488,00 / 696,00 / 596,00 |
 | AC-07 | `created order takes units from the chosen batches` | integration | замовлення «прийняте», залишки зменшені |
 | AC-07 | `US-04 owner creates an order and sees the calculation` | e2e-through-UI | ті самі чотири суми у формі та в списку |

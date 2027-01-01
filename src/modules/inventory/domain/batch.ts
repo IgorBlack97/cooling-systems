@@ -33,6 +33,8 @@ export const batchSchema = z.object({
 
 export type BatchData = z.output<typeof batchSchema>;
 
+export const batchNameSchema = batchSchema.pick({ name: true });
+
 export const remainingSchema = z.object({
   remaining: integerField("Залишок — ціле число від 0", { min: 0 }),
 });
