@@ -1,5 +1,5 @@
 // Public API of the inventory module: other modules import only from here.
-export { createBatch, deleteBatch, renameBatch, setRemaining, updateBatch } from "./actions/batch-actions";
+export { createBatch, deleteBatch, renameBatch, setBatchWrittenOff, setRemaining, updateBatch } from "./actions/batch-actions";
 export { listBatches } from "./data/batches";
 export type { Batch, StockBatch } from "./domain/batch";
 export { StockView } from "./ui/stock-view";

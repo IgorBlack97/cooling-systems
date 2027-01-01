@@ -87,6 +87,24 @@ test("counts the units the order already holds as available", async () => {
   });
 });
 
+test("takes nothing more from a written-off batch, but keeps and returns what is held (AC-36)", async () => {
+  const batch = await makeBatch({ remaining: 10 });
+  const order = await makeOrder();
+  await set(order, [{ batchId: batch, quantity: 3 }]);
+  await getPool().query("UPDATE batches SET written_off_at = UTC_TIMESTAMP() WHERE id = ?", [batch]);
+
+  expect(await set(await makeOrder(), [{ batchId: batch, quantity: 1 }])).toEqual({
+    ok: false,
+    shortages: [{ batchId: batch, available: 0 }],
+  });
+  expect(await set(order, [{ batchId: batch, quantity: 4 }])).toEqual({
+    ok: false,
+    shortages: [{ batchId: batch, available: 3 }],
+  });
+  expect(await set(order, [{ batchId: batch, quantity: 2 }])).toMatchObject({ ok: true });
+  expect(await stock(batch)).toBe(8);
+});
+
 test("returns the parts once and keeps their lines", async () => {
   const batch = await makeBatch();
   const order = await makeOrder();

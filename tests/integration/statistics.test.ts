@@ -46,5 +46,5 @@ test("leaves out deleted orders and returned parts", async () => {
   expect(await listPartFacts()).toEqual([
     { orderId: kept, kind: "cooler", priceMode: "total", priceAmount: "5213.00", batchQuantity: 40, quantity: 1 },
   ]);
-  expect(await listBatchFacts()).toMatchObject([{ kind: "cooler", quantity: 40, remaining: 39, priceAmount: "5213.00" }]);
+  expect(await listBatchFacts()).toMatchObject([{ kind: "cooler", quantity: 40, remaining: 39, writtenOff: false, priceAmount: "5213.00" }]);
 });

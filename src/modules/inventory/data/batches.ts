@@ -4,7 +4,7 @@ import { getPool } from "@/shared/db";
 import type { Batch, BatchData, StockBatch } from "../domain/batch";
 
 const COLUMNS = `id, kind, name, shop, quantity, remaining, correction,
-  price_mode AS priceMode, price_amount AS priceAmount`;
+  price_mode AS priceMode, price_amount AS priceAmount, written_off_at AS writtenOffAt`;
 
 export async function listBatches(): Promise<StockBatch[]> {
   const [rows] = await getPool().query<RowDataPacket[]>(
@@ -54,6 +54,13 @@ export async function replaceBatch(connection: PoolConnection, id: number, batch
 // Orders keep the name they copied, so this is safe for a batch with taken units too.
 export async function writeName(connection: PoolConnection, id: number, name: string): Promise<void> {
   await connection.execute("UPDATE batches SET name = ? WHERE id = ?", [name, id]);
+}
+
+export async function writeOff(connection: PoolConnection, id: number, writtenOff: boolean): Promise<void> {
+  await connection.execute(
+    "UPDATE batches SET written_off_at = IF(?, COALESCE(written_off_at, UTC_TIMESTAMP()), NULL) WHERE id = ?",
+    [writtenOff, id],
+  );
 }
 
 export async function removeBatch(connection: PoolConnection, id: number): Promise<void> {

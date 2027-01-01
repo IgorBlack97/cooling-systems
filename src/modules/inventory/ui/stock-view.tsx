@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { PART_KIND_LABELS, PART_KINDS, type PartKind } from "@/shared/lib/parts";
 import { formatMoney, unitPrice } from "@/shared/money";
@@ -10,11 +10,19 @@ import { Button } from "@/shared/ui/button";
 import { ACTIONS_CELL, RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
 import { ToneLegend } from "@/shared/ui/tone";
 import { batchStatus, type StockBatch, stockWarning, totalRemaining } from "../domain/batch";
-import { BatchDialog, DeleteBatchDialog, FrozenBatchDialog, RemainingDialog, RenameBatchDialog } from "./batch-dialogs";
+import {
+  BatchDialog,
+  DeleteBatchDialog,
+  FrozenBatchDialog,
+  RemainingDialog,
+  RenameBatchDialog,
+  RestoreDialog,
+  WriteOffDialog,
+} from "./batch-dialogs";
 
 type OpenDialog =
   | { type: "create"; kind: PartKind }
-  | { type: "edit" | "remaining" | "delete"; batch: StockBatch };
+  | { type: "edit" | "remaining" | "delete" | "writeOff" | "restore"; batch: StockBatch };
 
 const COLUMNS = [
   { key: "name", label: "Назва" },
@@ -30,6 +38,8 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   // Closed at first, so every kind with its total fits on one screen.
   const [expanded, setExpanded] = useState<PartKind[]>([]);
+  const stock = batches.filter((batch) => !batch.writtenOffAt);
+  const writtenOff = batches.filter((batch) => batch.writtenOffAt);
   const close = () => setDialog(null);
   // A saved batch must be seen, so its section opens.
   const expand = (kind: PartKind) => setExpanded((kinds) => [...kinds, kind]);
@@ -58,17 +68,20 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
             <KindSection
               key={kind}
               kind={kind}
-              batches={batches.filter((batch) => batch.kind === kind)}
+              batches={stock.filter((batch) => batch.kind === kind)}
               expanded={expanded.includes(kind)}
               onToggle={() => toggle(kind)}
               open={setDialog}
             />
           ))}
+          {writtenOff.length > 0 && <WrittenOffSection batches={writtenOff} open={setDialog} />}
         </>
       )}
 
       {dialog?.type === "create" && <BatchDialog kind={dialog.kind} onSaved={expand} onClose={close} />}
       {dialog?.type === "remaining" && <RemainingDialog batch={dialog.batch} onClose={close} />}
+      {dialog?.type === "writeOff" && <WriteOffDialog batch={dialog.batch} onClose={close} />}
+      {dialog?.type === "restore" && <RestoreDialog batch={dialog.batch} onClose={close} />}
       {dialog?.type === "edit" &&
         // Only the name of a batch that orders took from can be edited.
         (dialog.batch.taken > 0 ? (
@@ -115,28 +128,12 @@ function KindSection({
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-3 md:px-6 md:py-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="min-w-0 flex-1 text-base font-semibold md:text-lg">
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={contentId}
-            onClick={onToggle}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-lg py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <ChevronRight
-              aria-hidden
-              className={cn("size-5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-90")}
-            />
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>
-                {PART_KIND_LABELS[kind].many} — разом {totalRemaining(batches)}
-              </span>
-              {warning && (
-                <Badge variant="destructive">{warning === "out" ? "закінчились" : "закінчуються"}</Badge>
-              )}
-            </span>
-          </button>
-        </h2>
+        <SectionToggle expanded={expanded} contentId={contentId} onToggle={onToggle}>
+          <span>
+            {PART_KIND_LABELS[kind].many} — разом {totalRemaining(batches)}
+          </span>
+          {warning && <Badge variant="destructive">{warning === "out" ? "закінчились" : "закінчуються"}</Badge>}
+        </SectionToggle>
         <Button variant="outline" onClick={() => open({ type: "create", kind })}>
           Додати партію
         </Button>
@@ -147,60 +144,7 @@ function KindSection({
             {batches.length === 0 ? "Партій ще немає" : "Активних партій немає"}
           </p>
         ) : (
-          <RecordTable columns={COLUMNS}>
-            {shown.map((batch) => {
-              const usedUp = batchStatus(batch.remaining) === "used";
-              return (
-                <RecordRow
-                  key={batch.id}
-                  tone={usedUp ? "done" : "waiting"}
-                  // For a batch that orders took from, its remaining units are what changes most.
-                  onOpen={() => open({ type: batch.taken > 0 ? "remaining" : "edit", batch })}
-                >
-                  <RecordCell title className="max-md:-order-2 max-md:col-span-4 md:min-w-48 md:whitespace-normal">
-                    {batch.name}
-                  </RecordCell>
-                  <RecordCell label="Магазин" empty={!batch.shop} className="max-md:col-span-6">
-                    {batch.shop ?? "—"}
-                  </RecordCell>
-                  <RecordCell label="Куплено" numeric>
-                    {batch.quantity}
-                  </RecordCell>
-                  <RecordCell label="Залишок" numeric>
-                    <span className="font-semibold">{batch.remaining}</span>
-                    {batch.correction !== 0 && (
-                      <Badge
-                        variant="outline"
-                        className="bg-card max-md:h-auto max-md:justify-start max-md:text-left max-md:whitespace-normal md:ml-2"
-                      >
-                        виправлено вручну {batch.correction > 0 ? "+" : ""}
-                        {batch.correction}
-                      </Badge>
-                    )}
-                  </RecordCell>
-                  <RecordCell label="Ціна/шт" numeric>
-                    {formatMoney(unitPrice(batch.priceMode, batch.priceAmount, batch.quantity))}
-                  </RecordCell>
-                  <RecordCell className="max-md:-order-1 max-md:col-span-2 max-md:items-end">
-                    <Badge variant="outline" className="bg-card">
-                      {usedUp ? "використана" : "активна"}
-                    </Badge>
-                  </RecordCell>
-                  <RecordCell controls className={ACTIONS_CELL}>
-                    <Button variant="ghost" size="sm" onClick={() => open({ type: "edit", batch })}>
-                      Змінити
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => open({ type: "remaining", batch })}>
-                      Залишок
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => open({ type: "delete", batch })}>
-                      Видалити
-                    </Button>
-                  </RecordCell>
-                </RecordRow>
-              );
-            })}
-          </RecordTable>
+          <BatchTable batches={shown} open={open} />
         )}
         {used.length > 0 && (
           <Button variant="ghost" className="self-start" aria-expanded={showUsed} onClick={() => setShowUsed(!showUsed)}>
@@ -209,5 +153,132 @@ function KindSection({
         )}
       </div>
     </section>
+  );
+}
+
+// Below the stock and outside its totals.
+function WrittenOffSection({ batches, open }: { batches: StockBatch[]; open: (dialog: OpenDialog) => void }) {
+  const contentId = useId();
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <section className="flex flex-col gap-3 rounded-xl border border-dashed p-3 md:px-6 md:py-4">
+      <SectionToggle expanded={expanded} contentId={contentId} onToggle={() => setExpanded(!expanded)}>
+        <span className="text-muted-foreground">Списані ({batches.length})</span>
+      </SectionToggle>
+      <div id={contentId} hidden={!expanded}>
+        <BatchTable batches={batches} open={open} />
+      </div>
+    </section>
+  );
+}
+
+function SectionToggle({
+  expanded,
+  contentId,
+  onToggle,
+  children,
+}: {
+  expanded: boolean;
+  contentId: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <h2 className="min-w-0 flex-1 text-base font-semibold md:text-lg">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={contentId}
+        onClick={onToggle}
+        className="flex w-full cursor-pointer items-center gap-2 rounded-lg py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn("size-5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-90")}
+        />
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">{children}</span>
+      </button>
+    </h2>
+  );
+}
+
+function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: OpenDialog) => void }) {
+  return (
+    <RecordTable columns={COLUMNS}>
+      {batches.map((batch) => {
+        const usedUp = batchStatus(batch.remaining) === "used";
+        const writtenOff = batch.writtenOffAt !== null;
+        return (
+          <RecordRow
+            key={batch.id}
+            tone={writtenOff ? null : usedUp ? "done" : "waiting"}
+            // For a batch that orders took from, its remaining units are what changes most.
+            onOpen={() => open({ type: writtenOff ? "restore" : batch.taken > 0 ? "remaining" : "edit", batch })}
+          >
+            <RecordCell title className="max-md:-order-2 max-md:col-span-4 md:min-w-48 md:whitespace-normal">
+              {batch.name}
+              {writtenOff && (
+                <span className="block text-xs font-normal text-muted-foreground">{PART_KIND_LABELS[batch.kind].one}</span>
+              )}
+            </RecordCell>
+            <RecordCell label="Магазин" empty={!batch.shop} className="max-md:col-span-6">
+              {batch.shop ?? "—"}
+            </RecordCell>
+            <RecordCell label="Куплено" numeric>
+              {batch.quantity}
+            </RecordCell>
+            <RecordCell label="Залишок" numeric>
+              <span className="font-semibold">{batch.remaining}</span>
+              {batch.correction !== 0 && (
+                <Badge
+                  variant="outline"
+                  className="bg-card max-md:h-auto max-md:justify-start max-md:text-left max-md:whitespace-normal md:ml-2"
+                >
+                  виправлено вручну {batch.correction > 0 ? "+" : ""}
+                  {batch.correction}
+                </Badge>
+              )}
+            </RecordCell>
+            <RecordCell label="Ціна/шт" numeric>
+              {formatMoney(unitPrice(batch.priceMode, batch.priceAmount, batch.quantity))}
+            </RecordCell>
+            <RecordCell className="max-md:-order-1 max-md:col-span-2 max-md:items-end">
+              <Badge variant="outline" className="bg-card">
+                {writtenOff ? "списана" : usedUp ? "використана" : "активна"}
+              </Badge>
+            </RecordCell>
+            <RecordCell
+              controls
+              // Four buttons do not fit one line of a card, so they stand two by two.
+              className={cn(ACTIONS_CELL, !writtenOff && !usedUp && "max-md:flex-wrap max-md:*:basis-2/5")}
+            >
+              {writtenOff ? (
+                <Button variant="ghost" size="sm" onClick={() => open({ type: "restore", batch })}>
+                  Повернути
+                </Button>
+              ) : (
+                <>
+                  <Button variant="ghost" size="sm" onClick={() => open({ type: "edit", batch })}>
+                    Змінити
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => open({ type: "remaining", batch })}>
+                    Залишок
+                  </Button>
+                  {!usedUp && (
+                    <Button variant="ghost" size="sm" onClick={() => open({ type: "writeOff", batch })}>
+                      Списати
+                    </Button>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={() => open({ type: "delete", batch })}>
+                    Видалити
+                  </Button>
+                </>
+              )}
+            </RecordCell>
+          </RecordRow>
+        );
+      })}
+    </RecordTable>
   );
 }

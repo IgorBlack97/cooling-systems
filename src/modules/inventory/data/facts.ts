@@ -19,6 +19,7 @@ export type BatchFact = {
   priceAmount: string;
   quantity: number;
   remaining: number;
+  writtenOff: boolean;
   createdAt: Date;
 };
 
@@ -33,8 +34,9 @@ export async function listPartFacts(): Promise<PartFact[]> {
 
 export async function listBatchFacts(): Promise<BatchFact[]> {
   const [rows] = await getPool().query<RowDataPacket[]>(
-    `SELECT kind, price_mode AS priceMode, price_amount AS priceAmount, quantity, remaining, created_at AS createdAt
+    `SELECT kind, price_mode AS priceMode, price_amount AS priceAmount, quantity, remaining,
+       written_off_at IS NOT NULL AS writtenOff, created_at AS createdAt
      FROM batches`,
   );
-  return rows.map((row) => ({ ...row }) as BatchFact);
+  return rows.map((row) => ({ ...row, writtenOff: Boolean(row.writtenOff) }) as BatchFact);
 }

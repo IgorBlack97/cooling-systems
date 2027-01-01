@@ -83,6 +83,30 @@ test("US-03 owner renames a batch that an order took from (AC-06)", async () => 
   await see(row(page, "Cooler 80").getByText("39"));
 });
 
+test("US-03 owner writes a batch off and puts it back (AC-36)", async () => {
+  await makeBatch({ remaining: 27 });
+  await makeBatch({ name: "Cooler 80", remaining: 6 });
+  const page = await app.open("/inventory");
+
+  await expand(page, "Кулери");
+  await row(page, "Cooler 80").getByRole("button", { name: "Списати" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Списати" }).click();
+  await see(page.getByRole("heading", { name: "Кулери — разом 27" }));
+  await page.getByRole("button", { name: "Списані (1)" }).click();
+  await see(row(page, "Cooler 80").getByText("списана"));
+
+  const order = await app.open("/orders/new");
+  await order.getByRole("group", { name: "Кулери" }).getByRole("button", { name: "+ партія" }).click();
+  await see(order.getByLabel("Кількість: Cooler 92"));
+  // Nothing else is offered once the only batch in stock is taken.
+  expect(await order.getByRole("group", { name: "Кулери" }).getByRole("button", { name: "+ партія" }).count()).toBe(0);
+
+  await row(page, "Cooler 80").getByRole("button", { name: "Повернути" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Повернути" }).click();
+  await see(page.getByRole("heading", { name: "Кулери — разом 33" }));
+  expect(await page.getByRole("button", { name: "Списані" }).count()).toBe(0);
+});
+
 test("US-04 owner creates an order and sees the calculation (AC-07)", async () => {
   const cooler = { quantity: 10, remaining: 10, price_mode: "unit" };
   await makeBatch({ ...cooler, price_amount: "130.00" });

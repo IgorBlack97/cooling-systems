@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { createBatch, deleteBatch, getOrderParts, listBatches, renameBatch, setRemaining, updateBatch } from "@/modules/inventory";
+import { createBatch, deleteBatch, getOrderParts, listBatches, renameBatch, setBatchWrittenOff, setRemaining, updateBatch } from "@/modules/inventory";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "./fixtures";
 
@@ -117,6 +117,16 @@ describe("a batch with taken units (AC-06)", () => {
   });
 });
 
+test("a batch is written off and put back with its stock (AC-36)", async () => {
+  const id = await makeBatch({ remaining: 27, correction: -2 });
+
+  expect((await setBatchWrittenOff(id, true)).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ remaining: 27, correction: -2, writtenOffAt: expect.any(Date) }]);
+
+  expect((await setBatchWrittenOff(id, false)).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ remaining: 27, correction: -2, writtenOffAt: null }]);
+});
+
 test("a wrong stock is not stored (AC-29)", async () => {
   const id = await makeBatch();
 
@@ -131,6 +141,7 @@ test("a batch that is gone is reported, not thrown", async () => {
 
   expect(await updateBatch(999999, form)).toMatchObject(gone);
   expect(await renameBatch(999999, form)).toMatchObject(gone);
+  expect(await setBatchWrittenOff(999999, true)).toMatchObject(gone);
   expect(await deleteBatch(999999)).toMatchObject(gone);
   expect(await setRemaining(999999, { remaining: "1" })).toMatchObject(gone);
 });

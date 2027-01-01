@@ -244,7 +244,7 @@ export function stockNow(ledger: Ledger, today: string): StockRow[] {
     .map((one) => summarize(ledger, inMonth(one.year, one.month)));
 
   return PART_KINDS.map((kind) => {
-    const batches = ledger.batches.filter((batch) => batch.kind === kind);
+    const batches = ledger.batches.filter((batch) => batch.kind === kind && !batch.writtenOff);
     const remaining = batches.reduce((sum, batch) => sum + batch.remaining, 0);
     const used = recent.reduce((sum, summary) => sum + summary.used[kind].quantity, 0);
     return {

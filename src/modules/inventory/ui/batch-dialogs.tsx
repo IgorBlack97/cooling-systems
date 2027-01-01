@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { PART_KIND_LABELS, PART_KINDS, type PartKind } from "@/shared/lib/parts";
+import type { ActionResult } from "@/shared/lib/validation";
 import { formatPlain } from "@/shared/money";
 import { Button } from "@/shared/ui/button";
 import { DialogDescription } from "@/shared/ui/dialog";
@@ -9,7 +10,7 @@ import { FormAlert } from "@/shared/ui/form-alert";
 import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
 import { SelectField } from "@/shared/ui/select-field";
-import { createBatch, deleteBatch, renameBatch, setRemaining, updateBatch } from "../actions/batch-actions";
+import { createBatch, deleteBatch, renameBatch, setBatchWrittenOff, setRemaining, updateBatch } from "../actions/batch-actions";
 import { linkedPrices, type StockBatch } from "../domain/batch";
 
 const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LABELS[kind].one }));
@@ -142,21 +143,76 @@ export function RemainingDialog({ batch, onClose }: { batch: StockBatch; onClose
   );
 }
 
-export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
-  const { message, pending, fault, submit } = useSubmit(onClose, "Партія видалена");
+// A question with one action.
+function ConfirmDialog({
+  title,
+  description,
+  label,
+  done,
+  action,
+  onClose,
+}: {
+  title: string;
+  description?: string;
+  label: string;
+  // The confirmation shown after a success.
+  done: string;
+  action: () => Promise<ActionResult>;
+  onClose: () => void;
+}) {
+  const { message, pending, fault, submit } = useSubmit(onClose, done);
 
-  function remove(event: FormEvent) {
+  function confirm(event: FormEvent) {
     event.preventDefault();
-    submit(() => deleteBatch(batch.id));
+    submit(action);
   }
 
   return (
-    <Modal title={`Видалити партію «${batch.name}»?`} onClose={onClose}>
-      <form onSubmit={remove} className="flex flex-col gap-3">
+    <Modal title={title} onClose={onClose}>
+      <form onSubmit={confirm} className="flex flex-col gap-3">
+        {description && <DialogDescription>{description}</DialogDescription>}
         <FormAlert message={message} fault={fault} />
-        <DialogButtons onClose={onClose} pending={pending} label="Видалити" />
+        <DialogButtons onClose={onClose} pending={pending} label={label} />
       </form>
     </Modal>
+  );
+}
+
+export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      title={`Видалити партію «${batch.name}»?`}
+      label="Видалити"
+      done="Партія видалена"
+      action={() => deleteBatch(batch.id)}
+      onClose={onClose}
+    />
+  );
+}
+
+export function WriteOffDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      title={`Списати партію «${batch.name}»?`}
+      description={`Залишок ${batch.remaining} шт. не враховуватиметься на складі, і нові замовлення не зможуть його взяти. Партію можна буде повернути.`}
+      label="Списати"
+      done="Партія списана"
+      action={() => setBatchWrittenOff(batch.id, true)}
+      onClose={onClose}
+    />
+  );
+}
+
+export function RestoreDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      title={`Повернути партію «${batch.name}» на склад?`}
+      description={`Залишок ${batch.remaining} шт. знову буде доступний для замовлень.`}
+      label="Повернути"
+      done="Партія повернута на склад"
+      action={() => setBatchWrittenOff(batch.id, false)}
+      onClose={onClose}
+    />
   );
 }
 

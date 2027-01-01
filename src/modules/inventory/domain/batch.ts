@@ -13,6 +13,8 @@ export type Batch = {
   correction: number;
   priceMode: PriceMode;
   priceAmount: string;
+  // A written-off batch is not part of the stock: no order can take from it.
+  writtenOffAt: Date | null;
 };
 
 // A batch as the stock page shows it, with the units live orders hold.

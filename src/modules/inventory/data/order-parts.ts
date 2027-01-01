@@ -53,7 +53,8 @@ export async function setOrderParts(
 
   const shortages: Shortage[] = [];
   for (const [batchId, batch] of batches) {
-    const available = (batch?.remaining ?? 0) + (held.get(batchId) ?? 0);
+    const free = batch && !batch.writtenOffAt ? batch.remaining : 0;
+    const available = free + (held.get(batchId) ?? 0);
     const quantity = wanted.get(batchId) ?? 0;
     // Keeping what the order already holds is always allowed.
     if (quantity > (held.get(batchId) ?? 0) && (!batch || quantity > available)) {

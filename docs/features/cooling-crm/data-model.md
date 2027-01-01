@@ -26,6 +26,7 @@ erDiagram
         int correction
         enum price_mode
         decimal price_amount
+        datetime written_off_at
         datetime created_at
         datetime updated_at
     }
@@ -135,6 +136,7 @@ erDiagram
 | `correction` | INT | NOT NULL DEFAULT 0 | сумарна різниця ручних виправлень, може бути від'ємною; позначка «виправлено вручну», коли не 0 |
 | `price_mode` | ENUM | NOT NULL | яку ціну ввели останньою: `total` чи `unit` (AC-02) |
 | `price_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | введена ціна; друга рахується з неї та `quantity` |
+| `written_off_at` | DATETIME | NULL | коли партію списали (AC-36); `remaining` при цьому не змінюється, NULL — партія на складі |
 | `created_at`, `updated_at` | DATETIME | NOT NULL | `updated_at` змінюється і тоді, коли замовлення бере чи повертає штуки |
 
 Ціна за штуку не зберігається: `price_mode = 'total'` дає `price_amount / quantity` без округлення, інакше це сама `price_amount`. Статус «активна» чи «використана» рахується з `remaining`.

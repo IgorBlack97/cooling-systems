@@ -5,7 +5,16 @@ import type { PoolConnection } from "mysql2/promise";
 import { z } from "zod";
 import { withTransaction } from "@/shared/db";
 import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
-import { insertBatch, lockBatch, removeBatch, replaceBatch, takenQuantity, writeName, writeStock } from "../data/batches";
+import {
+  insertBatch,
+  lockBatch,
+  removeBatch,
+  replaceBatch,
+  takenQuantity,
+  writeName,
+  writeOff,
+  writeStock,
+} from "../data/batches";
 import { type Batch, batchNameSchema, batchSchema, correctedStock, remainingSchema } from "../domain/batch";
 
 const idSchema = z.number().int().positive();
@@ -78,6 +87,15 @@ export async function deleteBatch(id: unknown): Promise<ActionResult> {
     const refusal = await refusalIfTaken(connection, batch.id);
     if (refusal) return refusal;
     await removeBatch(connection, batch.id);
+    return { ok: true, data: null };
+  });
+}
+
+// Takes the batch out of the stock or puts it back; its units stay recorded.
+export async function setBatchWrittenOff(id: unknown, writtenOff: unknown): Promise<ActionResult> {
+  const value = z.boolean().parse(writtenOff);
+  return changeBatch(id, async (connection, batch) => {
+    await writeOff(connection, batch.id, value);
     return { ok: true, data: null };
   });
 }

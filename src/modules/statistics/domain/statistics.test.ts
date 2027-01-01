@@ -33,7 +33,7 @@ const part = (orderId: number, values: Partial<Part> = {}): Part => ({
   orderId, kind: "cooler", priceMode: "unit", priceAmount: "130.00", batchQuantity: 40, quantity: 3, ...values,
 });
 const batch = (values: Partial<Batch> = {}): Batch => ({
-  kind: "cooler", priceMode: "total", priceAmount: "100.00", quantity: 3, remaining: 3,
+  kind: "cooler", priceMode: "total", priceAmount: "100.00", quantity: 3, remaining: 3, writtenOff: false,
   createdAt: new Date("2027-01-02T10:00:00Z"), ...values,
 });
 const ledger = (facts: Partial<Facts>) => toLedger({ orders: [], parts: [], batches: [], ...facts });
@@ -165,6 +165,13 @@ test("the stock lasts by the average of full months only", () => {
 
   expect(stockNow(facts, "2027-03-05")[0]).toEqual({ kind: "cooler", remaining: 3, value: "100.00", monthsLeft: 1.5 });
   expect(stockNow(facts, `${FIRST_MONTHLY_YEAR}-01-20`)[0].monthsLeft).toBeNull();
+});
+
+test("a written-off batch is a purchase but not stock", () => {
+  const facts = ledger({ batches: [batch(), batch({ writtenOff: true })] });
+
+  expect(stockNow(facts, "2027-03-05")[0]).toMatchObject({ remaining: 3, value: "100.00" });
+  expect(summarize(facts, inYear(2027)).bought.cooler).toEqual({ quantity: 6, amount: "200.00" });
 });
 
 test("shows a change only when there is something to compare with", () => {

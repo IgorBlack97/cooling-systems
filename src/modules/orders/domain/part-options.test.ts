@@ -11,6 +11,7 @@ const batch = {
   correction: 0,
   priceMode: "total",
   priceAmount: "5213.00",
+  writtenOffAt: null,
 } as const;
 
 const held = {
@@ -42,6 +43,13 @@ test("shows a held batch from the order's copy and counts its units as available
   expect(partOptions([batch], [held])).toMatchObject([
     { name: "Cooler (old)", priceAmount: "100.00", available: 40 },
   ]);
+});
+
+test("offers nothing of a written-off batch beyond what the order holds (AC-36)", () => {
+  const writtenOff = { ...batch, writtenOffAt: new Date() };
+
+  expect(partOptions([writtenOff], [])).toEqual([]);
+  expect(partOptions([writtenOff], [held])).toMatchObject([{ batchId: 1, available: 13 }]);
 });
 
 test("keeps a held batch that no longer exists", () => {

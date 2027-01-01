@@ -73,6 +73,7 @@ feature_size: "M"
 | AC-28 | `manual stock correction changes only the remaining stock` | integration | залишок 10, «активна», +10; далі штуки рахуються від нього |
 | AC-29 | `empty, fractional or negative stock is rejected` | unit + integration | не збережено, пояснено: ціле число від 0 |
 | AC-35 | `tells who did what to an order and when` | unit + integration + e2e | кожна дія має автора, час і зміни; порожня чи відхилена дія не записана |
+| AC-36 | `offers nothing of a written-off batch`, `takes nothing more from a written-off batch`, `US-03 owner writes a batch off and puts it back` | unit + integration + e2e | партії немає у виборі й підсумках, сервер відмовляє взяти з неї; після повернення залишок той самий |
 
 ## Edge cases / error paths
 
