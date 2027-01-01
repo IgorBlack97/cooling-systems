@@ -15,7 +15,7 @@ async function stock(batchId: number) {
 }
 
 const set = (orderId: number, parts: { batchId: number; quantity: number }[]) =>
-  withTransaction((connection) => setOrderParts(connection, orderId, parts));
+  withTransaction((connection) => setOrderParts(connection, orderId, parts, null));
 
 test("takes units from two batches and copies their data (AC-08)", async () => {
   const first = await makeBatch({ remaining: 2 });
@@ -110,8 +110,8 @@ test("returns the parts once and keeps their lines", async () => {
   const order = await makeOrder();
   await set(order, [{ batchId: batch, quantity: 5 }]);
 
-  await withTransaction((connection) => returnOrderParts(connection, order));
-  await withTransaction((connection) => returnOrderParts(connection, order));
+  await withTransaction((connection) => returnOrderParts(connection, order, null));
+  await withTransaction((connection) => returnOrderParts(connection, order, null));
 
   expect(await stock(batch)).toBe(40);
   expect(await getOrderParts(order)).toMatchObject([{ batchId: batch, quantity: 5 }]);

@@ -9,9 +9,10 @@ import {
   setOrderStatus,
   updateOrder,
 } from "@/modules/orders";
+import { readBatchHistory } from "@/modules/inventory";
 import { getPool } from "@/shared/db";
 import { readAccess, signIn } from "@/shared/lib/access";
-import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
+import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "./fixtures";
 import { orderForm } from "./order-form";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -141,4 +142,56 @@ test("the migration gives older orders the events whose time is known, once", as
     ["deleted", null, "2026-12-06T10:00:00.000Z"],
   ]);
   expect(await history(recorded)).toEqual([["created", null]]);
+});
+
+test("a batch tells which orders took its units and gave them back, and by whom (AC-37)", async () => {
+  const batch = await makeBatch();
+  await as("власник", "owner-password");
+  const id = await created({ parts: [{ batchId: batch, quantity: "3" }] });
+  await updateOrder(id, orderForm({ parts: [{ batchId: batch, quantity: "5" }] }));
+  await updateOrder(id, orderForm({ comment: "Подзвонити", parts: [{ batchId: batch, quantity: "5" }] }));
+  await updateOrder(id, orderForm({ parts: [{ batchId: batch, quantity: "4" }] }));
+  await as("підрядник", "contractor-password");
+  await cancelOrder(id);
+  await deleteOrder(id);
+
+  const events = (await readBatchHistory(batch)).reverse();
+  expect(events.map(({ kind, quantity, actor }) => [kind, quantity, actor])).toEqual([
+    ["taken", 3, "Власник"],
+    ["taken", 2, "Власник"],
+    ["returned", 1, "Власник"],
+    ["returned", 4, "Майстерня"],
+  ]);
+  expect(events.every((event) => event.orderId === id)).toBe(true);
+});
+
+test("a refused order leaves no trace in the history of a batch", async () => {
+  const enough = await makeBatch();
+  const short = await makeBatch({ remaining: 1 });
+  const parts = [{ batchId: enough, quantity: "1" }, { batchId: short, quantity: "2" }];
+
+  expect((await createOrder(crypto.randomUUID(), orderForm({ parts }))).ok).toBe(false);
+
+  expect(await readBatchHistory(enough)).toEqual([]);
+});
+
+test("the migration gives older batches the events whose time is known, once", async () => {
+  const file = readFileSync("db/migrations/20270101000002_fill_batch_events.sql", "utf8");
+  const up = file.split("-- migrate:down")[0].replace("-- migrate:up", "");
+  const batch = await makeBatch({ created_at: "2026-12-01 10:00:00", written_off_at: "2026-12-09 10:00:00", remaining: 2 });
+  const order = await makeOrder({ created_at: "2026-12-02 10:00:00" });
+  await makeOrderPart(order, batch, { quantity: 3, returned_at: "2026-12-05 10:00:00" });
+  // Its batch was deleted after the parts came back.
+  await makeOrderPart(order, 999999);
+
+  await getPool().query(up);
+  await getPool().query(up);
+
+  const events = (await readBatchHistory(batch)).reverse();
+  expect(events.map(({ kind, quantity, orderId, createdAt }) => [kind, quantity, orderId, createdAt.toISOString()])).toEqual([
+    ["created", 40, null, "2026-12-01T10:00:00.000Z"],
+    ["taken", 3, order, "2026-12-02T10:00:00.000Z"],
+    ["returned", 3, order, "2026-12-05T10:00:00.000Z"],
+    ["written_off", 2, null, "2026-12-09T10:00:00.000Z"],
+  ]);
 });

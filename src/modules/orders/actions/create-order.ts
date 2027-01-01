@@ -30,7 +30,7 @@ export async function createOrder(formKey: unknown, input: unknown): Promise<Act
     // The order row goes first: a second submit waits on its unique key, not on the stock.
     id = await withTransaction(async (connection) => {
       const orderId = await insertOrder(connection, key, parsed.data);
-      await savePartsAndAmounts(connection, orderId, parsed.data);
+      await savePartsAndAmounts(connection, orderId, parsed.data, actor);
       await insertEvent(connection, orderId, actor, { kind: "created", changes: [] });
       return orderId;
     });

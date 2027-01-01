@@ -1,6 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { fieldErrorsFrom } from "@/shared/lib/validation";
-import { batchSchema, batchStatus, correctedStock, linkedPrices, remainingSchema, stockWarning, totalRemaining } from "./batch";
+import {
+  type Batch,
+  batchEditSchema,
+  batchSchema,
+  batchStatus,
+  editedBatch,
+  linkedPrices,
+  stockWarning,
+  totalRemaining,
+} from "./batch";
 
 const valid = {
   kind: "cooler",
@@ -66,16 +75,21 @@ test("a batch with nothing left is used up (AC-04)", () => {
 
 describe("stock correction", () => {
   test("accumulates the difference (AC-28)", () => {
-    expect(correctedStock({ remaining: 0, correction: 0 }, 10)).toEqual({ remaining: 10, correction: 10 });
-    expect(correctedStock({ remaining: 10, correction: 10 }, 7)).toEqual({ remaining: 7, correction: 7 });
+    const data = batchSchema.parse(valid);
+    const batch: Batch = { id: 1, ...data, remaining: 0, correction: 0, writtenOffAt: null };
+
+    const raised = editedBatch(batch, { ...data, remaining: 10 });
+    expect(raised).toMatchObject({ remaining: 10, correction: 10 });
+    expect(editedBatch(raised, { ...data, remaining: 7 })).toMatchObject({ remaining: 7, correction: 7 });
+    expect(editedBatch(raised, data)).toEqual(raised);
   });
 
   test("accepts zero", () => {
-    expect(remainingSchema.parse({ remaining: "0" })).toEqual({ remaining: 0 });
+    expect(batchEditSchema.parse({ ...valid, remaining: "0" }).remaining).toBe(0);
   });
 
   test.each(["", "1,5", "-1"])("refuses the stock %j (AC-29)", (remaining) => {
-    const result = remainingSchema.safeParse({ remaining });
+    const result = batchEditSchema.safeParse({ ...valid, remaining });
 
     expect(fieldErrorsFrom(result.error!)).toEqual({ remaining: "Залишок — ціле число від 0" });
   });

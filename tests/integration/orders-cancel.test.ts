@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
-import { deleteBatch, getOrderParts, listBatches, setRemaining } from "@/modules/inventory";
+import { deleteBatch, getOrderParts, listBatches } from "@/modules/inventory";
 import { cancelOrder, createOrder, deleteOrder, getDebt, getOrder, listOrders, setOrderPaid, setOrderStatus } from "@/modules/orders";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, resetDatabase } from "./fixtures";
@@ -46,7 +46,7 @@ test("cancelling zeroes the amounts and returns the parts (AC-18)", async () => 
 
 test("returns the parts on top of a manual stock correction (ADR-0001)", async () => {
   const { id, batch } = await savedOrder();
-  await setRemaining(batch, { remaining: "1" });
+  await getPool().query("UPDATE batches SET remaining = 1, correction = -6 WHERE id = ?", [batch]);
 
   await cancelOrder(id);
 

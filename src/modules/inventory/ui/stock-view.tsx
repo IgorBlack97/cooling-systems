@@ -14,15 +14,13 @@ import {
   BatchDialog,
   DeleteBatchDialog,
   FrozenBatchDialog,
-  RemainingDialog,
-  RenameBatchDialog,
   RestoreDialog,
   WriteOffDialog,
 } from "./batch-dialogs";
 
 type OpenDialog =
   | { type: "create"; kind: PartKind }
-  | { type: "edit" | "remaining" | "delete" | "writeOff" | "restore"; batch: StockBatch };
+  | { type: "edit" | "delete" | "writeOff" | "restore"; batch: StockBatch };
 
 const COLUMNS = [
   { key: "name", label: "Назва" },
@@ -79,22 +77,23 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
       )}
 
       {dialog?.type === "create" && <BatchDialog kind={dialog.kind} onSaved={expand} onClose={close} />}
-      {dialog?.type === "remaining" && <RemainingDialog batch={dialog.batch} onClose={close} />}
       {dialog?.type === "writeOff" && <WriteOffDialog batch={dialog.batch} onClose={close} />}
       {dialog?.type === "restore" && <RestoreDialog batch={dialog.batch} onClose={close} />}
-      {dialog?.type === "edit" &&
-        // Only the name of a batch that orders took from can be edited.
-        (dialog.batch.taken > 0 ? (
-          <RenameBatchDialog batch={dialog.batch} onClose={close} />
-        ) : (
-          <BatchDialog batch={dialog.batch} kind={dialog.batch.kind} onSaved={expand} onClose={close} />
-        ))}
+      {dialog?.type === "edit" && (
+        <BatchDialog
+          batch={dialog.batch}
+          kind={dialog.batch.kind}
+          onSaved={expand}
+          onRestore={() => setDialog({ type: "restore", batch: dialog.batch })}
+          onClose={close}
+        />
+      )}
       {dialog?.type === "delete" &&
         // A batch that orders took from explains the rule and offers the correction.
         (dialog.batch.taken > 0 ? (
           <FrozenBatchDialog
             batch={dialog.batch}
-            onCorrect={() => setDialog({ type: "remaining", batch: dialog.batch })}
+            onCorrect={() => setDialog({ type: "edit", batch: dialog.batch })}
             onClose={close}
           />
         ) : (
@@ -213,8 +212,7 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
           <RecordRow
             key={batch.id}
             tone={writtenOff ? null : usedUp ? "done" : "waiting"}
-            // For a batch that orders took from, its remaining units are what changes most.
-            onOpen={() => open({ type: writtenOff ? "restore" : batch.taken > 0 ? "remaining" : "edit", batch })}
+            onOpen={() => open({ type: "edit", batch })}
           >
             <RecordCell title className="max-md:-order-2 max-md:col-span-4 md:min-w-48 md:whitespace-normal">
               {batch.name}
@@ -248,11 +246,7 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
                 {writtenOff ? "списана" : usedUp ? "використана" : "активна"}
               </Badge>
             </RecordCell>
-            <RecordCell
-              controls
-              // Four buttons do not fit one line of a card, so they stand two by two.
-              className={cn(ACTIONS_CELL, !writtenOff && !usedUp && "max-md:flex-wrap max-md:*:basis-2/5")}
-            >
+            <RecordCell controls className={ACTIONS_CELL}>
               {writtenOff ? (
                 <Button variant="ghost" size="sm" onClick={() => open({ type: "restore", batch })}>
                   Повернути
@@ -261,9 +255,6 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
                 <>
                   <Button variant="ghost" size="sm" onClick={() => open({ type: "edit", batch })}>
                     Змінити
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => open({ type: "remaining", batch })}>
-                    Залишок
                   </Button>
                   {!usedUp && (
                     <Button variant="ghost" size="sm" onClick={() => open({ type: "writeOff", batch })}>

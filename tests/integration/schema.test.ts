@@ -14,6 +14,7 @@ test("migrations create the feature tables", async () => {
   );
 
   expect(rows.map((row) => row.name)).toEqual([
+    "batch_events",
     "batches",
     "notification_cards",
     "notification_sender",

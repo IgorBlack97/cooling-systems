@@ -33,8 +33,8 @@ export async function takenQuantity(connection: PoolConnection, batchId: number)
   return Number(rows[0].taken);
 }
 
-export async function insertBatch(batch: BatchData): Promise<number> {
-  const [result] = await getPool().execute<ResultSetHeader>(
+export async function insertBatch(connection: PoolConnection, batch: BatchData): Promise<number> {
+  const [result] = await connection.execute<ResultSetHeader>(
     `INSERT INTO batches (kind, name, shop, quantity, remaining, price_mode, price_amount)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [batch.kind, batch.name, batch.shop, batch.quantity, batch.quantity, batch.priceMode, batch.priceAmount],
@@ -42,18 +42,23 @@ export async function insertBatch(batch: BatchData): Promise<number> {
   return result.insertId;
 }
 
-// Only for a batch nothing was taken from. The stock is written separately.
-export async function replaceBatch(connection: PoolConnection, id: number, batch: BatchData): Promise<void> {
+export async function replaceBatch(connection: PoolConnection, batch: Batch): Promise<void> {
   await connection.execute(
-    `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, price_mode = ?, price_amount = ?
+    `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, remaining = ?, correction = ?,
+       price_mode = ?, price_amount = ?
      WHERE id = ?`,
-    [batch.kind, batch.name, batch.shop, batch.quantity, batch.priceMode, batch.priceAmount, id],
+    [
+      batch.kind,
+      batch.name,
+      batch.shop,
+      batch.quantity,
+      batch.remaining,
+      batch.correction,
+      batch.priceMode,
+      batch.priceAmount,
+      batch.id,
+    ],
   );
-}
-
-// Orders keep the name they copied, so this is safe for a batch with taken units too.
-export async function writeName(connection: PoolConnection, id: number, name: string): Promise<void> {
-  await connection.execute("UPDATE batches SET name = ? WHERE id = ?", [name, id]);
 }
 
 export async function writeOff(connection: PoolConnection, id: number, writtenOff: boolean): Promise<void> {
@@ -65,16 +70,4 @@ export async function writeOff(connection: PoolConnection, id: number, writtenOf
 
 export async function removeBatch(connection: PoolConnection, id: number): Promise<void> {
   await connection.execute("DELETE FROM batches WHERE id = ?", [id]);
-}
-
-export async function writeStock(
-  connection: PoolConnection,
-  id: number,
-  stock: { remaining: number; correction: number },
-): Promise<void> {
-  await connection.execute("UPDATE batches SET remaining = ?, correction = ? WHERE id = ?", [
-    stock.remaining,
-    stock.correction,
-    id,
-  ]);
 }

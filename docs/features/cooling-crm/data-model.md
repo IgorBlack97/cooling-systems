@@ -16,6 +16,7 @@ erDiagram
     orders ||--o{ order_events : "history"
     orders ||--o| notification_cards : "shown by"
     batches |o..o{ order_parts : "copied into"
+    batches ||--o{ batch_events : "history"
     batches {
         bigint id PK
         enum kind
@@ -142,6 +143,23 @@ erDiagram
 Ціна за штуку не зберігається: `price_mode = 'total'` дає `price_amount / quantity` без округлення, інакше це сама `price_amount`. Статус «активна» чи «використана» рахується з `remaining`.
 
 **Access patterns:** читання всіх партій (склад, форма замовлення); блокування за `id` (`SELECT ... FOR UPDATE`, за зростанням `id`). Досить первинного ключа.
+
+### `batch_events` (частина партії, модуль `inventory`)
+
+Історія партії (AC-37). Рядки лише додаються, у тій самій транзакції, що й сама зміна.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | порядок подій |
+| `batch_id` | BIGINT UNSIGNED | NOT NULL, FK → `batches(id)` ON DELETE CASCADE | історія зникає з партією |
+| `kind` | ENUM | NOT NULL | `created`, `edited`, `written_off`, `restored`, `taken`, `returned` |
+| `actor` | VARCHAR(255) | NULL | як в `order_events` |
+| `quantity` | INT | NULL | скільки штук куплено, списано, взято чи повернуто; NULL для `edited` |
+| `order_id` | BIGINT UNSIGNED | NULL, FK → `orders(id)` | замовлення для `taken` і `returned` |
+| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining` |
+| `created_at` | DATETIME | NOT NULL | |
+
+Події взяття й повернення пише `moveStock` (`src/modules/inventory/data/order-parts.ts`), решту — дії партії. Для партій, створених раніше, міграція відновила додавання, взяття, повернення й списання без імені; взяття датоване створенням замовлення з нинішньою кількістю, а давні ручні зміни невідомі.
 
 ### `orders` (aggregate root, модуль `orders`)
 

@@ -206,10 +206,10 @@ test("a kind that runs out is marked, and a taken batch leads to its correction"
   await expand(page, "Кулери");
   await page.getByRole("button", { name: "Видалити" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Виправити залишок" }).click();
-  await fill(page, { "Новий залишок*": "0" });
+  await fill(page, { "Залишок*": "0" });
   await save(page);
 
-  await see(page.getByRole("status").getByText("Залишок збережений"));
+  await see(page.getByRole("status").getByText("Партія збережена"));
   await see(page.getByRole("heading", { name: "Кулери — разом 0" }).getByText("закінчились"));
   await see(page.getByText("Активних партій немає"));
 });

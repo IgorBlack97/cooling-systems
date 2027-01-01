@@ -10,21 +10,25 @@ import { FormAlert } from "@/shared/ui/form-alert";
 import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
 import { SelectField } from "@/shared/ui/select-field";
-import { createBatch, deleteBatch, renameBatch, setBatchWrittenOff, setRemaining, updateBatch } from "../actions/batch-actions";
+import { createBatch, deleteBatch, setBatchWrittenOff, updateBatch } from "../actions/batch-actions";
 import { linkedPrices, type StockBatch } from "../domain/batch";
+import { BatchHistory } from "./batch-history";
 
 const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LABELS[kind].one }));
 
+// One dialog for every batch: what its state does not let change is locked.
 export function BatchDialog({
   batch,
   kind,
   onSaved,
+  onRestore,
   onClose,
 }: {
   batch?: StockBatch;
   kind: PartKind;
   // The kind may be changed in the dialog.
   onSaved: (kind: PartKind) => void;
+  onRestore?: () => void;
   onClose: () => void;
 }) {
   const [values, setValues] = useState({
@@ -32,6 +36,7 @@ export function BatchDialog({
     name: batch?.name ?? "",
     shop: batch?.shop ?? "",
     quantity: batch ? String(batch.quantity) : "",
+    remaining: batch ? String(batch.remaining) : "",
     priceMode: batch?.priceMode ?? "total",
     priceAmount: batch ? formatPlain(batch.priceAmount, 2) : "",
   });
@@ -40,6 +45,9 @@ export function BatchDialog({
     onClose();
   }, "Партія збережена");
   const prices = linkedPrices(values.quantity, values.priceMode, values.priceAmount);
+  const writtenOff = Boolean(batch?.writtenOffAt);
+  const taken = batch?.taken ?? 0;
+  const locked = writtenOff || taken > 0;
 
   function change(patch: Partial<typeof values>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -47,98 +55,104 @@ export function BatchDialog({
 
   function save(event: FormEvent) {
     event.preventDefault();
-    submit(() => (batch ? updateBatch(batch.id, values) : createBatch(values)));
+    if (!batch) return submit(() => createBatch(values));
+    // The stock is sent only when it was edited: an order may take units while the dialog is open.
+    const sameStock = values.quantity === String(batch.quantity) && values.remaining === String(batch.remaining);
+    submit(() => updateBatch(batch.id, { ...values, remaining: sameStock ? undefined : values.remaining }));
   }
 
-  return (
-    <Modal title={batch ? "Змінити партію" : "Нова партія"} onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-3">
-        <FormAlert message={message} fault={fault} />
-        <SelectField
-          label="Вид"
-          value={values.kind}
-          items={KIND_ITEMS}
-          onChange={(value) => change({ kind: value as PartKind })}
-          error={errors.kind}
-        />
-        <TextField label="Назва*" value={values.name} onChange={(name) => change({ name })} error={errors.name} />
-        <TextField label="Магазин" value={values.shop} onChange={(shop) => change({ shop })} error={errors.shop} />
-        <TextField
-          label="Кількість*"
-          inputMode="numeric"
-          value={values.quantity}
-          onChange={(quantity) => change({ quantity })}
-          error={errors.quantity}
-        />
-        <TextField
-          label="Загальна ціна, грн"
-          inputMode="decimal"
-          value={prices.total}
-          onChange={(priceAmount) => change({ priceMode: "total", priceAmount })}
-          error={values.priceMode === "total" ? errors.priceAmount : undefined}
-        />
-        <TextField
-          label="Ціна за штуку, грн"
-          inputMode="decimal"
-          value={prices.unit}
-          onChange={(priceAmount) => change({ priceMode: "unit", priceAmount })}
-          error={values.priceMode === "unit" ? errors.priceAmount : undefined}
-        />
-        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
-      </form>
-    </Modal>
-  );
-}
-
-// For a batch that orders took from: the rest of its data is frozen.
-export function RenameBatchDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
-  const [name, setName] = useState(batch.name);
-  const { errors, message, pending, fault, submit } = useSubmit(onClose, "Партія збережена");
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    submit(() => renameBatch(batch.id, { name }));
-  }
-
-  return (
-    <Modal title="Змінити партію" onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-3">
+  const form = (
+    <form onSubmit={save} className="flex flex-col gap-3">
+      {locked && (
         <DialogDescription>
-          З партії вже взято {batch.taken} шт., тому тут можна змінити лише назву. Збережені замовлення покажуть стару.
+          {writtenOff
+            ? "Партія списана. Щоб змінити її, поверніть її на склад."
+            : `З партії вже взято ${taken} шт., тому змінити можна лише назву й залишок. У збережених замовленнях назва лишиться старою.`}
         </DialogDescription>
-        <FormAlert message={message} fault={fault} />
-        <TextField label="Назва*" value={name} onChange={setName} error={errors.name} />
-        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
-      </form>
-    </Modal>
-  );
-}
-
-export function RemainingDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
-  const [remaining, setValue] = useState(String(batch.remaining));
-  const { errors, message, pending, fault, submit } = useSubmit(onClose, "Залишок збережений");
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    submit(() => setRemaining(batch.id, { remaining }));
-  }
-
-  return (
-    <Modal title={`Залишок: ${batch.name}`} onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-3">
-        <DialogDescription>
-          Зараз {batch.remaining} із {batch.quantity} куплених
-        </DialogDescription>
-        <FormAlert message={message} fault={fault} />
+      )}
+      <FormAlert message={message} fault={fault} />
+      <SelectField
+        label="Вид"
+        value={values.kind}
+        items={KIND_ITEMS}
+        onChange={(value) => change({ kind: value as PartKind })}
+        error={errors.kind}
+        disabled={locked}
+      />
+      <TextField
+        label="Назва*"
+        value={values.name}
+        onChange={(name) => change({ name })}
+        error={errors.name}
+        disabled={writtenOff}
+      />
+      <TextField
+        label="Магазин"
+        value={values.shop}
+        onChange={(shop) => change({ shop })}
+        error={errors.shop}
+        disabled={locked}
+      />
+      <TextField
+        label="Кількість*"
+        inputMode="numeric"
+        value={values.quantity}
+        // Nothing was taken from a batch whose quantity can change, so all of it remains.
+        onChange={(quantity) => change({ quantity, remaining: quantity })}
+        error={errors.quantity}
+        disabled={locked}
+      />
+      {batch && (
         <TextField
-          label="Новий залишок*"
+          label="Залишок*"
           inputMode="numeric"
-          value={remaining}
-          onChange={setValue}
+          value={values.remaining}
+          onChange={(remaining) => change({ remaining })}
           error={errors.remaining}
+          disabled={writtenOff}
         />
+      )}
+      <TextField
+        label="Загальна ціна, грн"
+        inputMode="decimal"
+        value={prices.total}
+        onChange={(priceAmount) => change({ priceMode: "total", priceAmount })}
+        error={values.priceMode === "total" ? errors.priceAmount : undefined}
+        disabled={locked}
+      />
+      <TextField
+        label="Ціна за штуку, грн"
+        inputMode="decimal"
+        value={prices.unit}
+        onChange={(priceAmount) => change({ priceMode: "unit", priceAmount })}
+        error={values.priceMode === "unit" ? errors.priceAmount : undefined}
+        disabled={locked}
+      />
+      {writtenOff ? (
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Назад
+          </Button>
+          <Button type="button" onClick={onRestore}>
+            Повернути на склад
+          </Button>
+        </div>
+      ) : (
         <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
-      </form>
+      )}
+    </form>
+  );
+
+  return (
+    <Modal title={batch ? "Партія" : "Нова партія"} onClose={onClose} className={batch && "md:max-w-3xl"}>
+      {batch ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          {form}
+          <BatchHistory batchId={batch.id} />
+        </div>
+      ) : (
+        form
+      )}
     </Modal>
   );
 }

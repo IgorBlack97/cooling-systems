@@ -4,18 +4,12 @@ import { revalidatePath } from "next/cache";
 import type { PoolConnection } from "mysql2/promise";
 import { z } from "zod";
 import { withTransaction } from "@/shared/db";
+import { currentSession } from "@/shared/lib/session";
 import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
-import {
-  insertBatch,
-  lockBatch,
-  removeBatch,
-  replaceBatch,
-  takenQuantity,
-  writeName,
-  writeOff,
-  writeStock,
-} from "../data/batches";
-import { type Batch, batchNameSchema, batchSchema, correctedStock, remainingSchema } from "../domain/batch";
+import { insertBatch, lockBatch, removeBatch, replaceBatch, takenQuantity, writeOff } from "../data/batches";
+import { insertBatchEvent, listBatchEvents } from "../data/events";
+import { type Batch, batchEditSchema, batchSchema, editedBatch } from "../domain/batch";
+import { batchChanges, type BatchEvent } from "../domain/history";
 
 const idSchema = z.number().int().positive();
 
@@ -27,15 +21,18 @@ function refused(message: string): ActionResult {
   return { ok: false, fieldErrors: {}, message };
 }
 
+const currentActor = async () => (await currentSession())?.name ?? null;
+
 // Runs `change` on the locked batch and refreshes the stock page.
 async function changeBatch(
   id: unknown,
-  change: (connection: PoolConnection, batch: Batch) => Promise<ActionResult>,
+  change: (connection: PoolConnection, batch: Batch, actor: string | null) => Promise<ActionResult>,
 ): Promise<ActionResult> {
   const batchId = idSchema.parse(id);
+  const actor = await currentActor();
   const result = await withTransaction(async (connection) => {
     const batch = await lockBatch(connection, batchId);
-    return batch ? change(connection, batch) : refused("Цієї партії вже немає.");
+    return batch ? change(connection, batch, actor) : refused("Цієї партії вже немає.");
   });
   revalidatePath("/inventory");
   return result;
@@ -51,37 +48,36 @@ export async function createBatch(input: unknown): Promise<ActionResult> {
   const parsed = batchSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
-  await insertBatch(parsed.data);
+  const actor = await currentActor();
+  await withTransaction(async (connection) => {
+    const id = await insertBatch(connection, parsed.data);
+    await insertBatchEvent(connection, id, actor, { kind: "created", quantity: parsed.data.quantity });
+  });
   revalidatePath("/inventory");
   return { ok: true, data: null };
 }
 
 export async function updateBatch(id: unknown, input: unknown): Promise<ActionResult> {
-  const parsed = batchSchema.safeParse(input);
+  const parsed = batchEditSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
-  return changeBatch(id, async (connection, batch) => {
-    const refusal = await refusalIfTaken(connection, batch.id);
-    if (refusal) return refusal;
-    await replaceBatch(connection, batch.id, parsed.data);
-    // A new bought quantity starts the stock over; other edits keep a manual correction.
-    if (parsed.data.quantity !== batch.quantity) {
-      await writeStock(connection, batch.id, { remaining: parsed.data.quantity, correction: 0 });
+  return changeBatch(id, async (connection, batch, actor) => {
+    if (batch.writtenOffAt) return refused("Партія списана. Щоб змінити її, поверніть її на склад.");
+    const after = editedBatch(batch, parsed.data);
+    const changes = batchChanges(batch, after);
+    if (changes.some(({ field }) => field !== "name" && field !== "remaining")) {
+      const refusal = await refusalIfTaken(connection, batch.id);
+      if (refusal) return refusal;
+    }
+    if (changes.length) {
+      await replaceBatch(connection, after);
+      await insertBatchEvent(connection, batch.id, actor, { kind: "edited", changes });
     }
     return { ok: true, data: null };
   });
 }
 
-export async function renameBatch(id: unknown, input: unknown): Promise<ActionResult> {
-  const parsed = batchNameSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
-
-  return changeBatch(id, async (connection, batch) => {
-    await writeName(connection, batch.id, parsed.data.name);
-    return { ok: true, data: null };
-  });
-}
-
+// The history goes with the batch.
 export async function deleteBatch(id: unknown): Promise<ActionResult> {
   return changeBatch(id, async (connection, batch) => {
     const refusal = await refusalIfTaken(connection, batch.id);
@@ -94,18 +90,20 @@ export async function deleteBatch(id: unknown): Promise<ActionResult> {
 // Takes the batch out of the stock or puts it back; its units stay recorded.
 export async function setBatchWrittenOff(id: unknown, writtenOff: unknown): Promise<ActionResult> {
   const value = z.boolean().parse(writtenOff);
-  return changeBatch(id, async (connection, batch) => {
-    await writeOff(connection, batch.id, value);
+  return changeBatch(id, async (connection, batch, actor) => {
+    // A second window may have done it already.
+    if (value !== Boolean(batch.writtenOffAt)) {
+      await writeOff(connection, batch.id, value);
+      await insertBatchEvent(connection, batch.id, actor, {
+        kind: value ? "written_off" : "restored",
+        quantity: batch.remaining,
+      });
+    }
     return { ok: true, data: null };
   });
 }
 
-export async function setRemaining(id: unknown, input: unknown): Promise<ActionResult> {
-  const parsed = remainingSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
-
-  return changeBatch(id, async (connection, batch) => {
-    await writeStock(connection, batch.id, correctedStock(batch, parsed.data.remaining));
-    return { ok: true, data: null };
-  });
+// Read when a batch is opened, so the stock page does not carry the history of every batch.
+export async function readBatchHistory(id: unknown): Promise<BatchEvent[]> {
+  return listBatchEvents(idSchema.parse(id));
 }

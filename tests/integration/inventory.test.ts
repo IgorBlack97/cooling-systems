@@ -1,5 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { createBatch, deleteBatch, getOrderParts, listBatches, renameBatch, setBatchWrittenOff, setRemaining, updateBatch } from "@/modules/inventory";
+import {
+  createBatch,
+  deleteBatch,
+  getOrderParts,
+  listBatches,
+  readBatchHistory,
+  setBatchWrittenOff,
+  updateBatch,
+} from "@/modules/inventory";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "./fixtures";
 
@@ -80,7 +88,7 @@ describe("a batch with taken units (AC-06)", () => {
   test("cannot be edited", async () => {
     const id = await takenBatch();
 
-    expect(await updateBatch(id, { ...form, name: "Other" })).toMatchObject(refusal);
+    expect(await updateBatch(id, { ...form, name: "Other", shop: "Other shop" })).toMatchObject(refusal);
     expect(await listBatches()).toMatchObject([{ name: "Cooler 92", remaining: 27 }]);
   });
 
@@ -89,7 +97,7 @@ describe("a batch with taken units (AC-06)", () => {
     const orderId = await makeOrder();
     await makeOrderPart(orderId, id, { quantity: 13, name: "Cooler 92" });
 
-    expect((await renameBatch(id, { ...form, name: " Cooler 80 ", quantity: "1" })).ok).toBe(true);
+    expect((await updateBatch(id, { ...form, name: " Cooler 80 " })).ok).toBe(true);
 
     expect(await listBatches()).toMatchObject([{ name: "Cooler 80", quantity: 40, remaining: 27, correction: 0 }]);
     expect(await getOrderParts(orderId)).toMatchObject([{ name: "Cooler 92", quantity: 13 }]);
@@ -98,7 +106,7 @@ describe("a batch with taken units (AC-06)", () => {
   test("cannot lose its name", async () => {
     const id = await takenBatch();
 
-    expect(await renameBatch(id, { name: " " })).toMatchObject({ ok: false, fieldErrors: { name: "Вкажіть назву" } });
+    expect(await updateBatch(id, { ...form, name: " " })).toMatchObject({ ok: false, fieldErrors: { name: "Вкажіть назву" } });
     expect(await listBatches()).toMatchObject([{ name: "Cooler 92" }]);
   });
 
@@ -112,7 +120,7 @@ describe("a batch with taken units (AC-06)", () => {
   test("still accepts a stock correction (AC-28)", async () => {
     const id = await takenBatch();
 
-    expect((await setRemaining(id, { remaining: "10" })).ok).toBe(true);
+    expect((await updateBatch(id, { ...form, remaining: "10" })).ok).toBe(true);
     expect(await listBatches()).toMatchObject([{ quantity: 40, remaining: 10, correction: -17 }]);
   });
 });
@@ -123,6 +131,8 @@ test("a batch is written off and put back with its stock (AC-36)", async () => {
   expect((await setBatchWrittenOff(id, true)).ok).toBe(true);
   expect(await listBatches()).toMatchObject([{ remaining: 27, correction: -2, writtenOffAt: expect.any(Date) }]);
 
+  expect(await updateBatch(id, { ...form, name: "Other" })).toMatchObject({ ok: false });
+
   expect((await setBatchWrittenOff(id, false)).ok).toBe(true);
   expect(await listBatches()).toMatchObject([{ remaining: 27, correction: -2, writtenOffAt: null }]);
 });
@@ -130,7 +140,7 @@ test("a batch is written off and put back with its stock (AC-36)", async () => {
 test("a wrong stock is not stored (AC-29)", async () => {
   const id = await makeBatch();
 
-  const result = await setRemaining(id, { remaining: "1,5" });
+  const result = await updateBatch(id, { ...form, remaining: "1,5" });
 
   expect(result).toMatchObject({ ok: false, fieldErrors: { remaining: "Залишок — ціле число від 0" } });
   expect(await listBatches()).toMatchObject([{ remaining: 40 }]);
@@ -140,10 +150,8 @@ test("a batch that is gone is reported, not thrown", async () => {
   const gone = { ok: false, message: "Цієї партії вже немає." };
 
   expect(await updateBatch(999999, form)).toMatchObject(gone);
-  expect(await renameBatch(999999, form)).toMatchObject(gone);
   expect(await setBatchWrittenOff(999999, true)).toMatchObject(gone);
   expect(await deleteBatch(999999)).toMatchObject(gone);
-  expect(await setRemaining(999999, { remaining: "1" })).toMatchObject(gone);
 });
 
 test("the stock list reports the units held by live orders", async () => {
@@ -152,4 +160,41 @@ test("the stock list reports the units held by live orders", async () => {
   await makeOrderPart(await makeOrder(), id, { quantity: 5, returned_at: new Date() });
 
   expect(await listBatches()).toMatchObject([{ taken: 13 }]);
+});
+
+test("an edit that names no stock keeps what orders took meanwhile", async () => {
+  const id = await makeBatch({ remaining: 27 });
+  await makeOrderPart(await makeOrder(), id, { quantity: 13 });
+
+  expect((await updateBatch(id, { ...form, name: "Cooler 80", remaining: undefined })).ok).toBe(true);
+
+  expect(await listBatches()).toMatchObject([{ name: "Cooler 80", remaining: 27, correction: 0 }]);
+});
+
+test("the history tells what the owner did to a batch, and nothing for what changed nothing (AC-37)", async () => {
+  await createBatch(form);
+  const [{ id }] = await listBatches();
+  await updateBatch(id, form);
+  await updateBatch(id, { ...form, shop: "", quantity: "0" });
+  await updateBatch(id, { ...form, name: "Cooler 80", remaining: "38" });
+  await setBatchWrittenOff(id, true);
+  await setBatchWrittenOff(id, true);
+  await setBatchWrittenOff(id, false);
+
+  expect((await readBatchHistory(id)).reverse()).toMatchObject([
+    { kind: "created", quantity: 40, actor: null, changes: [] },
+    {
+      kind: "edited",
+      quantity: null,
+      changes: [
+        { field: "name", from: "Cooler 92", to: "Cooler 80" },
+        { field: "remaining", from: 40, to: 38 },
+      ],
+    },
+    { kind: "written_off", quantity: 38 },
+    { kind: "restored", quantity: 38 },
+  ]);
+
+  expect((await deleteBatch(id)).ok).toBe(true);
+  expect(await readBatchHistory(id)).toEqual([]);
 });

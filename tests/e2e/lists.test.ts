@@ -111,7 +111,13 @@ test("stock rows are coloured by state and open what can be changed", async () =
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await row("Used up").getByText("Test shop").click();
-  await see(page.getByRole("dialog").getByLabel("Новий залишок*"));
+  // The same dialog: what an order took from is locked, except the name and the remaining units.
+  const dialog = page.getByRole("dialog");
+  await see(dialog.getByLabel("Залишок*"));
+  for (const label of ["Назва*", "Залишок*"]) expect(await dialog.getByLabel(label).isEnabled(), label).toBe(true);
+  for (const label of ["Вид", "Магазин", "Кількість*", "Загальна ціна, грн", "Ціна за штуку, грн"]) {
+    expect(await dialog.getByLabel(label).isDisabled(), label).toBe(true);
+  }
 });
 
 test("stock sections are closed at first and a saved batch opens its own", async () => {

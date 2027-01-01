@@ -23,7 +23,7 @@ async function snapshot(connection: PoolConnection, order: Order) {
 export async function changeOrder(
   id: unknown,
   action: OrderAction,
-  change: (connection: PoolConnection, order: Order) => Promise<ActionResult>,
+  change: (connection: PoolConnection, order: Order, actor: string | null) => Promise<ActionResult>,
 ): Promise<ActionResult> {
   const orderId = z.number().int().positive().parse(id);
   const actor = (await currentSession())?.name ?? null;
@@ -34,7 +34,7 @@ export async function changeOrder(
     if (rule) return refused(rule);
 
     const before = await snapshot(connection, order);
-    const changed = await change(connection, order);
+    const changed = await change(connection, order, actor);
     if (!changed.ok) return changed;
     const event = describeChange(before, await snapshot(connection, (await lockOrder(connection, orderId))!));
     if (event) await insertEvent(connection, orderId, actor, event);

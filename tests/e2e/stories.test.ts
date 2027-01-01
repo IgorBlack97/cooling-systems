@@ -63,8 +63,9 @@ test("US-03 owner fixes a wrong batch and corrects its stock (AC-05, AC-28)", as
   await page.getByRole("button", { name: "Зберегти" }).click();
   await see(row(page, "Cooler 80"));
 
-  await page.getByRole("button", { name: "Залишок", exact: true }).click();
-  await fill(page, { "Новий залишок*": "38" });
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Змінити" }).click();
+  await fill(page, { "Залишок*": "38" });
   await page.getByRole("button", { name: "Зберегти" }).click();
 
   await see(row(page, "Cooler 80").getByText("виправлено вручну -2"));
@@ -105,6 +106,25 @@ test("US-03 owner writes a batch off and puts it back (AC-36)", async () => {
   await page.getByRole("dialog").getByRole("button", { name: "Повернути" }).click();
   await see(page.getByRole("heading", { name: "Кулери — разом 33" }));
   expect(await page.getByRole("button", { name: "Списані" }).count()).toBe(0);
+});
+
+test("US-03 owner sees in a batch which order took from it and opens that order (AC-37)", async () => {
+  await makeBatch();
+  const page = await app.open("/orders/new");
+  await fill(page, { "ТТН*": "TEST-37", "Вага, г*": "120", "Ціна продажу, грн*": "1600" });
+  await page.getByRole("group", { name: "Кулери" }).getByRole("button", { name: "+ партія" }).click();
+  await page.getByLabel("Кількість: Cooler 92").fill("3");
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await page.waitForURL("**/orders");
+  await page.goto("/inventory");
+
+  await expand(page, "Кулери");
+  await row(page, "Cooler 92").getByText("Test shop").click();
+  await see(page.getByRole("dialog").getByText("Взято на замовлення: 3 шт."));
+  await page.getByRole("dialog").getByRole("link", { name: "Замовлення №" }).click();
+
+  await see(page.getByRole("heading", { name: "Замовлення №" }));
+  expect(await page.getByLabel("ТТН*").inputValue()).toBe("TEST-37");
 });
 
 test("US-04 owner creates an order and sees the calculation (AC-07)", async () => {

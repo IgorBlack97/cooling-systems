@@ -13,8 +13,13 @@ export class ShortStock extends Error {
 }
 
 // Takes the parts and stores the amounts computed from their copied prices.
-export async function savePartsAndAmounts(connection: PoolConnection, orderId: number, data: OrderData) {
-  const result = await setOrderParts(connection, orderId, data.parts);
+export async function savePartsAndAmounts(
+  connection: PoolConnection,
+  orderId: number,
+  data: OrderData,
+  actor: string | null,
+) {
+  const result = await setOrderParts(connection, orderId, data.parts, actor);
   if (!result.ok) throw new ShortStock(result.shortages);
   await writeAmounts(connection, orderId, calculateAmounts({ ...data, parts: result.parts }));
 }

@@ -18,7 +18,7 @@ export async function updateOrder(id: unknown, input: unknown): Promise<ActionRe
   const data = parsed.data;
 
   try {
-    return await changeOrder(id, "edit", async (connection, order) => {
+    return await changeOrder(id, "edit", async (connection, order, actor) => {
       const parts = await getOrderParts(order.id, connection);
       // Untouched amounts stay exactly as saved; only the other fields are written.
       const changed = amountsChanged({ ...order, parts }, data);
@@ -27,7 +27,7 @@ export async function updateOrder(id: unknown, input: unknown): Promise<ActionRe
         if (rule) return refused(rule);
       }
       await updateForm(connection, order.id, data);
-      if (changed) await savePartsAndAmounts(connection, order.id, data);
+      if (changed) await savePartsAndAmounts(connection, order.id, data, actor);
       return { ok: true, data: null };
     });
   } catch (error) {

@@ -7,10 +7,20 @@ import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { notify } from "@/shared/ui/toast";
 import { useServerAction } from "@/shared/ui/use-server-action";
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  onClose,
+  className,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className={className}>
         <DialogTitle>{title}</DialogTitle>
         {children}
       </DialogContent>

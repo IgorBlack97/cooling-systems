@@ -4,6 +4,7 @@ import { getPool } from "@/shared/db";
 import type { Batch } from "../domain/batch";
 import type { OrderPart, PartRequest, Shortage } from "../domain/order-part";
 import { lockBatch } from "./batches";
+import { insertBatchEvent } from "./events";
 
 // Every function here runs inside the caller's transaction, after the order row is locked.
 
@@ -36,9 +37,17 @@ async function lockBatches(connection: PoolConnection, ids: Iterable<number>) {
   return batches;
 }
 
-// Relative, so a manual stock correction is never overwritten.
-async function moveStock(connection: PoolConnection, batchId: number, taken: number) {
+// Relative, so a manual stock correction is never overwritten. A negative `taken` gives units back.
+async function moveStock(
+  connection: PoolConnection,
+  { batchId, orderId, taken, actor }: { batchId: number; orderId: number; taken: number; actor: string | null },
+) {
   await connection.execute("UPDATE batches SET remaining = remaining - ? WHERE id = ?", [taken, batchId]);
+  await insertBatchEvent(connection, batchId, actor, {
+    kind: taken > 0 ? "taken" : "returned",
+    quantity: Math.abs(taken),
+    orderId,
+  });
 }
 
 // Makes the order hold exactly `parts`. Changes nothing when any batch is short.
@@ -46,6 +55,7 @@ export async function setOrderParts(
   connection: PoolConnection,
   orderId: number,
   parts: PartRequest[],
+  actor: string | null,
 ): Promise<{ ok: true; parts: OrderPart[] } | { ok: false; shortages: Shortage[] }> {
   const held = await heldQuantities(connection, orderId);
   const wanted = new Map(parts.map((part) => [part.batchId, part.quantity]));
@@ -85,18 +95,22 @@ export async function setOrderParts(
         [orderId, batchId, kind, name, shop, priceMode, priceAmount, quantity, after],
       );
     }
-    await moveStock(connection, batchId, after - before);
+    await moveStock(connection, { batchId, orderId, taken: after - before, actor });
   }
   return { ok: true, parts: await getOrderParts(orderId, connection) };
 }
 
 // Gives the units back and keeps the lines, so the order can still be viewed.
-export async function returnOrderParts(connection: PoolConnection, orderId: number): Promise<void> {
+export async function returnOrderParts(
+  connection: PoolConnection,
+  orderId: number,
+  actor: string | null,
+): Promise<void> {
   const held = await heldQuantities(connection, orderId);
   await lockBatches(connection, held.keys());
 
   for (const [batchId, quantity] of held) {
-    await moveStock(connection, batchId, -quantity);
+    await moveStock(connection, { batchId, orderId, taken: -quantity, actor });
   }
   await connection.execute(
     "UPDATE order_parts SET returned_at = UTC_TIMESTAMP() WHERE order_id = ? AND returned_at IS NULL",

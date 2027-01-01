@@ -35,10 +35,9 @@ export const batchSchema = z.object({
 
 export type BatchData = z.output<typeof batchSchema>;
 
-export const batchNameSchema = batchSchema.pick({ name: true });
-
-export const remainingSchema = z.object({
-  remaining: integerField("Залишок — ціле число від 0", { min: 0 }),
+// Without `remaining` an edit leaves the stock as it is, whatever orders took while the form was open.
+export const batchEditSchema = batchSchema.extend({
+  remaining: integerField("Залишок — ціле число від 0", { min: 0 }).optional(),
 });
 
 export function batchStatus(remaining: number): "active" | "used" {
@@ -74,7 +73,10 @@ export function linkedPrices(quantity: string, priceMode: PriceMode, priceAmount
   return priceMode === "total" ? { total: priceAmount, unit: other } : { total: other, unit: priceAmount };
 }
 
+// A new bought quantity starts the stock over, unless the remaining units are given too.
 // The stored difference is what keeps "bought - taken + correction = remaining" true.
-export function correctedStock(batch: { remaining: number; correction: number }, remaining: number) {
-  return { remaining, correction: batch.correction + (remaining - batch.remaining) };
+export function editedBatch(batch: Batch, { remaining, ...data }: z.output<typeof batchEditSchema>): Batch {
+  const left = remaining ?? (data.quantity === batch.quantity ? batch.remaining : data.quantity);
+  const correction = batch.correction + (left - batch.remaining) - (data.quantity - batch.quantity);
+  return { ...batch, ...data, remaining: left, correction };
 }

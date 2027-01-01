@@ -74,6 +74,7 @@ feature_size: "M"
 | AC-29 | `empty, fractional or negative stock is rejected` | unit + integration | не збережено, пояснено: ціле число від 0 |
 | AC-35 | `tells who did what to an order and when` | unit + integration + e2e | кожна дія має автора, час і зміни; порожня чи відхилена дія не записана |
 | AC-36 | `offers nothing of a written-off batch`, `takes nothing more from a written-off batch`, `US-03 owner writes a batch off and puts it back` | unit + integration + e2e | партії немає у виборі й підсумках, сервер відмовляє взяти з неї; після повернення залишок той самий |
+| AC-37 | `the history tells what the owner did to a batch`, `a batch tells which orders took its units and gave them back`, `US-03 owner sees in a batch which order took from it` | unit + integration + e2e | кожна зміна має автора, час і кількість; посилання відкриває замовлення; порожня чи відхилена дія не записана |
 
 ## Edge cases / error paths
 
