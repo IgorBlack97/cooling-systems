@@ -23,6 +23,7 @@ erDiagram
         enum kind
         varchar name
         varchar shop
+        json tracking_numbers
         int quantity
         int remaining
         int correction
@@ -134,6 +135,7 @@ erDiagram
 | `kind` | ENUM | NOT NULL | `cooler`, `control_board`, `power_supply`, `plug`, `extension_cord` |
 | `name` | VARCHAR(255) | NOT NULL | обов'язкова (AC-03) |
 | `shop` | VARCHAR(255) | NULL | |
+| `tracking_numbers` | JSON | NOT NULL, типово `[]` | масив трек-номерів посилок із цією партією, як їх ввели (AC-40); читається й пишеться лише разом із партією |
 | `quantity` | INT UNSIGNED | NOT NULL, CHECK >= 1 | куплена кількість |
 | `remaining` | INT | NOT NULL, CHECK >= 0 | залишок (ADR-0001) |
 | `correction` | INT | NOT NULL DEFAULT 0 | сумарна різниця ручних виправлень, може бути від'ємною; позначка «виправлено вручну», коли не 0 |
@@ -159,7 +161,7 @@ erDiagram
 | `actor` | VARCHAR(255) | NULL | як в `order_events` |
 | `quantity` | INT | NULL | скільки штук куплено, списано, взято чи повернуто; NULL для `edited` |
 | `order_id` | BIGINT UNSIGNED | NULL, FK → `orders(id)` | замовлення для `taken` і `returned` |
-| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining`, стан — поле `received` (`true` — отримана, `false` — в дорозі) |
+| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining`, трек-номери — поле `trackingNumbers` (масиви), стан — поле `received` (`true` — отримана, `false` — в дорозі) |
 | `created_at` | DATETIME | NOT NULL | |
 
 Події взяття й повернення пише `moveStock` (`src/modules/inventory/data/order-parts.ts`), решту — дії партії. Для партій, створених раніше, міграція відновила додавання, взяття, повернення й списання без імені; взяття датоване створенням замовлення з нинішньою кількістю, а давні ручні зміни невідомі. Міграція `20270101000003` датувала 31.12.2026 усі списання, зроблені по 2027-01-01 включно, і в `batches`, і в останній події `written_off`.

@@ -143,6 +143,21 @@ test("stock sections are closed at first and a saved batch opens its own", async
   await waitFor(async () => (await cooler.count()) === 0);
 });
 
+test("a new batch fits a phone: the fields scroll and the buttons stay in sight", async () => {
+  const page = await app.open("/inventory");
+  await page.setViewportSize({ width: 375, height: 600 });
+
+  await page.getByRole("button", { name: "Додати першу партію" }).click();
+  const dialog = page.getByRole("dialog");
+  const saveInView = async () => {
+    const box = await dialog.getByRole("button", { name: "Зберегти" }).boundingBox();
+    return box !== null && box.x + box.width <= 375 && box.y >= 0 && box.y + box.height <= 600;
+  };
+  await waitFor(saveInView);
+  await fill(page, { "Ціна за штуку, грн": "50" });
+  expect(await saveInView()).toBe(true);
+});
+
 test("no page scrolls sideways on a phone", async () => {
   await makeBatch({ name: "A cooler with a rather long name from the shop", correction: -2, remaining: 38 });
   const id = await makeOrder({ customer_name: "Test Olena", kit_name: "Kit" });

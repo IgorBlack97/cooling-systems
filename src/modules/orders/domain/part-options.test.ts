@@ -6,6 +6,7 @@ const batch = {
   kind: "cooler",
   name: "Cooler",
   shop: null,
+  trackingNumbers: [] as string[],
   quantity: 40,
   remaining: 27,
   correction: 0,

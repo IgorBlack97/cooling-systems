@@ -51,6 +51,14 @@ describe("batchSchema", () => {
   });
 });
 
+test("keeps the tracking numbers that were filled in, each once (AC-40)", () => {
+  const parse = (trackingNumbers: string[]) => batchSchema.safeParse({ ...valid, trackingNumbers });
+
+  expect(parse([" LP1 ", "", "LP2", "LP1"]).data?.trackingNumbers).toEqual(["LP1", "LP2"]);
+  expect(parse([""]).data?.trackingNumbers).toEqual([]);
+  expect(Object.keys(fieldErrorsFrom(parse(["", "1".repeat(101)]).error!))).toEqual(["trackingNumbers.1"]);
+});
+
 describe("linkedPrices (AC-02)", () => {
   test("derives the unit price from the total", () => {
     expect(linkedPrices("40", "total", "5213,00")).toEqual({ total: "5213,00", unit: "130,33" });
@@ -78,7 +86,7 @@ test("a batch with nothing left is used up (AC-04)", () => {
 describe("stock correction", () => {
   test("accumulates the difference (AC-28)", () => {
     const data = batchSchema.parse(valid);
-    const batch: Batch = { id: 1, ...data, remaining: 0, correction: 0, receivedAt: null, writtenOffAt: null };
+    const batch: Batch = { id: 1, ...data, trackingNumbers: [], remaining: 0, correction: 0, receivedAt: null, writtenOffAt: null };
 
     const raised = editedBatch(batch, { ...data, remaining: 10 });
     expect(raised).toMatchObject({ remaining: 10, correction: 10 });
@@ -119,11 +127,14 @@ test("a batch is on the way until it arrives, and written off whatever it was (A
 test("an edit keeps the day a batch arrived unless its state changes (AC-38)", () => {
   const data = batchSchema.parse(valid);
   const arrived = new Date("2027-01-10");
-  const batch: Batch = { id: 1, ...data, remaining: 40, correction: 0, receivedAt: arrived, writtenOffAt: null };
+  const batch: Batch = { id: 1, ...data, trackingNumbers: ["LP1", "LP2"], remaining: 40, correction: 0, receivedAt: arrived, writtenOffAt: null };
 
   expect(editedBatch(batch, data).receivedAt).toBe(arrived);
   expect(editedBatch(batch, { ...data, received: true }).receivedAt).toBe(arrived);
   expect(editedBatch(batch, { ...data, received: false }).receivedAt).toBeNull();
+  // The same goes for its tracking numbers.
+  expect(editedBatch(batch, data).trackingNumbers).toEqual(["LP1", "LP2"]);
+  expect(editedBatch(batch, { ...data, trackingNumbers: [] }).trackingNumbers).toEqual([]);
   expect(editedBatch({ ...batch, receivedAt: null }, { ...data, received: true }).receivedAt).toBeInstanceOf(Date);
 });
 

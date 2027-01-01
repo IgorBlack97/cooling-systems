@@ -84,7 +84,7 @@ describe("a batch with taken units (AC-06)", () => {
     await makeOrderPart(await makeOrder(), id, { quantity: 13 });
     return id;
   }
-  const refusal = { ok: false, message: "З партії вже взято 13 шт., тому змінити можна лише назву й залишок." };
+  const refusal = { ok: false, message: "З партії вже взято 13 шт., тому змінити можна лише назву, залишок і трек-номери." };
 
   test("cannot be edited", async () => {
     const id = await takenBatch();
@@ -168,6 +168,24 @@ test("a batch that orders took from cannot go back on the way, and a written-off
   expect(await receiveBatch(lost)).toMatchObject({ ok: false });
   await setBatchWrittenOff(lost, false);
   expect((await listBatches()).find(({ id }) => id === lost)).toMatchObject({ receivedAt: null, writtenOffAt: null });
+});
+
+test("tracking numbers are stored in order and can change while orders hold the units (AC-40)", async () => {
+  await createBatch({ ...form, trackingNumbers: ["LP1", "", "LP2"] });
+  const [{ id }] = await listBatches();
+  expect(await listBatches()).toMatchObject([{ trackingNumbers: ["LP1", "LP2"] }]);
+
+  await makeOrderPart(await makeOrder(), id);
+  expect((await updateBatch(id, { ...form, trackingNumbers: ["LP2"] })).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ trackingNumbers: ["LP2"] }]);
+  expect((await readBatchHistory(id))[0]).toMatchObject({
+    kind: "edited",
+    changes: [{ field: "trackingNumbers", from: ["LP1", "LP2"], to: ["LP2"] }],
+  });
+
+  // An edit that says nothing about the parcels keeps them.
+  expect((await updateBatch(id, { ...form, name: "Cooler 80" })).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ name: "Cooler 80", trackingNumbers: ["LP2"] }]);
 });
 
 test("a wrong stock is not stored (AC-29)", async () => {

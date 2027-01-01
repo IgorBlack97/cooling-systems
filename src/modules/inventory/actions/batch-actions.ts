@@ -9,7 +9,7 @@ import { type ActionResult, fieldErrorsFrom } from "@/shared/lib/validation";
 import { insertBatch, lockBatch, removeBatch, replaceBatch, takenQuantity, writeOff } from "../data/batches";
 import { insertBatchEvent, listBatchEvents } from "../data/events";
 import { type Batch, batchEditSchema, batchSchema, editedBatch } from "../domain/batch";
-import { batchChanges, type BatchEvent } from "../domain/history";
+import { type BatchChange, batchChanges, type BatchEvent } from "../domain/history";
 
 const idSchema = z.number().int().positive();
 
@@ -38,10 +38,12 @@ async function changeBatch(
   return result;
 }
 
-// A batch that live orders took parts from is frozen, except its name and remaining units.
+// What may still change once live orders took parts from the batch; the rest is frozen.
+const ALWAYS_EDITABLE: BatchChange["field"][] = ["name", "remaining", "trackingNumbers"];
+
 async function refusalIfTaken(connection: PoolConnection, batchId: number): Promise<ActionResult | null> {
   const taken = await takenQuantity(connection, batchId);
-  return taken > 0 ? refused(`З партії вже взято ${taken} шт., тому змінити можна лише назву й залишок.`) : null;
+  return taken > 0 ? refused(`З партії вже взято ${taken} шт., тому змінити можна лише назву, залишок і трек-номери.`) : null;
 }
 
 export async function createBatch(input: unknown): Promise<ActionResult> {
@@ -65,7 +67,7 @@ export async function updateBatch(id: unknown, input: unknown): Promise<ActionRe
     if (batch.writtenOffAt) return refused("Партія списана. Щоб змінити її, поверніть її.");
     const after = editedBatch(batch, parsed.data);
     const changes = batchChanges(batch, after);
-    if (changes.some(({ field }) => field !== "name" && field !== "remaining")) {
+    if (changes.some(({ field }) => !ALWAYS_EDITABLE.includes(field))) {
       const refusal = await refusalIfTaken(connection, batch.id);
       if (refusal) return refusal;
     }

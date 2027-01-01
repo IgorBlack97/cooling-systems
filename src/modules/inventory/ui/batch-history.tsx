@@ -23,7 +23,7 @@ export function BatchHistory({ batchId }: { batchId: number }) {
 
   return (
     // Beside the form a long history scrolls within its height; below the form it just continues.
-    <section aria-labelledby="batch-history" className="relative border-t pt-4 md:border-t-0 md:border-l md:pt-0">
+    <section aria-labelledby="batch-history" className="relative border-t pt-4 pb-4 md:border-t-0 md:border-l md:pt-0">
       <div className="flex flex-col gap-3 md:absolute md:inset-0 md:overflow-y-auto md:pl-6">
         <h3 id="batch-history" className="font-medium">
           Історія

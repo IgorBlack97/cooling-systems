@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { formatMoney } from "@/shared/money";
 import { Badge } from "@/shared/ui/badge";
+import { carrierName, trackingUrl } from "@/shared/lib/carrier";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { CopyButton } from "@/shared/ui/copy-button";
+import { TrackingNumber } from "@/shared/ui/tracking-number";
 import type { Order } from "../data/orders";
-import { carrierName, formatTtn, trackingUrl } from "../domain/carrier";
 import { STATUS_LABELS } from "../domain/order";
 import { refusal } from "../domain/rules";
 import { StatusSelect } from "./status-select";
@@ -43,16 +44,6 @@ const money = (
   render: (order) => formatMoney(value(order)),
 });
 
-function TrackingNumber({ ttn }: { ttn: string }) {
-  const url = trackingUrl(ttn);
-  if (!url) return <span className="whitespace-nowrap">{formatTtn(ttn)}</span>;
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-4">
-      {formatTtn(ttn)}
-    </a>
-  );
-}
-
 // Every column of the list except the order number.
 export const COLUMNS: Column[] = [
   { key: "date", label: "Дата", render: (order) => order.date },
@@ -62,7 +53,7 @@ export const COLUMNS: Column[] = [
     render: (order) => (
       <>
         <span className="flex items-center gap-0.5">
-          <TrackingNumber ttn={order.ttn} />
+          <TrackingNumber ttn={order.ttn} url={trackingUrl(order.ttn)} />
           <CopyButton value={order.ttn} label={`Скопіювати ТТН ${order.ttn}`} className="-my-1 size-6 max-md:size-7" />
         </span>
         <span className="block text-xs text-muted-foreground">{carrierName(order.ttn)}</span>

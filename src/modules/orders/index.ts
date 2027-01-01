@@ -8,7 +8,6 @@ export { countTones, type Debt, getDebt, listOrders } from "./data/list";
 export { listCardOrders, type CardOrder } from "./data/cards";
 export { listOrderFacts, type OrderFact } from "./data/facts";
 export { type OrderStatus, type Source, SOURCE_LABELS, SOURCES, STATUS_LABELS } from "./domain/order";
-export { carrierName, formatTtn, trackingUrl } from "./domain/carrier";
 export type { ListFilters } from "./domain/list-filters";
 export { isFiltered, parseListFilters } from "./domain/list-filters";
 export { OrdersView } from "./ui/orders-view";

@@ -7,6 +7,7 @@ const batch: Batch = {
   kind: "cooler",
   name: "Cooler 92",
   shop: null,
+  trackingNumbers: [],
   quantity: 40,
   remaining: 27,
   correction: 0,
@@ -17,11 +18,12 @@ const batch: Batch = {
 };
 
 test("an edit lists only what it changed, in words (AC-37)", () => {
-  const after: Batch = { ...batch, name: "Cooler 80", shop: "Shop", priceMode: "unit", priceAmount: "130.00", remaining: 25 };
+  const after: Batch = { ...batch, name: "Cooler 80", shop: "Shop", trackingNumbers: ["LP1", "LP2"], priceMode: "unit", priceAmount: "130.00", remaining: 25 };
 
   expect(batchChanges(batch, after).map(batchChangeText)).toEqual([
     { label: "Назва", from: "Cooler 92", to: "Cooler 80" },
     { label: "Магазин", from: "—", to: "Shop" },
+    { label: "Трек-номери", from: "—", to: "LP1, LP2" },
     { label: "Ціна", from: "5213,00 грн за все", to: "130,00 грн за штуку" },
     { label: "Залишок", from: "27 шт.", to: "25 шт." },
   ]);

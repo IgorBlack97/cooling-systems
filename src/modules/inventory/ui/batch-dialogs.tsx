@@ -7,17 +7,19 @@ import { formatPlain } from "@/shared/money";
 import { Button } from "@/shared/ui/button";
 import { DialogDescription } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-alert";
-import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
+import { DialogButtons, Modal, Panel, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
 import { SelectField } from "@/shared/ui/select-field";
+import { SheetFooter } from "@/shared/ui/sheet";
 import { createBatch, deleteBatch, receiveBatch, setBatchWrittenOff, updateBatch } from "../actions/batch-actions";
 import { linkedPrices, type StockBatch } from "../domain/batch";
 import { BatchHistory } from "./batch-history";
+import { TrackingFields } from "./tracking-fields";
 
 const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LABELS[kind].one }));
 const STATE_ITEMS = [
-  { value: "received", label: "Отримана, на складі" },
   { value: "ordered", label: "Замовлена, в дорозі" },
+  { value: "received", label: "Отримана, на складі" },
 ];
 
 // One dialog for every batch: what its state does not let change is locked.
@@ -43,7 +45,9 @@ export function BatchDialog({
     remaining: batch ? String(batch.remaining) : "",
     priceMode: batch?.priceMode ?? "total",
     priceAmount: batch ? formatPlain(batch.priceAmount, 2) : "",
-    received: batch ? batch.receivedAt !== null : true,
+    // A purchase is usually written down before it arrives.
+    received: Boolean(batch?.receivedAt),
+    trackingNumbers: batch?.trackingNumbers.length ? batch.trackingNumbers : [""],
   });
   const { errors, message, pending, fault, submit } = useSubmit(() => {
     onSaved(values.kind);
@@ -67,12 +71,12 @@ export function BatchDialog({
   }
 
   const form = (
-    <form onSubmit={save} className="flex flex-col gap-3">
+    <form onSubmit={save} className="flex grow flex-col gap-3">
       {locked && (
         <DialogDescription>
           {writtenOff
             ? "Партія списана. Щоб змінити її, поверніть її."
-            : `З партії вже взято ${taken} шт., тому змінити можна лише назву й залишок. У збережених замовленнях назва лишиться старою.`}
+            : `З партії вже взято ${taken} шт., тому змінити можна лише назву, залишок і трек-номери. У збережених замовленнях назва лишиться старою.`}
         </DialogDescription>
       )}
       <FormAlert message={message} fault={fault} />
@@ -104,6 +108,12 @@ export function BatchDialog({
         onChange={(shop) => change({ shop })}
         error={errors.shop}
         disabled={locked}
+      />
+      <TrackingFields
+        numbers={values.trackingNumbers}
+        onChange={(trackingNumbers) => change({ trackingNumbers })}
+        errors={errors}
+        disabled={writtenOff}
       />
       <TextField
         label="Кількість*"
@@ -140,32 +150,34 @@ export function BatchDialog({
         error={values.priceMode === "unit" ? errors.priceAmount : undefined}
         disabled={locked}
       />
-      {writtenOff ? (
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Назад
-          </Button>
-          <Button type="button" onClick={onRestore}>
-            Повернути
-          </Button>
-        </div>
-      ) : (
-        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
-      )}
+      <SheetFooter>
+        {writtenOff ? (
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Назад
+            </Button>
+            <Button type="button" onClick={onRestore}>
+              Повернути
+            </Button>
+          </div>
+        ) : (
+          <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
+        )}
+      </SheetFooter>
     </form>
   );
 
   return (
-    <Modal title={batch ? "Партія" : "Нова партія"} onClose={onClose} className={batch && "md:max-w-3xl"}>
+    <Panel title={batch ? "Партія" : "Нова партія"} onClose={onClose} className={batch && "md:max-w-3xl"}>
       {batch ? (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grow gap-6 md:grid-cols-2">
           {form}
           <BatchHistory batchId={batch.id} />
         </div>
       ) : (
         form
       )}
-    </Modal>
+    </Panel>
   );
 }
 

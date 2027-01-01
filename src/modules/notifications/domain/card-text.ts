@@ -1,4 +1,5 @@
-import { type CardOrder, carrierName, formatTtn, STATUS_LABELS, trackingUrl } from "@/modules/orders";
+import { type CardOrder, STATUS_LABELS } from "@/modules/orders";
+import { carrierName, formatTtn, trackingUrl } from "@/shared/lib/carrier";
 
 // Plain text without parse_mode, so a kit name or a tracking number never needs escaping.
 const STATUS_MARKS: Record<CardOrder["status"], string> = {

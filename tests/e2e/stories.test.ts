@@ -31,6 +31,7 @@ test("US-01 owner adds a batch and sees it in stock (AC-01)", async () => {
 
   await page.getByRole("button", { name: "Додати першу партію" }).click();
   await fill(page, { "Назва*": "Cooler 92", "Кількість*": "40", "Загальна ціна, грн": "5213,00" });
+  await choose(page, "Стан", "Отримана, на складі");
   await page.getByRole("button", { name: "Зберегти" }).click();
 
   await see(row(page, "Cooler 92").getByText("130,33"));
@@ -108,18 +109,24 @@ test("US-03 owner writes a batch off and puts it back (AC-36)", async () => {
   expect(await page.getByRole("button", { name: "Списані" }).count()).toBe(0);
 });
 
-test("US-01 owner adds an ordered batch and receives it (AC-38, AC-39)", async () => {
+test("US-01 owner adds an ordered batch and receives it (AC-38, AC-39, AC-40)", async () => {
   await makeBatch({ quantity: 10, remaining: 10, price_mode: "unit", price_amount: "100.00" });
   const page = await app.open("/inventory");
   const tile = (label: string, value: string) => see(page.locator("dl > div").filter({ hasText: label }).filter({ hasText: value }));
 
   await page.getByRole("button", { name: "Додати партію" }).first().click();
   await fill(page, { "Назва*": "Cooler China", "Кількість*": "20", "Ціна за штуку, грн": "50" });
-  await choose(page, "Стан", "Замовлена, в дорозі");
+  // On the way is what a new batch is at first.
+  await fill(page, { "Трек-номер": "20450000000000" });
+  await page.getByRole("button", { name: "Ще трек-номер" }).click();
+  await fill(page, { "Трек-номер 2": "LP00123456789012" });
   await page.getByRole("button", { name: "Зберегти" }).click();
 
   await see(page.getByRole("heading", { name: "Кулери — разом 10 в дорозі 20" }));
   await see(row(page, "Cooler China").getByText("в дорозі"));
+  const parcel = (number: string) => row(page, "Cooler China").getByRole("link", { name: number }).getAttribute("href");
+  expect(await parcel("20 4500 0000 0000")).toBe("https://novaposhta.ua/tracking/20450000000000");
+  expect(await parcel("LP00123456789012")).toBe("https://t.17track.net/en#nums=LP00123456789012");
   await tile("На складі", "1000,00 грн");
   await tile("В дорозі", "1000,00 грн");
   await tile("Разом", "2000,00 грн");

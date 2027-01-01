@@ -92,7 +92,7 @@ C4Container
 - **Design tokens:** CSS-змінні в `src/app/globals.css`; `--chart-1…5` — кольори графіків
 - **Charts:** власний `src/modules/statistics/ui/column-chart.tsx`, сторонньої бібліотеки немає
 - **Styling approach:** Tailwind CSS
-- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog; поверх них `form-dialog`, `form-field`, `record-table`, `tiles`, `toast`, `unsaved-guard`, `use-server-action`
+- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog, Sheet; поверх них `form-dialog`, `form-field`, `record-table`, `tiles`, `toast`, `unsaved-guard`, `use-server-action`
 - **State / data-fetching:** серверні компоненти читають дані, серверні дії пишуть; окремого сховища стану немає
 - **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`; підсумки й графіки — `src/modules/statistics/ui/year-view.tsx`
 

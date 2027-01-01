@@ -4,12 +4,15 @@ import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { PART_KIND_LABELS, PART_KINDS, type PartKind } from "@/shared/lib/parts";
+import { purchaseTrackingUrl } from "@/shared/lib/carrier";
 import { formatMoney, unitPrice } from "@/shared/money";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { CopyButton } from "@/shared/ui/copy-button";
 import { ACTIONS_CELL, RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
 import { Tiles } from "@/shared/ui/tiles";
 import { type Tone, ToneLegend } from "@/shared/ui/tone";
+import { TrackingNumber } from "@/shared/ui/tracking-number";
 import { batchPlace, batchStatus, type StockBatch, stockValue, stockWarning, totalRemaining } from "../domain/batch";
 import {
   BatchDialog,
@@ -265,6 +268,22 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
               {writtenOff && (
                 <span className="block text-xs font-normal text-muted-foreground">{PART_KIND_LABELS[batch.kind].one}</span>
               )}
+              {/* Once the parcel has arrived its number is only of use in the batch itself. */}
+              {state === "on_the_way" &&
+                batch.trackingNumbers.map((number) => (
+                  <span key={number} className="flex items-center gap-0.5 text-sm font-normal">
+                    <TrackingNumber
+                      ttn={number}
+                      url={purchaseTrackingUrl(number)}
+                      className="whitespace-normal wrap-anywhere"
+                    />
+                    <CopyButton
+                      value={number}
+                      label={`Скопіювати трек-номер ${number}`}
+                      className="-my-1 size-6 max-md:size-7"
+                    />
+                  </span>
+                ))}
             </RecordCell>
             <RecordCell label="Магазин" empty={!batch.shop} className="max-md:col-span-6">
               {batch.shop ?? "—"}

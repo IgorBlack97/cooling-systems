@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { carrierName, formatTtn, trackingUrl } from "./carrier";
+import { carrierName, formatTtn, purchaseTrackingUrl, trackingUrl } from "./carrier";
 
 // Invented numbers.
 test.each([
@@ -36,4 +36,13 @@ test.each([
   ["TEST-0001", null],
 ])("leads %j to the page of its carrier", (ttn, url) => {
   expect(trackingUrl(ttn)).toBe(url);
+});
+
+test.each([
+  ["20 4500 0000 0000", "https://novaposhta.ua/tracking/20450000000000"],
+  ["LP00 1234 5678 9012", "https://t.17track.net/en#nums=LP00123456789012"],
+  ["самовивіз", null],
+  ["TEST", null],
+])("leads the purchase %j to a page that knows it", (number, url) => {
+  expect(purchaseTrackingUrl(number)).toBe(url);
 });

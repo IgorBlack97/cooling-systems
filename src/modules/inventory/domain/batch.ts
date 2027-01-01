@@ -9,6 +9,8 @@ export type Batch = {
   kind: PartKind;
   name: string;
   shop: string | null;
+  // The parcels it travels in, as they were typed.
+  trackingNumbers: string[];
   quantity: number;
   remaining: number;
   correction: number;
@@ -34,6 +36,11 @@ export const batchSchema = z.object({
   quantity: integerField("Кількість — ціле число від 1", { min: 1 }),
   priceMode: z.enum(["total", "unit"]),
   priceAmount: decimalField("Ціна — число від 0", { max: "9999999999.99", scale: 2 }),
+  // Empty inputs of the form are not numbers. Left out: an edited batch keeps its own.
+  trackingNumbers: z
+    .array(z.string().trim().max(100, "Трек-номер — до 100 символів"))
+    .transform((numbers) => [...new Set(numbers.filter(Boolean))])
+    .optional(),
   // Left out: a new batch is in the stock, an edited one stays as it was.
   received: z.boolean().optional(),
 });
@@ -106,5 +113,6 @@ export function editedBatch(batch: Batch, { remaining, received, ...data }: z.ou
   // The day it arrived is kept while the state stays the same.
   const same = received === undefined || received === Boolean(batch.receivedAt);
   const receivedAt = same ? batch.receivedAt : received ? new Date() : null;
-  return { ...batch, ...data, remaining: left, correction, receivedAt };
+  const trackingNumbers = data.trackingNumbers ?? batch.trackingNumbers;
+  return { ...batch, ...data, trackingNumbers, remaining: left, correction, receivedAt };
 }

@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
+import { Dialog, DialogTrigger } from "@/shared/ui/dialog";
 import { Label } from "@/shared/ui/label";
+import { SheetContent, SheetFooter } from "@/shared/ui/sheet";
 
 export function ColumnsDialog({
   columns,
@@ -20,8 +21,7 @@ export function ColumnsDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" />}>Колонки</DialogTrigger>
-      <DialogContent>
-        <DialogTitle>Колонки</DialogTitle>
+      <SheetContent title="Колонки">
         <div className="grid grid-cols-2 gap-3">
           {columns.map(({ key, label }) => (
             <Label key={key}>
@@ -35,10 +35,12 @@ export function ColumnsDialog({
             </Label>
           ))}
         </div>
-        <Button variant="outline" onClick={() => onChange([])}>
-          Показати всі
-        </Button>
-      </DialogContent>
+        <SheetFooter className="flex">
+          <Button variant="outline" className="grow" onClick={() => onChange([])}>
+            Показати всі
+          </Button>
+        </SheetFooter>
+      </SheetContent>
     </Dialog>
   );
 }

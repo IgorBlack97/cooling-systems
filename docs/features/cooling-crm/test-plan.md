@@ -84,6 +84,7 @@ feature_size: "M"
 | AC-37 | `the history tells what the owner did to a batch`, `a batch tells which orders took its units and gave them back`, `US-03 owner sees in a batch which order took from it` | unit + integration + e2e | кожна зміна має автора, час і кількість; посилання відкриває замовлення; порожня чи відхилена дія не записана |
 | AC-38 | `offers nothing of a batch that is still on the way`, `takes nothing from a batch that is still on the way`, `an ordered batch waits until it is received, once`, `US-01 owner adds an ordered batch and receives it` | unit + integration + e2e | до отримання партії немає у виборі й у «разом», сервер відмовляє взяти з неї |
 | AC-39 | `values the remaining units without rounding the price of one`, `US-01 owner adds an ordered batch and receives it` | unit + e2e | суми на складі, в дорозі й разом сходяться |
+| AC-40 | `keeps the tracking numbers that were filled in, each once`, `leads the purchase %j to a page that knows it`, `tracking numbers are stored in order and can change while orders hold the units`, `US-01 owner adds an ordered batch and receives it` | unit + integration + e2e | кілька номерів збережені, посилання ведуть на перевізника або 17TRACK |
 
 ## Edge cases / error paths
 

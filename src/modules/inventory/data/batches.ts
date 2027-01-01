@@ -3,7 +3,7 @@ import type { PoolConnection } from "mysql2/promise";
 import { getPool } from "@/shared/db";
 import type { Batch, BatchData, StockBatch } from "../domain/batch";
 
-const COLUMNS = `id, kind, name, shop, quantity, remaining, correction,
+const COLUMNS = `id, kind, name, shop, tracking_numbers AS trackingNumbers, quantity, remaining, correction,
   price_mode AS priceMode, price_amount AS priceAmount,
   received_at AS receivedAt, written_off_at AS writtenOffAt`;
 
@@ -36,12 +36,13 @@ export async function takenQuantity(connection: PoolConnection, batchId: number)
 
 export async function insertBatch(connection: PoolConnection, batch: BatchData): Promise<number> {
   const [result] = await connection.execute<ResultSetHeader>(
-    `INSERT INTO batches (kind, name, shop, quantity, remaining, price_mode, price_amount, received_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, IF(?, UTC_TIMESTAMP(), NULL))`,
+    `INSERT INTO batches (kind, name, shop, tracking_numbers, quantity, remaining, price_mode, price_amount, received_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, IF(?, UTC_TIMESTAMP(), NULL))`,
     [
       batch.kind,
       batch.name,
       batch.shop,
+      JSON.stringify(batch.trackingNumbers ?? []),
       batch.quantity,
       batch.quantity,
       batch.priceMode,
@@ -54,13 +55,14 @@ export async function insertBatch(connection: PoolConnection, batch: BatchData):
 
 export async function replaceBatch(connection: PoolConnection, batch: Batch): Promise<void> {
   await connection.execute(
-    `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, remaining = ?, correction = ?,
+    `UPDATE batches SET kind = ?, name = ?, shop = ?, tracking_numbers = ?, quantity = ?, remaining = ?, correction = ?,
        price_mode = ?, price_amount = ?, received_at = ?
      WHERE id = ?`,
     [
       batch.kind,
       batch.name,
       batch.shop,
+      JSON.stringify(batch.trackingNumbers),
       batch.quantity,
       batch.remaining,
       batch.correction,

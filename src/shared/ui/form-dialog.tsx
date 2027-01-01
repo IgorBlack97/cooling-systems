@@ -4,10 +4,31 @@ import { type ReactNode, useState } from "react";
 import type { ActionResult, FieldErrors } from "@/shared/lib/validation";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
+import { SheetContent } from "@/shared/ui/sheet";
 import { notify } from "@/shared/ui/toast";
 import { useServerAction } from "@/shared/ui/use-server-action";
 
 export function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogTitle>{title}</DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// For a form, which may be taller than the screen; a short question stays a Modal.
+export function Panel({
   title,
   onClose,
   className,
@@ -20,10 +41,9 @@ export function Modal({
 }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className={className}>
-        <DialogTitle>{title}</DialogTitle>
+      <SheetContent title={title} className={className}>
         {children}
-      </DialogContent>
+      </SheetContent>
     </Dialog>
   );
 }

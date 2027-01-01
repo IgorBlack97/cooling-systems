@@ -10,6 +10,7 @@ export type BatchChange =
   | { field: "kind"; from: PartKind; to: PartKind }
   | { field: "name"; from: string; to: string }
   | { field: "shop"; from: string | null; to: string | null }
+  | { field: "trackingNumbers"; from: string[]; to: string[] }
   | { field: "quantity" | "remaining"; from: number; to: number }
   | { field: "price"; from: Price; to: Price }
   | { field: "received"; from: boolean; to: boolean };
@@ -33,6 +34,7 @@ export function batchChanges(before: Batch, after: Batch): BatchChange[] {
     { field: "kind", from: before.kind, to: after.kind },
     { field: "name", from: before.name, to: after.name },
     { field: "shop", from: before.shop, to: after.shop },
+    { field: "trackingNumbers", from: before.trackingNumbers, to: after.trackingNumbers },
     { field: "quantity", from: before.quantity, to: after.quantity },
     { field: "price", from: price(before), to: price(after) },
     { field: "remaining", from: before.remaining, to: after.remaining },
@@ -65,6 +67,8 @@ export function batchChangeText(change: BatchChange): { label: string; from: str
       return { label: "Назва", from: change.from, to: change.to };
     case "shop":
       return { label: "Магазин", from: change.from ?? "—", to: change.to ?? "—" };
+    case "trackingNumbers":
+      return { label: "Трек-номери", from: change.from.join(", ") || "—", to: change.to.join(", ") || "—" };
     case "quantity":
       return { label: "Кількість", from: `${change.from} шт.`, to: `${change.to} шт.` };
     case "remaining":

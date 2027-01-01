@@ -5,8 +5,9 @@ import { PART_KIND_LABELS, PART_KINDS } from "@/shared/lib/parts";
 import { formatPlain } from "@/shared/money";
 import { DialogDescription } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-alert";
-import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
+import { DialogButtons, Modal, Panel, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
+import { SheetFooter } from "@/shared/ui/sheet";
 import { createPreset, deletePreset, updatePreset } from "../actions/preset-actions";
 import type { Preset, PresetInput } from "../domain/preset";
 
@@ -35,8 +36,8 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
   }
 
   return (
-    <Modal title={preset ? "Змінити шаблон" : "Новий шаблон"} onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-3">
+    <Panel title={preset ? "Змінити шаблон" : "Новий шаблон"} onClose={onClose}>
+      <form onSubmit={save} className="flex grow flex-col gap-3">
         <DialogDescription>Вага й кількість — на один комплект.</DialogDescription>
         <FormAlert message={message} fault={fault} />
         <TextField label="Назва*" value={values.name} onChange={(name) => change({ name })} error={errors.name} />
@@ -57,9 +58,11 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
             error={errors[`counts.${kind}`]}
           />
         ))}
-        <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
+        <SheetFooter>
+          <DialogButtons onClose={onClose} pending={pending} label="Зберегти" />
+        </SheetFooter>
       </form>
-    </Modal>
+    </Panel>
   );
 }
 

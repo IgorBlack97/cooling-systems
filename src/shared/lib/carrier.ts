@@ -31,6 +31,14 @@ export function trackingUrl(ttn: string): string | null {
   return carrier ? carrier.page + compact(ttn) : null;
 }
 
+// Where a parcel with a purchase can be followed. It may come from abroad by any carrier,
+// so a number of no known one leads to 17TRACK, which finds the carrier itself.
+export function purchaseTrackingUrl(number: string): string | null {
+  const known = trackingUrl(number);
+  if (known) return known;
+  return /^(?=.*\d)[A-Z\d-]{8,}$/i.test(compact(number)) ? `https://t.17track.net/en#nums=${compact(number)}` : null;
+}
+
 // For reading only: digits in fours counted from the end. Other numbers are shown as they were typed.
 export function formatTtn(ttn: string): string {
   const number = compact(ttn);
