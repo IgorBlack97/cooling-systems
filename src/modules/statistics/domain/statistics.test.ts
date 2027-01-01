@@ -174,9 +174,12 @@ test("shows a change only when there is something to compare with", () => {
   expect(changePercent(null, "10.00")).toBeNull();
 });
 
-test("an unknown year in the address opens the comparison", () => {
-  expect(parseTab("2027", [2027, 2026])).toBe(2027);
-  for (const value of [undefined, "1999", "abc", ["2027", "2026"]]) expect(parseTab(value, [2027, 2026])).toBe("all");
+test("the current year opens unless the address names another tab", () => {
+  expect(parseTab("2026", [2027, 2026], 2027)).toBe(2026);
+  expect(parseTab("all", [2027, 2026], 2027)).toBe("all");
+  for (const value of [undefined, "1999", "abc", ["2026", "all"]]) {
+    expect(parseTab(value, [2027, 2026], 2027)).toBe(2027);
+  }
 });
 
 test.each([

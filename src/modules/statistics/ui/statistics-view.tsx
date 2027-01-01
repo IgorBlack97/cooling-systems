@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
-import { dayOf, FIRST_MONTHLY_YEAR, parseTab } from "../domain/period";
+import { dayOf, FIRST_MONTHLY_YEAR, parseTab, yearOf } from "../domain/period";
 import { type Facts, listYears, toLedger } from "../domain/statistics";
 import { MonthlyYearView, PlainYearView } from "./year-view";
 import { YearsView } from "./years-view";
@@ -9,15 +9,15 @@ export function StatisticsView({ facts, year, now }: { facts: Facts; year: strin
   const ledger = toLedger(facts);
   const today = dayOf(now);
   const years = listYears(ledger, today);
-  const tab = parseTab(year, years);
+  const tab = parseTab(year, years, yearOf(today));
 
   return (
     <>
       <nav aria-label="Рік статистики" className="flex flex-wrap gap-2">
-        {(["all", ...years] as const).map((item) => (
+        {([...years, "all"] as const).map((item) => (
           <Link
             key={item}
-            href={item === "all" ? "/statistics" : `/statistics?year=${item}`}
+            href={`/statistics?year=${item}`}
             aria-current={item === tab ? "page" : undefined}
             className={cn(
               "rounded-lg border bg-card px-3 py-1.5 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",

@@ -141,7 +141,7 @@ test("no page scrolls sideways on a phone", async () => {
   await makeBatch({ name: "A cooler with a rather long name from the shop", correction: -2, remaining: 38 });
   const id = await makeOrder({ customer_name: "Test Olena", kit_name: "Kit" });
 
-  for (const path of ["/orders", `/orders/${id}`, "/orders/new", "/inventory", "/settings", "/statistics", "/statistics?year=2026", "/statistics?year=2027"]) {
+  for (const path of ["/orders", `/orders/${id}`, "/orders/new", "/inventory", "/settings", "/statistics", "/statistics?year=2026", "/statistics?year=all"]) {
     const page = await app.open(path);
     await page.setViewportSize({ width: 360, height: 740 });
     if (path === "/inventory") await expand(page, "Кулери");

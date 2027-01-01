@@ -41,7 +41,12 @@ export function monthsStarted(year: number, today: string): number {
   return yearOf(today) === year ? Number(today.slice(5, 7)) : 0;
 }
 
-// "all" is the comparison of the years.
-export function parseTab(value: string | string[] | undefined, years: readonly number[]): number | "all" {
-  return years.find((year) => String(year) === value) ?? "all";
+// "all" is the comparison of the years; without a known year in the address the current one opens.
+export function parseTab(
+  value: string | string[] | undefined,
+  years: readonly number[],
+  currentYear: number,
+): number | "all" {
+  if (value === "all") return "all";
+  return years.find((year) => String(year) === value) ?? currentYear;
 }
