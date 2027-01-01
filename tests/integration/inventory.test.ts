@@ -5,6 +5,7 @@ import {
   getOrderParts,
   listBatches,
   readBatchHistory,
+  receiveBatch,
   setBatchWrittenOff,
   updateBatch,
 } from "@/modules/inventory";
@@ -135,6 +136,38 @@ test("a batch is written off and put back with its stock (AC-36)", async () => {
 
   expect((await setBatchWrittenOff(id, false)).ok).toBe(true);
   expect(await listBatches()).toMatchObject([{ remaining: 27, correction: -2, writtenOffAt: null }]);
+});
+
+test("an ordered batch waits until it is received, once (AC-38)", async () => {
+  await createBatch({ ...form, received: false });
+  const [{ id }] = await listBatches();
+  expect(await listBatches()).toMatchObject([{ remaining: 40, receivedAt: null }]);
+
+  // An edit that says nothing about the state leaves it.
+  expect((await updateBatch(id, { ...form, name: "Cooler 80" })).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ name: "Cooler 80", receivedAt: null }]);
+
+  expect((await receiveBatch(id)).ok).toBe(true);
+  expect((await receiveBatch(id)).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ remaining: 40, receivedAt: expect.any(Date) }]);
+  expect((await readBatchHistory(id)).filter(({ changes }) => changes.some(({ field }) => field === "received"))).toMatchObject([
+    { kind: "edited", changes: [{ field: "received", from: false, to: true }] },
+  ]);
+
+  expect((await updateBatch(id, { ...form, received: false })).ok).toBe(true);
+  expect(await listBatches()).toMatchObject([{ receivedAt: null }]);
+});
+
+test("a batch that orders took from cannot go back on the way, and a written-off one cannot arrive (AC-38)", async () => {
+  const taken = await makeBatch({ remaining: 39 });
+  await makeOrderPart(await makeOrder(), taken);
+  expect(await updateBatch(taken, { ...form, received: false })).toMatchObject({ ok: false });
+
+  const lost = await makeBatch({ received_at: null });
+  await setBatchWrittenOff(lost, true);
+  expect(await receiveBatch(lost)).toMatchObject({ ok: false });
+  await setBatchWrittenOff(lost, false);
+  expect((await listBatches()).find(({ id }) => id === lost)).toMatchObject({ receivedAt: null, writtenOffAt: null });
 });
 
 test("a wrong stock is not stored (AC-29)", async () => {

@@ -33,11 +33,11 @@ export function RecordTable({
     <div className="md:overflow-hidden md:rounded-xl md:border md:bg-card">
       <Table
         className="max-md:block"
-        // A long table scrolls inside the screen, which keeps its header in sight.
+        // A long table scrolls inside the screen, below the header of the page, which keeps its own header in sight.
         container={{
           ref: box,
           onScroll: (event) => scrollKey && scrollPlaces.set(scrollKey, event.currentTarget.scrollTop),
-          className: "md:max-h-[calc(100dvh-4rem)] md:overflow-y-auto",
+          className: "md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto",
         }}
       >
         <TableHeader className="max-md:hidden">
@@ -57,7 +57,7 @@ export function RecordTable({
 
 // For the cell with the buttons of a row; in a card they share its full width.
 export const ACTIONS_CELL =
-  "text-right max-md:col-span-6 max-md:flex-row max-md:gap-2 max-md:pt-1 max-md:*:flex-1 max-md:*:border-foreground/15 max-md:*:bg-card";
+  "text-right max-md:col-span-6 max-md:flex-row max-md:flex-wrap max-md:gap-2 max-md:pt-1 max-md:*:flex-1 max-md:*:border-foreground/15 max-md:*:bg-card";
 
 // The whole row opens the record. The row keeps its own link or button for the keyboard.
 export function RecordRow({

@@ -34,6 +34,7 @@ export function makeBatch(overrides: Record<string, unknown> = {}) {
     remaining: 40,
     price_mode: "total",
     price_amount: "5213.00",
+    received_at: new Date(),
     ...overrides,
   });
 }

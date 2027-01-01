@@ -3,10 +3,12 @@ import { fieldErrorsFrom } from "@/shared/lib/validation";
 import {
   type Batch,
   batchEditSchema,
+  batchPlace,
   batchSchema,
   batchStatus,
   editedBatch,
   linkedPrices,
+  stockValue,
   stockWarning,
   totalRemaining,
 } from "./batch";
@@ -76,7 +78,7 @@ test("a batch with nothing left is used up (AC-04)", () => {
 describe("stock correction", () => {
   test("accumulates the difference (AC-28)", () => {
     const data = batchSchema.parse(valid);
-    const batch: Batch = { id: 1, ...data, remaining: 0, correction: 0, writtenOffAt: null };
+    const batch: Batch = { id: 1, ...data, remaining: 0, correction: 0, receivedAt: null, writtenOffAt: null };
 
     const raised = editedBatch(batch, { ...data, remaining: 10 });
     expect(raised).toMatchObject({ remaining: 10, correction: 10 });
@@ -98,6 +100,31 @@ describe("stock correction", () => {
 test("sums the stock of one kind across its batches (AC-04)", () => {
   expect(totalRemaining([{ remaining: 27 }, { remaining: 0 }, { remaining: 5 }])).toBe(32);
   expect(totalRemaining([])).toBe(0);
+});
+
+test("values the remaining units without rounding the price of one", () => {
+  const batch = { priceMode: "total", priceAmount: "100.00", quantity: 3, remaining: 2 } as const;
+  expect(stockValue([batch])).toBe("66.67");
+  expect(stockValue([batch, { ...batch, remaining: 1 }, { ...batch, priceMode: "unit", priceAmount: "10.50" }])).toBe("121.00");
+  expect(stockValue([])).toBe("0.00");
+});
+
+test("a batch is on the way until it arrives, and written off whatever it was (AC-38)", () => {
+  const date = new Date();
+  expect(batchPlace({ receivedAt: null, writtenOffAt: null })).toBe("on_the_way");
+  expect(batchPlace({ receivedAt: date, writtenOffAt: null })).toBe("stock");
+  expect(batchPlace({ receivedAt: null, writtenOffAt: date })).toBe("written_off");
+});
+
+test("an edit keeps the day a batch arrived unless its state changes (AC-38)", () => {
+  const data = batchSchema.parse(valid);
+  const arrived = new Date("2027-01-10");
+  const batch: Batch = { id: 1, ...data, remaining: 40, correction: 0, receivedAt: arrived, writtenOffAt: null };
+
+  expect(editedBatch(batch, data).receivedAt).toBe(arrived);
+  expect(editedBatch(batch, { ...data, received: true }).receivedAt).toBe(arrived);
+  expect(editedBatch(batch, { ...data, received: false }).receivedAt).toBeNull();
+  expect(editedBatch({ ...batch, receivedAt: null }, { ...data, received: true }).receivedAt).toBeInstanceOf(Date);
 });
 
 test.each([

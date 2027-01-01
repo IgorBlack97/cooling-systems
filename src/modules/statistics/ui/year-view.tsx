@@ -1,4 +1,5 @@
 import { PART_KIND_LABELS, PART_KINDS } from "@/shared/lib/parts";
+import { Tiles } from "@/shared/ui/tiles";
 import { inYear, monthsStarted, yearOf } from "../domain/period";
 import {
   bestMonth, changePercent, flowTotal, type Ledger, stockNow, type Summary, summarize, summarizeMonths,
@@ -7,7 +8,7 @@ import { ColumnChart } from "./column-chart";
 import {
   MONTHS, SHORT_MONTHS, showChange, showDays, showKilograms, showMoney, showNumber, showPercent, sourceLabel,
 } from "./format";
-import { Section, StatTable, Tiles } from "./parts";
+import { Section, StatTable } from "./parts";
 
 const hryvnias = (value: string | null) => (value === null ? "—" : `${showMoney(value)} грн`);
 const chartMoney = (value: number) => hryvnias(String(value));

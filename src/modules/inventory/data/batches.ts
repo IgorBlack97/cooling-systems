@@ -4,7 +4,8 @@ import { getPool } from "@/shared/db";
 import type { Batch, BatchData, StockBatch } from "../domain/batch";
 
 const COLUMNS = `id, kind, name, shop, quantity, remaining, correction,
-  price_mode AS priceMode, price_amount AS priceAmount, written_off_at AS writtenOffAt`;
+  price_mode AS priceMode, price_amount AS priceAmount,
+  received_at AS receivedAt, written_off_at AS writtenOffAt`;
 
 export async function listBatches(): Promise<StockBatch[]> {
   const [rows] = await getPool().query<RowDataPacket[]>(
@@ -35,9 +36,18 @@ export async function takenQuantity(connection: PoolConnection, batchId: number)
 
 export async function insertBatch(connection: PoolConnection, batch: BatchData): Promise<number> {
   const [result] = await connection.execute<ResultSetHeader>(
-    `INSERT INTO batches (kind, name, shop, quantity, remaining, price_mode, price_amount)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [batch.kind, batch.name, batch.shop, batch.quantity, batch.quantity, batch.priceMode, batch.priceAmount],
+    `INSERT INTO batches (kind, name, shop, quantity, remaining, price_mode, price_amount, received_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, IF(?, UTC_TIMESTAMP(), NULL))`,
+    [
+      batch.kind,
+      batch.name,
+      batch.shop,
+      batch.quantity,
+      batch.quantity,
+      batch.priceMode,
+      batch.priceAmount,
+      batch.received ?? true,
+    ],
   );
   return result.insertId;
 }
@@ -45,7 +55,7 @@ export async function insertBatch(connection: PoolConnection, batch: BatchData):
 export async function replaceBatch(connection: PoolConnection, batch: Batch): Promise<void> {
   await connection.execute(
     `UPDATE batches SET kind = ?, name = ?, shop = ?, quantity = ?, remaining = ?, correction = ?,
-       price_mode = ?, price_amount = ?
+       price_mode = ?, price_amount = ?, received_at = ?
      WHERE id = ?`,
     [
       batch.kind,
@@ -56,6 +66,7 @@ export async function replaceBatch(connection: PoolConnection, batch: Batch): Pr
       batch.correction,
       batch.priceMode,
       batch.priceAmount,
+      batch.receivedAt,
       batch.id,
     ],
   );

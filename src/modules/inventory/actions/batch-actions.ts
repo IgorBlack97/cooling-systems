@@ -62,7 +62,7 @@ export async function updateBatch(id: unknown, input: unknown): Promise<ActionRe
   if (!parsed.success) return invalid(parsed.error);
 
   return changeBatch(id, async (connection, batch, actor) => {
-    if (batch.writtenOffAt) return refused("Партія списана. Щоб змінити її, поверніть її на склад.");
+    if (batch.writtenOffAt) return refused("Партія списана. Щоб змінити її, поверніть її.");
     const after = editedBatch(batch, parsed.data);
     const changes = batchChanges(batch, after);
     if (changes.some(({ field }) => field !== "name" && field !== "remaining")) {
@@ -98,6 +98,20 @@ export async function setBatchWrittenOff(id: unknown, writtenOff: unknown): Prom
         kind: value ? "written_off" : "restored",
         quantity: batch.remaining,
       });
+    }
+    return { ok: true, data: null };
+  });
+}
+
+// The units arrived, so orders can take them from now on.
+export async function receiveBatch(id: unknown): Promise<ActionResult> {
+  return changeBatch(id, async (connection, batch, actor) => {
+    if (batch.writtenOffAt) return refused("Партія списана. Щоб отримати її, спершу поверніть її.");
+    // A second window may have done it already.
+    if (!batch.receivedAt) {
+      const after = { ...batch, receivedAt: new Date() };
+      await replaceBatch(connection, after);
+      await insertBatchEvent(connection, batch.id, actor, { kind: "edited", changes: batchChanges(batch, after) });
     }
     return { ok: true, data: null };
   });

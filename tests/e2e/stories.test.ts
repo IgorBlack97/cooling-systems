@@ -108,6 +108,30 @@ test("US-03 owner writes a batch off and puts it back (AC-36)", async () => {
   expect(await page.getByRole("button", { name: "Списані" }).count()).toBe(0);
 });
 
+test("US-01 owner adds an ordered batch and receives it (AC-38, AC-39)", async () => {
+  await makeBatch({ quantity: 10, remaining: 10, price_mode: "unit", price_amount: "100.00" });
+  const page = await app.open("/inventory");
+  const tile = (label: string, value: string) => see(page.locator("dl > div").filter({ hasText: label }).filter({ hasText: value }));
+
+  await page.getByRole("button", { name: "Додати партію" }).first().click();
+  await fill(page, { "Назва*": "Cooler China", "Кількість*": "20", "Ціна за штуку, грн": "50" });
+  await choose(page, "Стан", "Замовлена, в дорозі");
+  await page.getByRole("button", { name: "Зберегти" }).click();
+
+  await see(page.getByRole("heading", { name: "Кулери — разом 10 в дорозі 20" }));
+  await see(row(page, "Cooler China").getByText("в дорозі"));
+  await tile("На складі", "1000,00 грн");
+  await tile("В дорозі", "1000,00 грн");
+  await tile("Разом", "2000,00 грн");
+
+  await row(page, "Cooler China").getByRole("button", { name: "Отримано" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Отримано" }).click();
+  await see(page.getByRole("heading", { name: "Кулери — разом 30" }));
+  await see(row(page, "Cooler China").getByText("активна"));
+  await tile("На складі", "2000,00 грн");
+  await tile("В дорозі", "0,00 грн");
+});
+
 test("US-03 owner sees in a batch which order took from it and opens that order (AC-37)", async () => {
   await makeBatch();
   const page = await app.open("/orders/new");

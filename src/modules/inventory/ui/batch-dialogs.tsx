@@ -10,11 +10,15 @@ import { FormAlert } from "@/shared/ui/form-alert";
 import { DialogButtons, Modal, useSubmit } from "@/shared/ui/form-dialog";
 import { TextField } from "@/shared/ui/form-field";
 import { SelectField } from "@/shared/ui/select-field";
-import { createBatch, deleteBatch, setBatchWrittenOff, updateBatch } from "../actions/batch-actions";
+import { createBatch, deleteBatch, receiveBatch, setBatchWrittenOff, updateBatch } from "../actions/batch-actions";
 import { linkedPrices, type StockBatch } from "../domain/batch";
 import { BatchHistory } from "./batch-history";
 
 const KIND_ITEMS = PART_KINDS.map((kind) => ({ value: kind, label: PART_KIND_LABELS[kind].one }));
+const STATE_ITEMS = [
+  { value: "received", label: "Отримана, на складі" },
+  { value: "ordered", label: "Замовлена, в дорозі" },
+];
 
 // One dialog for every batch: what its state does not let change is locked.
 export function BatchDialog({
@@ -39,6 +43,7 @@ export function BatchDialog({
     remaining: batch ? String(batch.remaining) : "",
     priceMode: batch?.priceMode ?? "total",
     priceAmount: batch ? formatPlain(batch.priceAmount, 2) : "",
+    received: batch ? batch.receivedAt !== null : true,
   });
   const { errors, message, pending, fault, submit } = useSubmit(() => {
     onSaved(values.kind);
@@ -66,7 +71,7 @@ export function BatchDialog({
       {locked && (
         <DialogDescription>
           {writtenOff
-            ? "Партія списана. Щоб змінити її, поверніть її на склад."
+            ? "Партія списана. Щоб змінити її, поверніть її."
             : `З партії вже взято ${taken} шт., тому змінити можна лише назву й залишок. У збережених замовленнях назва лишиться старою.`}
         </DialogDescription>
       )}
@@ -77,6 +82,13 @@ export function BatchDialog({
         items={KIND_ITEMS}
         onChange={(value) => change({ kind: value as PartKind })}
         error={errors.kind}
+        disabled={locked}
+      />
+      <SelectField
+        label="Стан"
+        value={values.received ? "received" : "ordered"}
+        items={STATE_ITEMS}
+        onChange={(value) => change({ received: value === "received" })}
         disabled={locked}
       />
       <TextField
@@ -134,7 +146,7 @@ export function BatchDialog({
             Назад
           </Button>
           <Button type="button" onClick={onRestore}>
-            Повернути на склад
+            Повернути
           </Button>
         </div>
       ) : (
@@ -204,6 +216,19 @@ export function DeleteBatchDialog({ batch, onClose }: { batch: StockBatch; onClo
   );
 }
 
+export function ReceiveDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      title={`Партія «${batch.name}» приїхала?`}
+      description={`${batch.remaining} шт. з'являться на складі й будуть доступні для замовлень.`}
+      label="Отримано"
+      done="Партія на складі"
+      action={() => receiveBatch(batch.id)}
+      onClose={onClose}
+    />
+  );
+}
+
 export function WriteOffDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
   return (
     <ConfirmDialog
@@ -220,10 +245,14 @@ export function WriteOffDialog({ batch, onClose }: { batch: StockBatch; onClose:
 export function RestoreDialog({ batch, onClose }: { batch: StockBatch; onClose: () => void }) {
   return (
     <ConfirmDialog
-      title={`Повернути партію «${batch.name}» на склад?`}
-      description={`Залишок ${batch.remaining} шт. знову буде доступний для замовлень.`}
+      title={`Повернути партію «${batch.name}»?`}
+      description={
+        batch.receivedAt
+          ? `Залишок ${batch.remaining} шт. знову буде доступний для замовлень.`
+          : `${batch.remaining} шт. знову вважатимуться такими, що в дорозі.`
+      }
       label="Повернути"
-      done="Партія повернута на склад"
+      done="Партія повернута"
       action={() => setBatchWrittenOff(batch.id, false)}
       onClose={onClose}
     />

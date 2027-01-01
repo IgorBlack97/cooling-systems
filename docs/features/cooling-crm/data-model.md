@@ -27,6 +27,7 @@ erDiagram
         int correction
         enum price_mode
         decimal price_amount
+        datetime received_at
         datetime written_off_at
         datetime created_at
         datetime updated_at
@@ -137,7 +138,8 @@ erDiagram
 | `correction` | INT | NOT NULL DEFAULT 0 | сумарна різниця ручних виправлень, може бути від'ємною; позначка «виправлено вручну», коли не 0 |
 | `price_mode` | ENUM | NOT NULL | яку ціну ввели останньою: `total` чи `unit` (AC-02) |
 | `price_amount` | DECIMAL(12,2) | NOT NULL, CHECK >= 0 | введена ціна; друга рахується з неї та `quantity` |
-| `written_off_at` | DATETIME | NULL | коли партію списали (AC-36); `remaining` при цьому не змінюється, NULL — партія на складі |
+| `received_at` | DATETIME | NULL | коли партія приїхала (AC-38); NULL — замовлена й ще в дорозі, замовлення з неї не беруть. День закупівлі — `created_at`. Міграція `20270101000004` вважає всі давніші партії отриманими в день додавання |
+| `written_off_at` | DATETIME | NULL | коли партію списали (AC-36); `remaining` при цьому не змінюється, NULL — партія не списана |
 | `created_at`, `updated_at` | DATETIME | NOT NULL | `updated_at` змінюється і тоді, коли замовлення бере чи повертає штуки |
 
 Ціна за штуку не зберігається: `price_mode = 'total'` дає `price_amount / quantity` без округлення, інакше це сама `price_amount`. Статус «активна» чи «використана» рахується з `remaining`.
@@ -156,7 +158,7 @@ erDiagram
 | `actor` | VARCHAR(255) | NULL | як в `order_events` |
 | `quantity` | INT | NULL | скільки штук куплено, списано, взято чи повернуто; NULL для `edited` |
 | `order_id` | BIGINT UNSIGNED | NULL, FK → `orders(id)` | замовлення для `taken` і `returned` |
-| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining` |
+| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining`, отримання — поле `received` (`false` → `true`) |
 | `created_at` | DATETIME | NOT NULL | |
 
 Події взяття й повернення пише `moveStock` (`src/modules/inventory/data/order-parts.ts`), решту — дії партії. Для партій, створених раніше, міграція відновила додавання, взяття, повернення й списання без імені; взяття датоване створенням замовлення з нинішньою кількістю, а давні ручні зміни невідомі. Міграція `20270101000003` датувала 31.12.2026 усі списання, зроблені по 2027-01-01 включно, і в `batches`, і в останній події `written_off`.

@@ -75,6 +75,8 @@ feature_size: "M"
 | AC-35 | `tells who did what to an order and when` | unit + integration + e2e | кожна дія має автора, час і зміни; порожня чи відхилена дія не записана |
 | AC-36 | `offers nothing of a written-off batch`, `takes nothing more from a written-off batch`, `US-03 owner writes a batch off and puts it back` | unit + integration + e2e | партії немає у виборі й підсумках, сервер відмовляє взяти з неї; після повернення залишок той самий |
 | AC-37 | `the history tells what the owner did to a batch`, `a batch tells which orders took its units and gave them back`, `US-03 owner sees in a batch which order took from it` | unit + integration + e2e | кожна зміна має автора, час і кількість; посилання відкриває замовлення; порожня чи відхилена дія не записана |
+| AC-38 | `offers nothing of a batch that is still on the way`, `takes nothing from a batch that is still on the way`, `an ordered batch waits until it is received, once`, `US-01 owner adds an ordered batch and receives it` | unit + integration + e2e | до отримання партії немає у виборі й у «разом», сервер відмовляє взяти з неї |
+| AC-39 | `values the remaining units without rounding the price of one`, `US-01 owner adds an ordered batch and receives it` | unit + e2e | суми на складі, в дорозі й разом сходяться |
 
 ## Edge cases / error paths
 

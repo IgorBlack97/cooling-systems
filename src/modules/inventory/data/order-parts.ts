@@ -1,7 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { getPool } from "@/shared/db";
-import type { Batch } from "../domain/batch";
+import { type Batch, batchPlace } from "../domain/batch";
 import type { OrderPart, PartRequest, Shortage } from "../domain/order-part";
 import { lockBatch } from "./batches";
 import { insertBatchEvent } from "./events";
@@ -63,7 +63,7 @@ export async function setOrderParts(
 
   const shortages: Shortage[] = [];
   for (const [batchId, batch] of batches) {
-    const free = batch && !batch.writtenOffAt ? batch.remaining : 0;
+    const free = batch && batchPlace(batch) === "stock" ? batch.remaining : 0;
     const available = free + (held.get(batchId) ?? 0);
     const quantity = wanted.get(batchId) ?? 0;
     // Keeping what the order already holds is always allowed.

@@ -8,19 +8,35 @@ import { formatMoney, unitPrice } from "@/shared/money";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { ACTIONS_CELL, RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
-import { ToneLegend } from "@/shared/ui/tone";
-import { batchStatus, type StockBatch, stockWarning, totalRemaining } from "../domain/batch";
+import { Tiles } from "@/shared/ui/tiles";
+import { type Tone, ToneLegend } from "@/shared/ui/tone";
+import { batchPlace, batchStatus, type StockBatch, stockValue, stockWarning, totalRemaining } from "../domain/batch";
 import {
   BatchDialog,
   DeleteBatchDialog,
   FrozenBatchDialog,
+  ReceiveDialog,
   RestoreDialog,
   WriteOffDialog,
 } from "./batch-dialogs";
 
 type OpenDialog =
   | { type: "create"; kind: PartKind }
-  | { type: "edit" | "delete" | "writeOff" | "restore"; batch: StockBatch };
+  | { type: "edit" | "delete" | "receive" | "writeOff" | "restore"; batch: StockBatch };
+
+type BatchState = "on_the_way" | "active" | "used" | "written_off";
+
+const STATES: Record<BatchState, { label: string; tone: Tone | null }> = {
+  on_the_way: { label: "в дорозі", tone: "shipped" },
+  active: { label: "активна", tone: "waiting" },
+  used: { label: "використана", tone: "done" },
+  written_off: { label: "списана", tone: null },
+};
+
+function batchState(batch: StockBatch): BatchState {
+  const place = batchPlace(batch);
+  return place === "stock" ? batchStatus(batch.remaining) : place;
+}
 
 const COLUMNS = [
   { key: "name", label: "Назва" },
@@ -55,9 +71,11 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
         </div>
       ) : (
         <>
+          <StockTiles batches={stock} />
           <ToneLegend
             label="Кольори партій"
             items={[
+              { tone: "shipped", label: "В дорозі" },
               { tone: "waiting", label: "Активна" },
               { tone: "done", label: "Використана" },
             ]}
@@ -77,6 +95,7 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
       )}
 
       {dialog?.type === "create" && <BatchDialog kind={dialog.kind} onSaved={expand} onClose={close} />}
+      {dialog?.type === "receive" && <ReceiveDialog batch={dialog.batch} onClose={close} />}
       {dialog?.type === "writeOff" && <WriteOffDialog batch={dialog.batch} onClose={close} />}
       {dialog?.type === "restore" && <RestoreDialog batch={dialog.batch} onClose={close} />}
       {dialog?.type === "edit" && (
@@ -103,6 +122,26 @@ export function StockView({ batches }: { batches: StockBatch[] }) {
   );
 }
 
+// What is here and what is paid for but still on the way, apart and together.
+function StockTiles({ batches }: { batches: StockBatch[] }) {
+  const tile = (label: string, own: StockBatch[], className?: string) => ({
+    label,
+    value: `${formatMoney(stockValue(own))} грн`,
+    note: `${totalRemaining(own)} шт`,
+    className,
+  });
+  return (
+    <Tiles
+      className="xl:grid-cols-3"
+      items={[
+        tile("На складі", batches.filter((batch) => batchPlace(batch) === "stock")),
+        tile("В дорозі", batches.filter((batch) => batchPlace(batch) === "on_the_way")),
+        tile("Разом", batches, "max-md:col-span-2"),
+      ]}
+    />
+  );
+}
+
 function KindSection({
   kind,
   batches,
@@ -118,20 +157,27 @@ function KindSection({
 }) {
   const contentId = useId();
   const [showUsed, setShowUsed] = useState(false);
-  const warning = stockWarning(batches);
-  const active = batches.filter((batch) => batchStatus(batch.remaining) === "active");
-  const used = batches.filter((batch) => batchStatus(batch.remaining) === "used");
-  // The active ones come first even when the used ones are shown.
-  const shown = showUsed ? [...active, ...used] : active;
+  const inState = (state: BatchState) => batches.filter((batch) => batchState(batch) === state);
+  const [onTheWay, active, used] = [inState("on_the_way"), inState("active"), inState("used")];
+  // What is on the way cannot be used yet, so it neither counts nor calms the warning.
+  const inStock = [...active, ...used];
+  const warning = stockWarning(inStock);
+  // The used ones come last even when they are shown.
+  const shown = [...onTheWay, ...active, ...(showUsed ? used : [])];
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border bg-card p-3 md:px-6 md:py-4">
       <div className="flex items-center justify-between gap-2">
         <SectionToggle expanded={expanded} contentId={contentId} onToggle={onToggle}>
           <span>
-            {PART_KIND_LABELS[kind].many} — разом {totalRemaining(batches)}
+            {PART_KIND_LABELS[kind].many} — разом {totalRemaining(inStock)}
           </span>
           {warning && <Badge variant="destructive">{warning === "out" ? "закінчились" : "закінчуються"}</Badge>}
+          {onTheWay.length > 0 && (
+            <Badge variant="outline" className="border-tone-shipped-strong bg-tone-shipped">
+              в дорозі {totalRemaining(onTheWay)}
+            </Badge>
+          )}
         </SectionToggle>
         <Button variant="outline" onClick={() => open({ type: "create", kind })}>
           Додати партію
@@ -206,12 +252,12 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
   return (
     <RecordTable columns={COLUMNS}>
       {batches.map((batch) => {
-        const usedUp = batchStatus(batch.remaining) === "used";
-        const writtenOff = batch.writtenOffAt !== null;
+        const state = batchState(batch);
+        const writtenOff = state === "written_off";
         return (
           <RecordRow
             key={batch.id}
-            tone={writtenOff ? null : usedUp ? "done" : "waiting"}
+            tone={STATES[state].tone}
             onOpen={() => open({ type: "edit", batch })}
           >
             <RecordCell title className="max-md:-order-2 max-md:col-span-4 md:min-w-48 md:whitespace-normal">
@@ -243,7 +289,7 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
             </RecordCell>
             <RecordCell className="max-md:-order-1 max-md:col-span-2 max-md:items-end">
               <Badge variant="outline" className="bg-card">
-                {writtenOff ? "списана" : usedUp ? "використана" : "активна"}
+                {STATES[state].label}
               </Badge>
             </RecordCell>
             <RecordCell controls className={ACTIONS_CELL}>
@@ -253,10 +299,20 @@ function BatchTable({ batches, open }: { batches: StockBatch[]; open: (dialog: O
                 </Button>
               ) : (
                 <>
+                  {state === "on_the_way" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="max-md:basis-full!"
+                      onClick={() => open({ type: "receive", batch })}
+                    >
+                      Отримано
+                    </Button>
+                  )}
                   <Button variant="ghost" size="sm" onClick={() => open({ type: "edit", batch })}>
                     Змінити
                   </Button>
-                  {!usedUp && (
+                  {state !== "used" && (
                     <Button variant="ghost" size="sm" onClick={() => open({ type: "writeOff", batch })}>
                       Списати
                     </Button>

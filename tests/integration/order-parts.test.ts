@@ -105,6 +105,16 @@ test("takes nothing more from a written-off batch, but keeps and returns what is
   expect(await stock(batch)).toBe(8);
 });
 
+test("takes nothing from a batch that is still on the way (AC-38)", async () => {
+  const batch = await makeBatch({ received_at: null });
+
+  expect(await set(await makeOrder(), [{ batchId: batch, quantity: 1 }])).toEqual({
+    ok: false,
+    shortages: [{ batchId: batch, available: 0 }],
+  });
+  expect(await stock(batch)).toBe(40);
+});
+
 test("returns the parts once and keeps their lines", async () => {
   const batch = await makeBatch();
   const order = await makeOrder();

@@ -11,6 +11,7 @@ const batch = {
   correction: 0,
   priceMode: "total",
   priceAmount: "5213.00",
+  receivedAt: new Date("2027-01-01"),
   writtenOffAt: null,
 } as const;
 
@@ -50,6 +51,11 @@ test("offers nothing of a written-off batch beyond what the order holds (AC-36)"
 
   expect(partOptions([writtenOff], [])).toEqual([]);
   expect(partOptions([writtenOff], [held])).toMatchObject([{ batchId: 1, available: 13 }]);
+});
+
+test("offers nothing of a batch that is still on the way (AC-38)", () => {
+  expect(partOptions([{ ...batch, receivedAt: null }], [])).toEqual([]);
+  expect(partOptions([{ ...batch, receivedAt: null }], [held])).toMatchObject([{ batchId: 1, available: 13 }]);
 });
 
 test("keeps a held batch that no longer exists", () => {

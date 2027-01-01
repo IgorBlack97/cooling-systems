@@ -12,6 +12,7 @@ const batch: Batch = {
   correction: 0,
   priceMode: "total",
   priceAmount: "5213.00",
+  receivedAt: new Date("2027-01-01"),
   writtenOffAt: null,
 };
 

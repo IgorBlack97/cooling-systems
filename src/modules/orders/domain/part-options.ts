@@ -6,7 +6,7 @@ export type PartOption = Pick<OrderPart, "batchId" | "kind" | "name" | "priceMod
 };
 
 // `held` are the lines of the order being edited: they keep their copied price.
-// A written-off batch gives nothing more than the order already holds.
+// A batch that is written off or still on the way gives nothing more than the order already holds.
 export function partOptions(batches: readonly Batch[], held: readonly OrderPart[]): PartOption[] {
   const heldById = new Map(held.map((part) => [part.batchId, part]));
   const option = (part: Omit<PartOption, "available">, available: number): PartOption => ({
@@ -22,11 +22,10 @@ export function partOptions(batches: readonly Batch[], held: readonly OrderPart[
   const options = batches.flatMap((batch) => {
     const own = heldById.get(batch.id);
     heldById.delete(batch.id);
-    const free = batch.writtenOffAt ? 0 : batch.remaining;
+    const inStock = batch.receivedAt !== null && batch.writtenOffAt === null;
+    const free = inStock ? batch.remaining : 0;
     if (own) return option(own, free + own.quantity);
-    return batch.writtenOffAt
-      ? []
-      : option({ ...batch, batchId: batch.id, batchQuantity: batch.quantity }, free);
+    return inStock ? option({ ...batch, batchId: batch.id, batchQuantity: batch.quantity }, free) : [];
   });
   // Batches deleted after the order gave its parts back.
   return [...options, ...[...heldById.values()].map((part) => option(part, part.quantity))];

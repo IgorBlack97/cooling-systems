@@ -1,7 +1,8 @@
+import Decimal from "decimal.js";
 import { z } from "zod";
 import { PART_KINDS, type PartKind } from "@/shared/lib/parts";
 import { decimalField, integerField } from "@/shared/lib/validation";
-import { formatMoney, parseDecimal, type PriceMode, unitPrice } from "@/shared/money";
+import { formatMoney, lineCost, parseDecimal, type PriceMode, roundMoney, unitPrice } from "@/shared/money";
 
 export type Batch = {
   id: number;
@@ -13,6 +14,8 @@ export type Batch = {
   correction: number;
   priceMode: PriceMode;
   priceAmount: string;
+  // Null while the batch is paid for and still on the way: no order can take from it yet.
+  receivedAt: Date | null;
   // A written-off batch is not part of the stock: no order can take from it.
   writtenOffAt: Date | null;
 };
@@ -31,6 +34,8 @@ export const batchSchema = z.object({
   quantity: integerField("Кількість — ціле число від 1", { min: 1 }),
   priceMode: z.enum(["total", "unit"]),
   priceAmount: decimalField("Ціна — число від 0", { max: "9999999999.99", scale: 2 }),
+  // Left out: a new batch is in the stock, an edited one stays as it was.
+  received: z.boolean().optional(),
 });
 
 export type BatchData = z.output<typeof batchSchema>;
@@ -39,6 +44,26 @@ export type BatchData = z.output<typeof batchSchema>;
 export const batchEditSchema = batchSchema.extend({
   remaining: integerField("Залишок — ціле число від 0", { min: 0 }).optional(),
 });
+
+export type BatchPlace = "stock" | "on_the_way" | "written_off";
+
+// Only the units in the stock can be counted on and taken.
+export function batchPlace({ receivedAt, writtenOffAt }: Pick<Batch, "receivedAt" | "writtenOffAt">): BatchPlace {
+  if (writtenOffAt) return "written_off";
+  return receivedAt ? "stock" : "on_the_way";
+}
+
+// What the remaining units cost when they were bought.
+export function stockValue(
+  batches: readonly Pick<Batch, "priceMode" | "priceAmount" | "quantity" | "remaining">[],
+): string {
+  return roundMoney(
+    batches.reduce(
+      (sum, batch) => sum.plus(lineCost(batch.priceMode, batch.priceAmount, batch.quantity, batch.remaining)),
+      new Decimal(0),
+    ),
+  );
+}
 
 export function batchStatus(remaining: number): "active" | "used" {
   return remaining === 0 ? "used" : "active";
@@ -75,8 +100,11 @@ export function linkedPrices(quantity: string, priceMode: PriceMode, priceAmount
 
 // A new bought quantity starts the stock over, unless the remaining units are given too.
 // The stored difference is what keeps "bought - taken + correction = remaining" true.
-export function editedBatch(batch: Batch, { remaining, ...data }: z.output<typeof batchEditSchema>): Batch {
+export function editedBatch(batch: Batch, { remaining, received, ...data }: z.output<typeof batchEditSchema>): Batch {
   const left = remaining ?? (data.quantity === batch.quantity ? batch.remaining : data.quantity);
   const correction = batch.correction + (left - batch.remaining) - (data.quantity - batch.quantity);
-  return { ...batch, ...data, remaining: left, correction };
+  // The day it arrived is kept while the state stays the same.
+  const same = received === undefined || received === Boolean(batch.receivedAt);
+  const receivedAt = same ? batch.receivedAt : received ? new Date() : null;
+  return { ...batch, ...data, remaining: left, correction, receivedAt };
 }

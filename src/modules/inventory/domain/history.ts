@@ -11,7 +11,8 @@ export type BatchChange =
   | { field: "name"; from: string; to: string }
   | { field: "shop"; from: string | null; to: string | null }
   | { field: "quantity" | "remaining"; from: number; to: number }
-  | { field: "price"; from: Price; to: Price };
+  | { field: "price"; from: Price; to: Price }
+  | { field: "received"; from: boolean; to: boolean };
 
 export type BatchEvent = {
   id: number;
@@ -35,6 +36,7 @@ export function batchChanges(before: Batch, after: Batch): BatchChange[] {
     { field: "quantity", from: before.quantity, to: after.quantity },
     { field: "price", from: price(before), to: price(after) },
     { field: "remaining", from: before.remaining, to: after.remaining },
+    { field: "received", from: before.receivedAt !== null, to: after.receivedAt !== null },
   ];
   return changes.filter(({ from, to }) => JSON.stringify(from) !== JSON.stringify(to));
 }
@@ -52,6 +54,7 @@ export function batchEventTitle({ kind, quantity }: Pick<BatchEvent, "kind" | "q
   return quantity === null ? TITLES[kind] : `${TITLES[kind]}: ${quantity} шт.`;
 }
 
+const receivedText = (received: boolean) => (received ? "отримана" : "в дорозі");
 const priceText = ({ mode, amount }: Price) => `${formatMoney(amount)} грн ${mode === "total" ? "за все" : "за штуку"}`;
 
 export function batchChangeText(change: BatchChange): { label: string; from: string; to: string } {
@@ -68,5 +71,7 @@ export function batchChangeText(change: BatchChange): { label: string; from: str
       return { label: "Залишок", from: `${change.from} шт.`, to: `${change.to} шт.` };
     case "price":
       return { label: "Ціна", from: priceText(change.from), to: priceText(change.to) };
+    case "received":
+      return { label: "Стан", from: receivedText(change.from), to: receivedText(change.to) };
   }
 }

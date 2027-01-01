@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { ActionResult } from "@/shared/lib/validation";
 import { formatMoney } from "@/shared/money";
-import { Button, buttonVariants } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button";
 import { FormAlert } from "@/shared/ui/form-alert";
 import { RecordCell, RecordRow, RecordTable } from "@/shared/ui/record-table";
 import { notify } from "@/shared/ui/toast";
@@ -71,32 +71,30 @@ export function OrdersView({
     startTransition(() => router.replace(listAddress({ ...next, search: next.search?.trim() })));
   }
 
-  const newOrder = (
-    <Link href="/orders/new" className={buttonVariants()}>
-      Нове замовлення
-    </Link>
-  );
-
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-lg">
-          <span>Борг підряднику</span>
-          <DebtButton
-            label="Активний"
-            amount={debt.active}
-            title="Показати виконані невиплачені"
-            onClick={() => apply({ status: "done", paid: "unpaid" })}
-          />
-          <DebtButton
-            label="В очікуванні"
-            amount={debt.expected}
-            title="Показати прийняті й відправлені невиплачені"
-            onClick={() => apply({ status: "in_work", paid: "unpaid" })}
-          />
-        </div>
-        {newOrder}
-      </div>
+      <section
+        aria-labelledby="debt"
+        className="flex flex-col rounded-xl border bg-card p-4 max-md:pb-1 md:flex-row md:items-center md:gap-x-8"
+      >
+        <h2 id="debt" className="font-semibold max-md:pb-2 md:text-lg">
+          Борг підряднику
+        </h2>
+        <DebtButton
+          label="Активний"
+          amount={debt.active}
+          hint="за виконані замовлення"
+          title="Показати виконані невиплачені"
+          onClick={() => apply({ status: "done", paid: "unpaid" })}
+        />
+        <DebtButton
+          label="В очікуванні"
+          amount={debt.expected}
+          hint="за прийняті й відправлені"
+          title="Показати прийняті й відправлені невиплачені"
+          onClick={() => apply({ status: "in_work", paid: "unpaid" })}
+        />
+      </section>
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-card p-4">
         <FilterBar
           filters={current}
@@ -125,23 +123,23 @@ export function OrdersView({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col items-start gap-3">
-          <p>Замовлень ще немає.</p>
-          {newOrder}
-        </div>
+        <p>Замовлень ще немає.</p>
       )}
     </>
   );
 }
 
+// On a narrow screen a row of its own: the name on the left, the sum on the right.
 function DebtButton({
   label,
   amount,
+  hint,
   title,
   onClick,
 }: {
   label: string;
   amount: string;
+  hint: string;
   title: string;
   onClick: () => void;
 }) {
@@ -150,9 +148,11 @@ function DebtButton({
       type="button"
       title={title}
       onClick={onClick}
-      className="cursor-pointer rounded-md text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="grid cursor-pointer grid-cols-[1fr_auto] items-baseline gap-x-2 rounded-md text-left underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-md:rounded-none max-md:border-t max-md:py-3 md:grid-cols-[auto_auto]"
     >
-      {label}: <strong className="tabular-nums">{formatMoney(amount)} грн</strong>
+      <span>{label}:</span>{" "}
+      <strong className="text-lg tabular-nums">{formatMoney(amount)} грн</strong>{" "}
+      <span className="col-span-2 text-xs text-muted-foreground">{hint}</span>
     </button>
   );
 }

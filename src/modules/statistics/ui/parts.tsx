@@ -14,20 +14,6 @@ export function Section({ title, note, children }: { title: string; note?: React
   );
 }
 
-export function Tiles({ items }: { items: { label: string; value: string; note?: string }[] }) {
-  return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      {items.map(({ label, value, note }) => (
-        <div key={label} className="flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-3 md:p-4">
-          <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="text-lg font-semibold wrap-anywhere md:text-xl">{value}</dd>
-          {note && <dd className="text-xs text-muted-foreground">{note}</dd>}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 type Row = { key: string | number; label: ReactNode; cells: ReactNode[] };
 
 // The first column stays in sight while the numbers scroll sideways.
