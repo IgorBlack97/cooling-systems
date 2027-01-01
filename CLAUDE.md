@@ -6,6 +6,7 @@ The UI is in Ukrainian; code and comments are in English.
 Read before working on:
 - structure and rules: `docs/architecture-map.md`, `docs/adr/`
 - tables and columns: `docs/features/cooling-crm/data-model.md` (update it with every migration)
+- the statistics page, its counting rules and limits: `docs/features/statistics/README.md`
 - the server, releases, backups, moving data: `docs/operations.md`
 
 ## Commands
@@ -34,6 +35,8 @@ Read before working on:
 - Server actions validate input with Zod and return `{ ok: true, data }` or
   `{ ok: false, fieldErrors, message }`. Exceptions are for faults only.
 - Migrations: `db/migrations/<YYYYMMDDHHMMSS>_<name>.sql` with `-- migrate:up` and `-- migrate:down`.
+- Statistics only read, through the `facts.ts` of `orders` and `inventory`. When a change alters order statuses, amounts,
+  parts, `order_events` or dates, check that the statistics still count right.
 - Unit tests sit next to the code (`*.test.ts`); integration tests are in `tests/integration/`.
 
 ## Safety

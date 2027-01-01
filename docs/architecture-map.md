@@ -1,7 +1,7 @@
 ---
 status: current
 mode: greenfield-bootstrap
-updated_at: "2026-12-26"
+updated_at: "2027-01-01"
 reflects_commit: "4ec729e"
 language: "typescript, node 24"
 build_cmd: "pnpm build"
@@ -60,7 +60,7 @@ C4Container
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
 | notifications | `src/modules/notifications/` | domain/data/worker/actions/ui | `src/instrumentation.ts`, `src/app/orders/` | картки замовлень у групі Telegram і попередження про них |
 | presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
-| statistics | `src/modules/statistics/` | domain/data/ui | `src/app/statistics/` | підсумки за роками й місяцями; лише читає замовлення і склад |
+| statistics | `src/modules/statistics/` | domain/data/ui | `src/app/statistics/` | підсумки за роками й місяцями; лише читає замовлення і склад ([правила](./features/statistics/README.md)) |
 | shared | `src/shared/` | db/money/ui/lib | з модулів | пул з'єднань, гроші, спільні UI-примітиви, перевірка входу |
 | вхід | `src/proxy.ts`, `src/shared/lib/access.ts`, `src/shared/lib/session.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
 
@@ -89,11 +89,12 @@ C4Container
 ## Frontend / UI foundation
 
 - **Component library / design system:** shadcn/ui, копії компонентів у `src/shared/ui/`
-- **Design tokens:** CSS-змінні в `src/app/globals.css`
+- **Design tokens:** CSS-змінні в `src/app/globals.css`; `--chart-1…5` — кольори графіків
+- **Charts:** власний `src/modules/statistics/ui/column-chart.tsx`, сторонньої бібліотеки немає
 - **Styling approach:** Tailwind CSS
 - **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog; поверх них `form-dialog`, `form-field`, `record-table`, `toast`, `unsaved-guard`, `use-server-action`
 - **State / data-fetching:** серверні компоненти читають дані, серверні дії пишуть; окремого сховища стану немає
-- **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`
+- **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`; підсумки й графіки — `src/modules/statistics/ui/year-view.tsx`
 
 ## Where things live / closest precedents
 

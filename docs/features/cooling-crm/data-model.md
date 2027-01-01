@@ -2,7 +2,7 @@
 status: Draft
 owner: "Igor Black"
 reviewers: []
-updated_at: "2026-12-26"
+updated_at: "2027-01-01"
 feature_size: "M"
 ---
 
@@ -202,7 +202,7 @@ erDiagram
 | `changes` | JSON | NULL | для `edited` і `status`: масив `{field, from, to}`; для запчастин `field = "part"` ще `kind` і `name` |
 | `created_at` | DATETIME | NOT NULL | |
 
-Подію визначає `describeChange` (`src/modules/orders/domain/history.ts`): `changeOrder` порівнює замовлення до і після дії. Нове поле форми треба додати і в `FIELDS` там само. Міграція `20261231000001` дала давнім замовленням події створення, виплати й видалення з відомим часом, без імені.
+Подію визначає `describeChange` (`src/modules/orders/domain/history.ts`): `changeOrder` порівнює замовлення до і після дії. Нове поле форми треба додати і в `FIELDS` там само. Статистика бере звідси дні відправлення й виконання: у події `status` перша зміна має `field = "status"` і новий стан у `to`. Міграція `20261231000001` дала давнім замовленням події створення, виплати й видалення з відомим часом, без імені.
 
 ### `settings` (aggregate root, модуль `settings`)
 
@@ -274,6 +274,7 @@ erDiagram
 
 ## Implementation notes
 
+- [Статистика](../statistics/README.md) читає всі невидалені замовлення, чинні частини й партії і рахує в застосунку, а не в SQL. Швидкість на великій кількості замовлень не виміряна.
 - `DATETIME` отримує час сесії MySQL (у контейнері це UTC), а `mysql2` типово читає його як місцевий. У `src/shared/db/pool.ts` треба задати `timezone: "Z"`, інакше дати в інтерфейсі зсунуться. У Workbench дати видно в UTC.
 - Скасування (AC-18) записує 0 у `sale_price`, `cost_amount`, `after_tax_amount`, `margin_amount`, `contractor_auto_amount` і NULL у `contractor_manual_amount`; вага та ставки лишаються.
 

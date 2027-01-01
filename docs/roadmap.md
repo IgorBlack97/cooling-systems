@@ -21,7 +21,7 @@ updated_at: "2027-01-01"
 |---|---|---|:---:|---|
 | 1 | Каркас проєкту: застосунок, база, міграції та тести запускаються | `architecture-map.md` § Stack | S | idea |
 | 2 | Облік замовлень: склад партій, замовлення з розрахунком, борг підряднику, налаштування, пошук → [`cooling-crm`](./features/cooling-crm/spec.md) | `idea-brief.md` § 2. Problem | M | shipped |
-| 3 | Статистика: порівняння років і рік по місяцях → [changelog](./features/cooling-crm/changelog.md) | `idea-brief.md` § 5. Out of scope | M | shipped |
+| 3 | Статистика: порівняння років і рік по місяцях → [`statistics`](./features/statistics/README.md) | `idea-brief.md` § 5. Out of scope | M | shipped |
 | 4 | Вкладка підрядника → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 3. Users | fog | idea |
 | 5 | Зовнішній хостинг зі входом → see [Not yet specified](#not-yet-specified) | `features/cooling-crm/spec.md` § 8. Open questions | fog | idea |
 | 6 | Картки замовлень у групі Telegram → [`telegram-order-notifications`](./features/telegram-order-notifications/spec.md) | `features/telegram-order-notifications/spec.md` | M | shipped |
