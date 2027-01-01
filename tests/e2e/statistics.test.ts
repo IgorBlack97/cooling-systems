@@ -19,6 +19,7 @@ test("the owner goes from the current year by months to a year without them and 
   const thisYear = new Date().getFullYear();
   await makeOrder({ created_at: "2026-12-01 12:00:00", source: "olx" });
   await makeOrderPart(await makeOrder({ source: "shafa", sale_price: "1700.00" }), await makeBatch());
+  await makeBatch({ remaining: 4, written_off_at: "2026-12-31 10:00:00" });
   const page = await app.open("/orders");
 
   await page.getByRole("navigation").getByRole("link", { name: "Статистика" }).click();
@@ -32,6 +33,7 @@ test("the owner goes from the current year by months to a year without them and 
   await page.getByRole("link", { name: "2026", exact: true }).click();
   await see(page.getByText("Точних дат замовлень за 2026 рік немає", { exact: false }));
   await see(page.getByRole("row").filter({ hasText: "ОЛХ" }));
+  await see(page.getByText(/521,30/));
   expect(await page.getByRole("heading", { name: "Продажі по місяцях" }).count()).toBe(0);
 
   await page.getByRole("link", { name: "Усі роки" }).click();

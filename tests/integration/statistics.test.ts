@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeEach, expect, test, vi } from "vitest";
 import { cancelOrder, deleteOrder, listOrderFacts, setOrderPaid, setOrderStatus } from "@/modules/orders";
-import { listBatchFacts, listPartFacts } from "@/modules/inventory";
+import { listBatchFacts, listPartFacts, readBatchHistory, setBatchWrittenOff } from "@/modules/inventory";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "./fixtures";
 
@@ -46,5 +47,33 @@ test("leaves out deleted orders and returned parts", async () => {
   expect(await listPartFacts()).toEqual([
     { orderId: kept, kind: "cooler", priceMode: "total", priceAmount: "5213.00", batchQuantity: 40, quantity: 1 },
   ]);
-  expect(await listBatchFacts()).toMatchObject([{ kind: "cooler", quantity: 40, remaining: 39, writtenOff: false, priceAmount: "5213.00" }]);
+  expect(await listBatchFacts()).toMatchObject([{ kind: "cooler", quantity: 40, remaining: 39, writtenOffAt: null, priceAmount: "5213.00" }]);
+});
+
+test("the migration moves the write-offs of the first day to 2026 with their history, and no later ones", async () => {
+  const file = readFileSync("db/migrations/20270101000003_move_write_offs_to_2026.sql", "utf8");
+  const statements = file.split("-- migrate:down")[0].split(/;\n/).filter((text) => text.includes("UPDATE"));
+  const [old, later, stock] = [await makeBatch(), await makeBatch(), await makeBatch()];
+  for (const id of [old, later]) await setBatchWrittenOff(id, true);
+  // Written off, put back and written off again: only the last time is moved.
+  await setBatchWrittenOff(old, false);
+  await setBatchWrittenOff(old, true);
+  const pool = getPool();
+  const setDay = async (id: number, at: string) => {
+    await pool.query("UPDATE batches SET written_off_at = ? WHERE id = ?", [at, id]);
+    await pool.query("UPDATE batch_events SET created_at = ? WHERE batch_id = ?", [at, id]);
+  };
+  await setDay(old, "2027-01-01 21:59:59");
+  await setDay(later, "2027-01-01 22:00:00");
+
+  for (const statement of statements) await pool.query(statement);
+
+  const moved = "2026-12-31T10:00:00.000Z";
+  const facts = await listBatchFacts();
+  expect(statements).toHaveLength(2);
+  expect(facts.map(({ writtenOffAt }) => writtenOffAt?.toISOString() ?? null)).toEqual([moved, "2027-01-01T22:00:00.000Z", null]);
+  const days = async (id: number) => (await readBatchHistory(id)).map(({ createdAt }) => createdAt.toISOString());
+  expect(await days(old)).toEqual([moved, "2027-01-01T21:59:59.000Z", "2027-01-01T21:59:59.000Z"]);
+  expect(await days(later)).toEqual(["2027-01-01T22:00:00.000Z"]);
+  expect(await days(stock)).toEqual([]);
 });

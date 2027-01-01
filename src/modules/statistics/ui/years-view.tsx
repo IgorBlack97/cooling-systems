@@ -1,6 +1,6 @@
 import { SOURCES } from "@/modules/orders";
 import { FIRST_MONTHLY_YEAR } from "../domain/period";
-import { changePercent, compareYears, type Ledger, type Summary, summarizeMonths } from "../domain/statistics";
+import { changePercent, compareYears, flowTotal, type Ledger, type Summary, summarizeMonths } from "../domain/statistics";
 import { ColumnChart, MAX_SERIES } from "./column-chart";
 import { MONTHS, SHORT_MONTHS, showChange, showMoney, showNumber, showPercent, sourceLabel } from "./format";
 import { Section, StatTable } from "./parts";
@@ -20,6 +20,7 @@ const METRICS: { label: string; value: (summary: Summary) => string | number | n
   { label: "Власнику, грн", value: (summary) => summary.owner, show: money },
   { label: "Середній чек, грн", value: (summary) => summary.averageCheck, show: money },
   { label: "Середня ціна комплекту, грн", value: (summary) => summary.kitPrice, show: money },
+  { label: "Списано запчастин, грн", value: (summary) => flowTotal(summary.writtenOff).amount, show: money },
 ];
 
 export function YearsView({ ledger, today }: { ledger: Ledger; today: string }) {

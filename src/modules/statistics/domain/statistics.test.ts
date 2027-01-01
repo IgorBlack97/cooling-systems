@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { dayOf, FIRST_MONTHLY_YEAR, inMonth, inYear, parseTab } from "./period";
 import { axisTicks } from "./scale";
 import {
-  bestMonth, changePercent, compareYears, type Facts, listYears, stockNow, summarize, summarizeMonths, toLedger,
+  bestMonth, changePercent, compareYears, type Facts, flowTotal, listYears, stockNow, summarize, summarizeMonths, toLedger,
 } from "./statistics";
 
 type Order = Facts["orders"][number];
@@ -33,7 +33,7 @@ const part = (orderId: number, values: Partial<Part> = {}): Part => ({
   orderId, kind: "cooler", priceMode: "unit", priceAmount: "130.00", batchQuantity: 40, quantity: 3, ...values,
 });
 const batch = (values: Partial<Batch> = {}): Batch => ({
-  kind: "cooler", priceMode: "total", priceAmount: "100.00", quantity: 3, remaining: 3, writtenOff: false,
+  kind: "cooler", priceMode: "total", priceAmount: "100.00", quantity: 3, remaining: 3, writtenOffAt: null,
   createdAt: new Date("2027-01-02T10:00:00Z"), ...values,
 });
 const ledger = (facts: Partial<Facts>) => toLedger({ orders: [], parts: [], batches: [], ...facts });
@@ -168,10 +168,28 @@ test("the stock lasts by the average of full months only", () => {
 });
 
 test("a written-off batch is a purchase but not stock", () => {
-  const facts = ledger({ batches: [batch(), batch({ writtenOff: true })] });
+  const facts = ledger({ batches: [batch(), batch({ writtenOffAt: new Date("2027-02-01T10:00:00Z") })] });
 
   expect(stockNow(facts, "2027-03-05")[0]).toMatchObject({ remaining: 3, value: "100.00" });
   expect(summarize(facts, inYear(2027)).bought.cooler).toEqual({ quantity: 6, amount: "200.00" });
+});
+
+test("what was left of a batch counts on the day it was written off, outside the cost", () => {
+  const facts = ledger({
+    batches: [
+      batch({ remaining: 2, createdAt: new Date("2025-05-01"), writtenOffAt: new Date("2026-12-31T10:00:00Z") }),
+      batch({ kind: "plug", priceMode: "unit", priceAmount: "10.50", remaining: 1, writtenOffAt: new Date("2026-12-31T10:00:00Z") }),
+      batch({ writtenOffAt: new Date("2026-12-31T22:00:00Z") }),
+      batch(),
+    ],
+  });
+  const summary = summarize(facts, inYear(2026));
+
+  expect(summary.writtenOff.cooler).toEqual({ quantity: 2, amount: "66.67" });
+  expect(flowTotal(summary.writtenOff)).toEqual({ quantity: 3, amount: "77.17" });
+  expect(summary).toMatchObject({ cost: "0.00", margin: "0.00" });
+  expect(flowTotal(summarize(facts, inMonth(2027, 1)).writtenOff)).toEqual({ quantity: 3, amount: "100.00" });
+  expect(listYears(facts, "2027-01-01")).toEqual([2027, 2026, 2025]);
 });
 
 test("shows a change only when there is something to compare with", () => {

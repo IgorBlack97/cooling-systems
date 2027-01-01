@@ -10,7 +10,7 @@ export type Facts = { orders: OrderFact[]; parts: PartFact[]; batches: BatchFact
 // The facts with their days in the owner's calendar and the parts beside their order.
 export type Ledger = {
   orders: (OrderFact & { day: string; paidDay: string | null; parts: PartFact[] })[];
-  batches: (BatchFact & { day: string })[];
+  batches: (BatchFact & { day: string; writtenOffDay: string | null })[];
 };
 
 export type Flow = { quantity: number; amount: string };
@@ -44,6 +44,8 @@ export type Summary = {
   used: Record<PartKind, Flow>;
   // By the day the batch was added.
   bought: Record<PartKind, Flow>;
+  // What was left of a batch, by the day it was written off. Not part of the cost or the margin.
+  writtenOff: Record<PartKind, Flow>;
   sources: SourceRow[];
   kitsWith: { power_supply: number; control_board: number };
   // Null is a part of an order whose coolers do not divide evenly between its kits.
@@ -61,7 +63,11 @@ export function toLedger({ orders, parts, batches }: Facts): Ledger {
       paidDay: order.paidAt && dayOf(order.paidAt),
       parts: byOrder.get(order.id) ?? [],
     })),
-    batches: batches.map((batch) => ({ ...batch, day: dayOf(batch.createdAt) })),
+    batches: batches.map((batch) => ({
+      ...batch,
+      day: dayOf(batch.createdAt),
+      writtenOffDay: batch.writtenOffAt && dayOf(batch.writtenOffAt),
+    })),
   };
 }
 
@@ -83,6 +89,12 @@ function flows<T extends { kind: PartKind; quantity: number }>(rows: readonly T[
     }),
   ) as Record<PartKind, Flow>;
 }
+
+// All kinds together.
+export const flowTotal = (flow: Record<PartKind, Flow>): Flow => ({
+  quantity: PART_KINDS.reduce((sum, kind) => sum + flow[kind].quantity, 0),
+  amount: roundMoney(total(PART_KINDS, (kind) => flow[kind].amount)),
+});
 
 const partCost = (part: PartFact) => lineCost(part.priceMode, part.priceAmount, part.batchQuantity, part.quantity);
 const batchCost = (batch: BatchFact, quantity: number) =>
@@ -163,6 +175,12 @@ export function summarize(ledger: Ledger, period: Period): Summary {
       ledger.batches.filter((batch) => period(batch.day)),
       (batch) => batchCost(batch, batch.quantity),
     ),
+    writtenOff: flows(
+      ledger.batches
+        .filter((batch) => batch.writtenOffDay && period(batch.writtenOffDay))
+        .map((batch) => ({ ...batch, quantity: batch.remaining, bought: batch.quantity })),
+      (batch) => lineCost(batch.priceMode, batch.priceAmount, batch.bought, batch.quantity),
+    ),
     sources: [...SOURCES, null].flatMap((source) => {
       const own = orders.filter((order) => order.source === source);
       if (!own.length) return [];
@@ -187,7 +205,11 @@ export function summarize(ledger: Ledger, period: Period): Summary {
 
 // Newest first. The current year is there even before its first order.
 export function listYears(ledger: Ledger, today: string): number[] {
-  const days = [...ledger.orders.map((order) => order.day), ...ledger.batches.map((batch) => batch.day), today];
+  const days = [
+    ...ledger.orders.map((order) => order.day),
+    ...ledger.batches.flatMap((batch) => (batch.writtenOffDay ? [batch.day, batch.writtenOffDay] : [batch.day])),
+    today,
+  ];
   return [...new Set(days.map(yearOf))].sort((a, b) => b - a);
 }
 
@@ -244,7 +266,7 @@ export function stockNow(ledger: Ledger, today: string): StockRow[] {
     .map((one) => summarize(ledger, inMonth(one.year, one.month)));
 
   return PART_KINDS.map((kind) => {
-    const batches = ledger.batches.filter((batch) => batch.kind === kind && !batch.writtenOff);
+    const batches = ledger.batches.filter((batch) => batch.kind === kind && !batch.writtenOffAt);
     const remaining = batches.reduce((sum, batch) => sum + batch.remaining, 0);
     const used = recent.reduce((sum, summary) => sum + summary.used[kind].quantity, 0);
     return {

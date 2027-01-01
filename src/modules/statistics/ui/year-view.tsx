@@ -1,6 +1,8 @@
 import { PART_KIND_LABELS, PART_KINDS } from "@/shared/lib/parts";
 import { inYear, monthsStarted, yearOf } from "../domain/period";
-import { bestMonth, changePercent, type Ledger, stockNow, type Summary, summarize, summarizeMonths } from "../domain/statistics";
+import {
+  bestMonth, changePercent, flowTotal, type Ledger, stockNow, type Summary, summarize, summarizeMonths,
+} from "../domain/statistics";
 import { ColumnChart } from "./column-chart";
 import {
   MONTHS, SHORT_MONTHS, showChange, showDays, showKilograms, showMoney, showNumber, showPercent, sourceLabel,
@@ -11,11 +13,6 @@ const hryvnias = (value: string | null) => (value === null ? "—" : `${showMone
 const chartMoney = (value: number) => hryvnias(String(value));
 const share = (part: string | number, whole: string | number) =>
   Number(whole) ? showPercent((Number(part) / Number(whole)) * 100) : "—";
-const flowTotal = (flow: Summary["used"]) => ({
-  quantity: PART_KINDS.reduce((sum, kind) => sum + flow[kind].quantity, 0),
-  // Kopiyky are added as whole numbers.
-  amount: String(PART_KINDS.reduce((sum, kind) => sum + Math.round(Number(flow[kind].amount) * 100), 0) / 100),
-});
 
 // A year from the spreadsheet: only what does not need real dates.
 export function PlainYearView({ ledger, year }: { ledger: Ledger; year: number }) {
@@ -49,6 +46,7 @@ export function MonthlyYearView({ ledger, year, today }: { ledger: Ledger; year:
 }
 
 function YearTiles({ summary }: { summary: Summary }) {
+  const writtenOff = flowTotal(summary.writtenOff);
   return (
     <Tiles
       items={[
@@ -69,6 +67,11 @@ function YearTiles({ summary }: { summary: Summary }) {
           label: "Скасовано",
           value: `${showNumber(summary.cancelled)} зам.`,
           note: `${showPercent(summary.cancelledPercent)} усіх замовлень`,
+        },
+        {
+          label: "Списано запчастин",
+          value: hryvnias(writtenOff.amount),
+          note: `${showNumber(writtenOff.quantity)} шт, не входить у собівартість`,
         },
       ]}
     />
@@ -270,6 +273,10 @@ function Breakdown({ summary }: { summary: Summary }) {
   );
 }
 
+const FLOW_COLUMNS = [
+  "Куплено, шт", "Куплено, грн", "Використано, шт", "Використано, грн", "Списано, шт", "Списано, грн",
+];
+
 function PartsSection({
   summary,
   months,
@@ -280,24 +287,27 @@ function PartsSection({
   // Null for a past year: only the stock of today is known.
   stock: ReturnType<typeof stockNow> | null;
 }) {
-  const flow = ({ bought, used }: Summary) =>
-    [flowTotal(bought), flowTotal(used)].flatMap(({ quantity, amount }) => [showNumber(quantity), showMoney(amount)]);
+  const flow = ({ bought, used, writtenOff }: Summary) =>
+    [flowTotal(bought), flowTotal(used), flowTotal(writtenOff)].flatMap(({ quantity, amount }) => [showNumber(quantity), showMoney(amount)]);
 
   return (
     <>
-      <Section title="Закупівлі й використання запчастин" note="Закупівля рахується за датою, коли партію додали на склад.">
+      <Section
+        title="Закупівлі, використання й списання запчастин"
+        note="Закупівля рахується за датою, коли партію додали на склад, списання — за датою, коли її списали."
+      >
         <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-2">
           <StatTable
-            columns={["Місяць", "Куплено, шт", "Куплено, грн", "Використано, шт", "Використано, грн"]}
+            columns={["Місяць", ...FLOW_COLUMNS]}
             rows={months.map((month, index) => ({ key: index, label: MONTHS[index], cells: flow(month) }))}
             footer={{ key: "year", label: "Рік", cells: flow(summary) }}
           />
           <StatTable
-            columns={["Вид, за рік", "Куплено, шт", "Куплено, грн", "Використано, шт", "Використано, грн"]}
+            columns={["Вид, за рік", ...FLOW_COLUMNS]}
             rows={PART_KINDS.map((kind) => ({
               key: kind,
               label: PART_KIND_LABELS[kind].many,
-              cells: [summary.bought[kind], summary.used[kind]].flatMap(({ quantity, amount }) => [
+              cells: [summary.bought[kind], summary.used[kind], summary.writtenOff[kind]].flatMap(({ quantity, amount }) => [
                 showNumber(quantity),
                 showMoney(amount),
               ]),
