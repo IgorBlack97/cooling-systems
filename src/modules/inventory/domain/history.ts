@@ -45,7 +45,7 @@ const TITLES: Record<BatchEventKind, string> = {
   created: "Додано партію",
   edited: "Змінено партію",
   written_off: "Списано залишок",
-  restored: "Повернуто на склад",
+  restored: "Скасовано списання",
   taken: "Взято на замовлення",
   returned: "Повернуто із замовлення",
 };

@@ -19,19 +19,18 @@ updated_at: "2027-01-01"
 
 | # | Step | Source | Size | Status |
 |---|---|---|:---:|---|
-| 1 | Каркас проєкту: застосунок, база, міграції та тести запускаються | `architecture-map.md` § Stack | S | idea |
+| 1 | Каркас проєкту: застосунок, база, міграції та тести запускаються | `architecture-map.md` § Stack | S | shipped |
 | 2 | Облік замовлень: склад партій, замовлення з розрахунком, борг підряднику, налаштування, пошук → [`cooling-crm`](./features/cooling-crm/spec.md) | `idea-brief.md` § 2. Problem | M | shipped |
 | 3 | Статистика: порівняння років і рік по місяцях → [`statistics`](./features/statistics/README.md) | `idea-brief.md` § 5. Out of scope | M | shipped |
 | 4 | Вкладка підрядника → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 3. Users | fog | idea |
-| 5 | Зовнішній хостинг зі входом → see [Not yet specified](#not-yet-specified) | `features/cooling-crm/spec.md` § 8. Open questions | fog | idea |
+| 5 | Сервер зі входом: застосунок Home Assistant → [`operations.md`](./operations.md) | `features/cooling-crm/spec.md` § 8. Open questions | M | shipped |
 | 6 | Картки замовлень у групі Telegram → [`telegram-order-notifications`](./features/telegram-order-notifications/spec.md) | `features/telegram-order-notifications/spec.md` | M | shipped |
 
 ## Not yet specified
 
 | Area | What we'd have to learn | Blocks | How it gets sharpened |
 |---|---|:---:|---|
-| Вкладка підрядника | що саме бачить підрядник і чи треба ховати від нього решту CRM на тому самому комп'ютері | 4 | розмова з власником |
-| Зовнішній хостинг зі входом | де розміщувати, який вхід і як захистити дані клієнтів | 5 | розмова з власником, потім перегляд безпеки |
+| Вкладка підрядника | що саме бачить підрядник і чи треба ховати від нього решту CRM: зараз кожен користувач сервера бачить усе | 4 | розмова з власником |
 
 ## Out of scope
 
@@ -44,13 +43,13 @@ updated_at: "2027-01-01"
 
 | # | Question | Type | Owner | Blocks |
 |---|---|:---:|:---:|:---:|
-| D1 | Де розміщувати CRM поза локальним комп'ютером і який вхід зробити перед цим? | grilling | human | 5 |
+| — | Відкритих рішень немає | — | — | — |
 
 ## Decisions so far
 
 - Уся перша версія є одним кроком → [`features/cooling-crm/spec.md`](./features/cooling-crm/spec.md)
-- Підрядник дивиться свою вкладку на комп'ютері власника, тому вона не залежить від хостингу → цей файл, граф залежностей
 - Один застосунок Next.js → [`ADR-0001`](./adr/0001-build-a-single-nextjs-app.md)
+- CRM на сервері — застосунок Home Assistant за Cloudflare Tunnel → [`ADR-0004`](./adr/0004-publish-as-a-home-assistant-app-behind-cloudflare-access.md), вхід за логіном і паролем → [`ADR-0005`](./adr/0005-sign-in-with-a-login-and-password.md)
 - Код організовано модулями за функціями → [`ADR-0002`](./adr/0002-organise-code-as-feature-modules.md)
 - Звичайний SQL в окремому контейнері MySQL → [`ADR-0003`](./adr/0003-use-plain-sql-on-a-dedicated-mysql-container.md)
 
@@ -61,7 +60,7 @@ flowchart LR
   s1["1 · Каркас"] -->|"немає куди будувати без застосунку й бази"| s2["2 · Облік замовлень"]
   s2 -->|"статистика рахується з даних замовлень"| s3["3 · Статистика"]
   s2 -->|"показує суми із замовлень"| s4["4 · Вкладка підрядника"]
-  s2 -->|"нема чого розміщувати без застосунку"| s5["5 · Хостинг зі входом"]
+  s2 -->|"нема чого розміщувати без застосунку"| s5["5 · Сервер зі входом"]
   s2 -->|"картки показують замовлення"| s6["6 · Картки в Telegram"]
 ```
 
@@ -73,12 +72,15 @@ flowchart LR
 |:---:|---|---|---|
 | 1 | 1 | корінь репозиторію, `src/shared/` (new) | 2 |
 | 2 | 2 | `src/modules/` (new), `src/app/` (new), `db/migrations/` (new) | 3, 4, 5, 6 |
+| 3 | 5 | `Dockerfile`, `docker/`, `home-assistant/`, `src/proxy.ts` | — |
 | 3 | 6 | `src/modules/notifications/` (new), `db/migrations/`, `home-assistant/` | — |
 
 ## Shipped
 
 | Step | Shipped | Link |
 |---|---|---|
+| 1 · Каркас | 2026-12-25 | [architecture-map](./architecture-map.md) |
 | 2 · Облік замовлень | 2026-12-25 | [changelog](./features/cooling-crm/changelog.md) |
+| 5 · Сервер зі входом | 2026-12-26 | [operations](./operations.md) |
 | 6 · Картки в Telegram | 2026-12-26 | [changelog](./features/telegram-order-notifications/changelog.md) |
 | 3 · Статистика | 2027-01-01 | [changelog](./features/cooling-crm/changelog.md) |

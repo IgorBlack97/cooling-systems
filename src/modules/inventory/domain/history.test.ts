@@ -30,5 +30,7 @@ test("an edit lists only what it changed, in words (AC-37)", () => {
 
 test("a title tells how many units were moved", () => {
   expect(batchEventTitle({ kind: "written_off", quantity: 2 })).toBe("Списано залишок: 2 шт.");
+  // True also for a batch that is still on the way.
+  expect(batchEventTitle({ kind: "restored", quantity: 2 })).toBe("Скасовано списання: 2 шт.");
   expect(batchEventTitle({ kind: "edited", quantity: null })).toBe("Змінено партію");
 });
