@@ -17,6 +17,7 @@ erDiagram
     orders ||--o| notification_cards : "shown by"
     batches |o..o{ order_parts : "copied into"
     batches ||--o{ batch_events : "history"
+    orders |o--o{ batch_events : "took or returned"
     batches {
         bigint id PK
         enum kind
@@ -142,7 +143,7 @@ erDiagram
 | `written_off_at` | DATETIME | NULL | коли партію списали (AC-36); `remaining` при цьому не змінюється, NULL — партія не списана |
 | `created_at`, `updated_at` | DATETIME | NOT NULL | `updated_at` змінюється і тоді, коли замовлення бере чи повертає штуки |
 
-Ціна за штуку не зберігається: `price_mode = 'total'` дає `price_amount / quantity` без округлення, інакше це сама `price_amount`. Статус «активна» чи «використана» рахується з `remaining`.
+Ціна за штуку не зберігається: `price_mode = 'total'` дає `price_amount / quantity` без округлення, інакше це сама `price_amount`. Статус рахується: є `written_off_at` — «списана», немає `received_at` — «в дорозі», інакше «активна» чи «використана» з `remaining` (`batchPlace` і `batchStatus` у `src/modules/inventory/domain/batch.ts`).
 
 **Access patterns:** читання всіх партій (склад, форма замовлення); блокування за `id` (`SELECT ... FOR UPDATE`, за зростанням `id`). Досить первинного ключа.
 
@@ -158,7 +159,7 @@ erDiagram
 | `actor` | VARCHAR(255) | NULL | як в `order_events` |
 | `quantity` | INT | NULL | скільки штук куплено, списано, взято чи повернуто; NULL для `edited` |
 | `order_id` | BIGINT UNSIGNED | NULL, FK → `orders(id)` | замовлення для `taken` і `returned` |
-| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining`, отримання — поле `received` (`false` → `true`) |
+| `changes` | JSON | NULL | для `edited`: масив `{field, from, to}`; виправлений залишок — поле `remaining`, стан — поле `received` (`true` — отримана, `false` — в дорозі) |
 | `created_at` | DATETIME | NOT NULL | |
 
 Події взяття й повернення пише `moveStock` (`src/modules/inventory/data/order-parts.ts`), решту — дії партії. Для партій, створених раніше, міграція відновила додавання, взяття, повернення й списання без імені; взяття датоване створенням замовлення з нинішньою кількістю, а давні ручні зміни невідомі. Міграція `20270101000003` датувала 31.12.2026 усі списання, зроблені по 2027-01-01 включно, і в `batches`, і в останній події `written_off`.
@@ -290,6 +291,7 @@ erDiagram
 | `uq_order_parts_order_batch` | `order_parts(order_id, batch_id)` | частини одного замовлення; індекс зовнішнього ключа |
 | `idx_order_parts_batch_returned` | `order_parts(batch_id, returned_at)` | скільки штук із партії взято чинними замовленнями (AC-06) |
 | `idx_order_events_order` | `order_events(order_id, id)` | історія одного замовлення; індекс зовнішнього ключа |
+| `idx_batch_events_batch` | `batch_events(batch_id, id)` | історія однієї партії; індекс зовнішнього ключа |
 | `uq_notification_cards_order` | `notification_cards(order_id)` | з'єднання карток із замовленнями; не більше однієї картки на замовлення |
 
 Пошук за частиною ТТН чи імені (`LIKE '%…%'`) звичайний індекс не прискорює; на 2000 замовлень повного перегляду досить.
@@ -304,6 +306,6 @@ erDiagram
 
 Будуються в тестах, не в міграціях; лише вигадані дані.
 
-- `makeBatch(overrides)` — партія «Test cooler», 40 шт, загальна ціна 5213.00.
-- `makeOrder(overrides)` — замовлення з ТТН `TEST-0001`, клієнт `Test User`, ставки з AC-07.
-- `setSettings(overrides)` — ставки для тесту.
+- `makeBatch(overrides)` — отримана партія «Cooler 92», 40 шт, загальна ціна 5213.00.
+- `makeOrder(overrides)` — замовлення з ТТН `TEST-1`, без клієнта, ставки й суми з AC-07.
+- `makeOrderPart(orderId, batchId, overrides)` — штуки, які замовлення взяло з партії.

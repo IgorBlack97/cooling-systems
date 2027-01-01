@@ -2,7 +2,7 @@
 status: current
 mode: greenfield-bootstrap
 updated_at: "2027-01-01"
-reflects_commit: "4ec729e"
+reflects_commit: "cea3b5a"
 language: "typescript, node 24"
 build_cmd: "pnpm build"
 test_cmd: "pnpm test"
@@ -55,7 +55,7 @@ C4Container
 
 | Module | Path | Layers | Wired at | Responsibility |
 |---|---|---|---|---|
-| inventory | `src/modules/inventory/` | domain/data/actions/ui | `src/app/inventory/` | партії п'яти видів запчастин і залишки |
+| inventory | `src/modules/inventory/` | domain/data/actions/ui | `src/app/inventory/` | партії п'яти видів запчастин: у дорозі, на складі, списані; залишки, їхня вартість та історія партій |
 | orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук, історія змін |
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
 | notifications | `src/modules/notifications/` | domain/data/worker/actions/ui | `src/instrumentation.ts`, `src/app/orders/` | картки замовлень у групі Telegram і попередження про них |
@@ -92,7 +92,7 @@ C4Container
 - **Design tokens:** CSS-змінні в `src/app/globals.css`; `--chart-1…5` — кольори графіків
 - **Charts:** власний `src/modules/statistics/ui/column-chart.tsx`, сторонньої бібліотеки немає
 - **Styling approach:** Tailwind CSS
-- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog; поверх них `form-dialog`, `form-field`, `record-table`, `toast`, `unsaved-guard`, `use-server-action`
+- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog; поверх них `form-dialog`, `form-field`, `record-table`, `tiles`, `toast`, `unsaved-guard`, `use-server-action`
 - **State / data-fetching:** серверні компоненти читають дані, серверні дії пишуть; окремого сховища стану немає
 - **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`; підсумки й графіки — `src/modules/statistics/ui/year-view.tsx`
 

@@ -2,7 +2,7 @@
 status: Draft
 owner: "Igor Black"
 reviewers: ["Tech Lead"]
-updated_at: "2026-12-25"
+updated_at: "2027-01-01"
 feature_size: "M"
 ---
 
@@ -16,7 +16,7 @@ feature_size: "M"
 |---|---|---|
 | unit | Чиста логіка: розрахунки, перевірка полів, правила станів | У пам'яті, без бази |
 | integration | Серверні дії та запити модуля проти справжньої бази; захист доступу проти запущеного застосунку | Тестова база, очищення перед кожним тестом |
-| e2e-through-UI | Один прохід через справжній інтерфейс на кожну з 10 історій (рішення Власника 2026-12-25) | Зібраний застосунок на тестовій базі, дії в браузері |
+| e2e-through-UI | Один прохід через справжній інтерфейс на кожну з 11 історій (рішення Власника 2026-12-25) | Зібраний застосунок на тестовій базі, дії в браузері |
 | load | Числові вимоги зі spec.md §6 | Інструмент, що вже є в репозиторії, або, наприклад, k6 чи Locust |
 
 - contract: <!-- N/A: окремого API між двома сторонами немає, є лише серверні дії одного застосунку -->
@@ -24,6 +24,8 @@ feature_size: "M"
 - component, visual-regression: <!-- N/A: поведінку екранів перевіряють e2e-through-UI, еталонних зображень немає -->
 
 ## AC coverage
+
+Для AC-01–AC-29 назви тестів без `US-` описують намір: справжні тести шукайте за номером критерію в назві, наприклад `(AC-05)`.
 
 | AC (spec.md §5) | Test name (intent-based) | Level | Expected outcome |
 |---|---|---|---|
@@ -72,6 +74,11 @@ feature_size: "M"
 | AC-27 | `cancelling or deleting a paid order removes it from totals` | integration | виплачена сума ніде не врахована, борг за іншими без змін |
 | AC-28 | `manual stock correction changes only the remaining stock` | integration | залишок 10, «активна», +10; далі штуки рахуються від нього |
 | AC-29 | `empty, fractional or negative stock is rejected` | unit + integration | не збережено, пояснено: ціле число від 0 |
+| AC-30 | `a preset is created, changed and deleted`, `an invalid preset is not stored`, `US-11 owner creates a preset and fills an order from it` | unit + integration + e2e | список шаблонів оновлений; неправильний шаблон не збережений, пояснення біля поля |
+| AC-31 | `takes parts from the oldest batches first and skips empty ones` | unit | 2 кулери зі старшої партії, 1 з новішої |
+| AC-32 | `takes what is left and reports the rest` | unit | підставлено наявне, названо, чого бракує |
+| AC-33 | `a new kit count refills only what was not edited` | unit + e2e | вага й запчастини перераховані, змінене вручну лишилося |
+| AC-34 | `extra spending is part of the cost`, `stores the extra spending as part of the cost`, `extra spending changes the calculation and is shown again after saving` | unit + integration + e2e | собівартість більша на цю суму, порожнє поле — 0 |
 | AC-35 | `tells who did what to an order and when` | unit + integration + e2e | кожна дія має автора, час і зміни; порожня чи відхилена дія не записана |
 | AC-36 | `offers nothing of a written-off batch`, `takes nothing more from a written-off batch`, `US-03 owner writes a batch off and puts it back` | unit + integration + e2e | партії немає у виборі й підсумках, сервер відмовляє взяти з неї; після повернення залишок той самий |
 | AC-37 | `the history tells what the owner did to a batch`, `a batch tells which orders took its units and gave them back`, `US-03 owner sees in a batch which order took from it` | unit + integration + e2e | кожна зміна має автора, час і кількість; посилання відкриває замовлення; порожня чи відхилена дія не записана |
@@ -96,7 +103,7 @@ feature_size: "M"
 
 ## Test data
 
-- Seed strategy: фабрики з data-model.md: `makeBatch`, `makeOrder`, `setSettings`. Лише вигадані дані.
+- Seed strategy: фабрики з data-model.md: `makeBatch`, `makeOrder`, `makeOrderPart`. Лише вигадані дані.
 - Integration dependency: справжня тестова база (ім'я закінчується на `_test`), не підміна. У CI вона створюється на один запуск і знищується. Локально це постійна тестова база в тому самому контейнері, що й робоча: так уже влаштовано репозиторій, тому окремий одноразовий контейнер не додається.
 - Cleanup boundary: per-test. Перед кожним тестом очищаються замовлення, їх запчастини та партії, а налаштування повертаються до 0,60 / 7 / 100.
 - Тести з базою, зокрема браузерні, виконуються послідовно, бо база спільна.
