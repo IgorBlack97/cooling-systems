@@ -60,6 +60,7 @@ C4Container
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
 | notifications | `src/modules/notifications/` | domain/data/worker/actions/ui | `src/instrumentation.ts`, `src/app/orders/` | картки замовлень у групі Telegram і попередження про них |
 | presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
+| statistics | `src/modules/statistics/` | domain/data/ui | `src/app/statistics/` | підсумки за роками й місяцями; лише читає замовлення і склад |
 | shared | `src/shared/` | db/money/ui/lib | з модулів | пул з'єднань, гроші, спільні UI-примітиви, перевірка входу |
 | вхід | `src/proxy.ts`, `src/shared/lib/access.ts`, `src/shared/lib/session.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
 

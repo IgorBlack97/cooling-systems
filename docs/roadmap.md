@@ -1,6 +1,6 @@
 ---
 status: living
-updated_at: "2026-12-26"
+updated_at: "2027-01-01"
 ---
 
 # Roadmap — cooling-systems
@@ -21,7 +21,7 @@ updated_at: "2026-12-26"
 |---|---|---|:---:|---|
 | 1 | Каркас проєкту: застосунок, база, міграції та тести запускаються | `architecture-map.md` § Stack | S | idea |
 | 2 | Облік замовлень: склад партій, замовлення з розрахунком, борг підряднику, налаштування, пошук → [`cooling-crm`](./features/cooling-crm/spec.md) | `idea-brief.md` § 2. Problem | M | shipped |
-| 3 | Статистика → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 5. Out of scope | fog | idea |
+| 3 | Статистика: порівняння років і рік по місяцях → [changelog](./features/cooling-crm/changelog.md) | `idea-brief.md` § 5. Out of scope | M | shipped |
 | 4 | Вкладка підрядника → see [Not yet specified](#not-yet-specified) | `idea-brief.md` § 3. Users | fog | idea |
 | 5 | Зовнішній хостинг зі входом → see [Not yet specified](#not-yet-specified) | `features/cooling-crm/spec.md` § 8. Open questions | fog | idea |
 | 6 | Картки замовлень у групі Telegram → [`telegram-order-notifications`](./features/telegram-order-notifications/spec.md) | `features/telegram-order-notifications/spec.md` | M | shipped |
@@ -30,7 +30,6 @@ updated_at: "2026-12-26"
 
 | Area | What we'd have to learn | Blocks | How it gets sharpened |
 |---|---|:---:|---|
-| Статистика | які підсумки потрібні власнику і за які періоди; що з аркуша «Аналіз» досі корисне | 3 | розмова з власником після того, як у CRM з'являться реальні замовлення |
 | Вкладка підрядника | що саме бачить підрядник і чи треба ховати від нього решту CRM на тому самому комп'ютері | 4 | розмова з власником |
 | Зовнішній хостинг зі входом | де розміщувати, який вхід і як захистити дані клієнтів | 5 | розмова з власником, потім перегляд безпеки |
 
@@ -82,3 +81,4 @@ flowchart LR
 |---|---|---|
 | 2 · Облік замовлень | 2026-12-25 | [changelog](./features/cooling-crm/changelog.md) |
 | 6 · Картки в Telegram | 2026-12-26 | [changelog](./features/telegram-order-notifications/changelog.md) |
+| 3 · Статистика | 2027-01-01 | [changelog](./features/cooling-crm/changelog.md) |
