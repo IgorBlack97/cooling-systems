@@ -1,8 +1,8 @@
 ---
 status: current
 mode: greenfield-bootstrap
-updated_at: "2027-01-01"
-reflects_commit: "cea3b5a"
+updated_at: "2027-01-02"
+reflects_commit: "9763550"
 language: "typescript, node 24"
 build_cmd: "pnpm build"
 test_cmd: "pnpm test"
@@ -21,7 +21,7 @@ frontend: "next.js + react + tailwind + shadcn/ui"
 - Language / runtime: TypeScript, Node 24, менеджер пакетів pnpm ([ADR-0001](./adr/0001-build-a-single-nextjs-app.md))
 - Frameworks: Next.js 16 (App Router), React 19, Tailwind CSS, shadcn/ui, Zod, `decimal.js`
 - Database: MySQL 8.4 в окремому контейнері, драйвер `mysql2`, міграції `dbmate` ([ADR-0003](./adr/0003-use-plain-sql-on-a-dedicated-mysql-container.md))
-- Build / test / lint: `pnpm build`, `pnpm test` (формули, без бази), `pnpm test:integration` (на тестовій базі), `pnpm lint`
+- Build / test / lint: `pnpm build`, `pnpm test` (формули, без бази), `pnpm test:integration` (на тестовій базі), `pnpm test:e2e` (у браузері, на тестовій базі), `pnpm lint`
 - Run: `pnpm dev` або `pnpm start`, адреса `http://localhost:4888`; на сервері — застосунок Home Assistant (`Dockerfile`, `docker/run.mjs`)
 - Database commands: `pnpm db:up` (контейнер), `pnpm db:migrate`, `pnpm db:rollback`
 
@@ -59,7 +59,7 @@ C4Container
 | orders | `src/modules/orders/` | domain/data/actions/ui | `src/app/orders/` | замовлення, розрахунок, стани, борг підряднику, пошук, історія змін |
 | settings | `src/modules/settings/` | domain/data/actions/ui | `src/app/settings/` | ціна грама, податок, комісія власника |
 | notifications | `src/modules/notifications/` | domain/data/worker/actions/ui | `src/instrumentation.ts`, `src/app/orders/` | картки замовлень у групі Telegram і попередження про них |
-| presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/` | шаблони, з яких заповнюється нове замовлення |
+| presets | `src/modules/presets/` | domain/data/actions/ui | `src/app/settings/`, `src/app/orders/new/` | шаблони, з яких заповнюється нове замовлення |
 | statistics | `src/modules/statistics/` | domain/data/ui | `src/app/statistics/` | підсумки за роками й місяцями; лише читає замовлення і склад ([правила](./features/statistics/README.md)) |
 | shared | `src/shared/` | db/money/ui/lib | з модулів | пул з'єднань, гроші, спільні UI-примітиви, перевірка входу |
 | вхід | `src/proxy.ts`, `src/shared/lib/access.ts`, `src/shared/lib/session.ts` | — | `src/app/login/`, `src/app/api/login`, `src/app/api/logout` | сесія на сервері; локально лише перевірка `Host` |
@@ -74,7 +74,7 @@ C4Container
 - **Persistence / DB access:** звичайний SQL через `mysql2` з параметрами `?`, без ORM і конструктора запитів. SQL живе лише в `data/`. Зміна складу йде однією транзакцією з `SELECT ... FOR UPDATE` — [ADR-0003](./adr/0003-use-plain-sql-on-a-dedicated-mysql-container.md)
 - **Money:** `DECIMAL` у базі, рядки на межі з базою, `decimal.js` у розрахунках; суми замовлення округлюються до копійки, ціна за штуку в розрахунках не округлюється (spec §6) — [ADR-0003](./adr/0003-use-plain-sql-on-a-dedicated-mysql-container.md)
 - **Migrations:** `db/migrations/<YYYYMMDDHHMMSS>_<name>.sql` з блоками `-- migrate:up` і `-- migrate:down`. Пари `*.up.sql` / `*.down.sql`, які `data-model` готує в теці фічі, під час перенесення зливаються в один такий файл — [ADR-0003](./adr/0003-use-plain-sql-on-a-dedicated-mysql-container.md)
-- **Tests:** Vitest. Unit-тести поруч із кодом (`*.test.ts`), інтеграційні — `tests/integration/` на базі `cooling_crm_test` у тому самому контейнері — [ADR-0001](./adr/0001-build-a-single-nextjs-app.md)
+- **Tests:** Vitest. Unit-тести поруч із кодом (`*.test.ts`), інтеграційні — `tests/integration/`, браузерні — `tests/e2e/`, обидва на базі `cooling_crm_test` у тому самому контейнері — [ADR-0001](./adr/0001-build-a-single-nextjs-app.md)
 - **Inter-module communication:** прямі виклики функцій; чужий модуль імпортується лише через його `index.ts` — [ADR-0002](./adr/0002-organise-code-as-feature-modules.md)
 - **UI / styling:** компоненти shadcn/ui + Tailwind, інтерфейс українською — [ADR-0001](./adr/0001-build-a-single-nextjs-app.md)
 
@@ -92,9 +92,9 @@ C4Container
 - **Design tokens:** CSS-змінні в `src/app/globals.css`; `--chart-1…5` — кольори графіків
 - **Charts:** власний `src/modules/statistics/ui/column-chart.tsx`, сторонньої бібліотеки немає
 - **Styling approach:** Tailwind CSS
-- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog, Sheet; поверх них `form-dialog`, `form-field`, `record-table`, `tiles`, `toast`, `unsaved-guard`, `use-server-action`
+- **Shared primitives:** Button, Input, Select, Checkbox, Table, Dialog, Sheet; поверх них `form-dialog`, `form-field`, `record-table`, `tiles`, `toast`, `unsaved-guard`, `use-server-action`, `use-reveal-mistake`, `tracking-number`
 - **State / data-fetching:** серверні компоненти читають дані, серверні дії пишуть; окремого сховища стану немає
-- **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`; підсумки й графіки — `src/modules/statistics/ui/year-view.tsx`
+- **Closest UI precedent:** список — `src/modules/orders/ui/orders-view.tsx`; бічні панелі й діалоги — `src/modules/inventory/ui/batch-dialogs.tsx`; форма — `src/modules/orders/ui/order-form.tsx`; підсумки й графіки — `src/modules/statistics/ui/year-view.tsx`
 
 ## Where things live / closest precedents
 

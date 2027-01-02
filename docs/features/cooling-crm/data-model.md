@@ -2,7 +2,7 @@
 status: Draft
 owner: "Igor Black"
 reviewers: []
-updated_at: "2027-01-01"
+updated_at: "2027-01-02"
 feature_size: "M"
 ---
 
@@ -247,7 +247,7 @@ erDiagram
 | `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | |
 | `name` | VARCHAR(255) | NOT NULL | стає назвою комплекту в замовленні |
 | `weight_grams` | DECIMAL(10,2) | NOT NULL, CHECK >= 0 | на один комплект |
-| `cooler_count`, `control_board_count`, `power_supply_count`, `plug_count`, `extension_cord_count` | INT UNSIGNED | NOT NULL | на один комплект; 0 — вид не потрібен |
+| `cooler_count`, `control_board_count`, `power_supply_count`, `plug_count`, `extension_cord_count` | INT UNSIGNED | NOT NULL | на один комплект; 0 — вид не потрібен; `plug_count` і `extension_cord_count` мають DEFAULT 0 |
 
 ### `notification_cards` (aggregate root, модуль `notifications`)
 
@@ -288,12 +288,13 @@ erDiagram
 | Index | Columns | Query it serves |
 |---|---|---|
 | `uq_orders_form_key` | `orders(form_key)` | чи вже записане замовлення з цим ключем форми |
-| `idx_orders_ttn` | `orders(ttn)` | не використовується: перевірка повтору порівнює ТТН без пробілів (AC-11), тому переглядає всі замовлення |
+| `idx_orders_ttn` | `orders(ttn)` | не використовується: перевірка повтору порівнює ТТН без пробілів будь-якого виду (AC-11), тому переглядає всі замовлення |
 | `idx_orders_deleted_paid` | `orders(deleted_at, paid_at)` | борг: невидалені, невиплачені, нескасовані (AC-21); відбір «Видалені» |
 | `uq_order_parts_order_batch` | `order_parts(order_id, batch_id)` | частини одного замовлення; індекс зовнішнього ключа |
 | `idx_order_parts_batch_returned` | `order_parts(batch_id, returned_at)` | скільки штук із партії взято чинними замовленнями (AC-06) |
 | `idx_order_events_order` | `order_events(order_id, id)` | історія одного замовлення; індекс зовнішнього ключа |
 | `idx_batch_events_batch` | `batch_events(batch_id, id)` | історія однієї партії; індекс зовнішнього ключа |
+| `fk_batch_events_order` | `batch_events(order_id)` | створений MySQL для зовнішнього ключа |
 | `uq_notification_cards_order` | `notification_cards(order_id)` | з'єднання карток із замовленнями; не більше однієї картки на замовлення |
 
 Пошук за частиною ТТН чи імені (`LIKE '%…%'`) звичайний індекс не прискорює; на 2000 замовлень повного перегляду досить.
@@ -302,7 +303,7 @@ erDiagram
 
 - [Статистика](../statistics/README.md) читає всі невидалені замовлення, чинні частини й партії і рахує в застосунку, а не в SQL. Швидкість на великій кількості замовлень не виміряна.
 - `DATETIME` отримує час сесії MySQL (у контейнері це UTC), а `mysql2` типово читає його як місцевий. У `src/shared/db/pool.ts` треба задати `timezone: "Z"`, інакше дати в інтерфейсі зсунуться. У Workbench дати видно в UTC.
-- Скасування (AC-18) записує 0 у `sale_price`, `cost_amount`, `after_tax_amount`, `margin_amount`, `contractor_auto_amount` і NULL у `contractor_manual_amount`; вага та ставки лишаються.
+- Скасування (AC-18) записує 0 у `sale_price`, `extra_cost`, `cost_amount`, `after_tax_amount`, `margin_amount`, `contractor_auto_amount` і NULL у `contractor_manual_amount`; вага та ставки лишаються.
 
 ## Test fixtures
 

@@ -2,7 +2,7 @@
 status: Draft
 owner: "Igor Black"
 reviewers: []
-updated_at: "2026-12-26"
+updated_at: "2027-01-02"
 feature_size: "M"
 ---
 
@@ -21,6 +21,7 @@ erDiagram
         enum status
         varchar ttn
         varchar kit_name
+        datetime paid_at
         datetime deleted_at
         datetime updated_at
     }
@@ -110,6 +111,6 @@ erDiagram
 
 Будуються в тестах, не в міграціях; лише вигадані дані.
 
-- `makeOrder(overrides)` — наявна фікстура замовлення з ТТН `TEST-0001`.
+- `makeOrder(overrides)` — наявна фікстура замовлення з ТТН `TEST-1`.
 - `makeCard(overrides)` — прийнята картка з `message_id` 1.
-- `setSenderState(overrides)` — стан відправника, група `-100000`.
+- `setSenderState(overrides)` — змінює лише передані поля стану відправника; типових значень немає.
