@@ -1,0 +1,26 @@
+name: Cooling CRM
+# Replaced by the deploy job; see docker/publish-app.sh.
+version: "1.0.17"
+slug: cooling_crm
+description: Замовлення, склад і розрахунки з підрядником
+arch:
+  - amd64
+# The tag is always the version above.
+image: ghcr.io/igorblack97/cooling-crm
+startup: application
+boot: auto
+# No ports on purpose: the CRM is reached only through the Cloudflared app.
+watchdog: tcp://[HOST]:[PORT:4888]
+# MySQL needs time to write everything down before it stops.
+timeout: 120
+# Stopped during a backup, so the copy of the database is consistent.
+backup: cold
+schema:
+  hostname: match(^[a-z0-9-]+(\.[a-z0-9-]+)+$)
+  users:
+    - login: str
+      password: password
+      # Shown instead of the login; the limit keeps it inside its column.
+      name: str(,100)?
+  telegram_bot_token: password?
+  telegram_chat_id: str?
