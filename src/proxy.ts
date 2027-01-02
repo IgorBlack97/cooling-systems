@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { readAccess, readSession, renewSession, SESSION_COOKIE, sessionCookie } from "@/shared/lib/access";
+import { NO_SESSION } from "@/shared/lib/no-session";
 
 // On the owner's computer there is no login: only the browser on it may talk to the app.
 // Checking Host also stops a foreign page that resolves its own name to 127.0.0.1.
@@ -22,6 +23,11 @@ function redirectTo(request: NextRequest, pathname: string) {
   return NextResponse.redirect(url);
 }
 
+// The exact type makes Next.js pass the text on to the page that called the action.
+function noSession() {
+  return new NextResponse(NO_SESSION, { status: 401, headers: { "Content-Type": "text/plain" } });
+}
+
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
   const allowed = access ? host === access.host : LOCAL_HOSTS.has(host);
@@ -35,7 +41,7 @@ export async function proxy(request: NextRequest) {
 
   if (!session) {
     if (isPublic(method, pathname)) return NextResponse.next();
-    return reads ? redirectTo(request, "/login") : new NextResponse("Unauthorized", { status: 401 });
+    return reads ? redirectTo(request, "/login") : noSession();
   }
 
   const response = reads && pathname === "/login" ? redirectTo(request, "/orders") : NextResponse.next();

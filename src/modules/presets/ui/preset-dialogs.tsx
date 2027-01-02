@@ -24,7 +24,7 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
       extension_cord: count("extension_cord"),
     },
   });
-  const { errors, message, pending, fault, submit } = useSubmit(onClose, "Шаблон збережений");
+  const { form, errors, message, pending, fault, submit } = useSubmit(onClose, "Шаблон збережений");
 
   function change(patch: Partial<PresetInput>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -37,7 +37,7 @@ export function PresetDialog({ preset, onClose }: { preset?: Preset; onClose: ()
 
   return (
     <Panel title={preset ? "Змінити шаблон" : "Новий шаблон"} onClose={onClose}>
-      <form onSubmit={save} className="flex grow flex-col gap-3">
+      <form ref={form} onSubmit={save} className="flex grow flex-col gap-3">
         <DialogDescription>Вага й кількість — на один комплект.</DialogDescription>
         <FormAlert message={message} fault={fault} />
         <TextField label="Назва*" value={values.name} onChange={(name) => change({ name })} error={errors.name} />

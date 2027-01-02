@@ -177,9 +177,12 @@ test("finds a repeated TTN in orders that are not deleted (AC-11)", async () => 
 test("spaces do not hide a repeated TTN (AC-11)", async () => {
   const plain = await makeOrder({ ttn: "20450000000000" });
   const spaced = await makeOrder({ ttn: "0 5000 0000 0000" });
+  // As copied from a web page.
+  const unbroken = await makeOrder({ ttn: "20\u00a04500\u00a00000\u00a00001" });
 
   expect(await checkTtn("20 4500 0000 0000")).toEqual([{ id: plain, status: "accepted" }]);
   expect(await checkTtn("0500000000000")).toEqual([{ id: spaced, status: "accepted" }]);
+  expect(await checkTtn("20450000000001")).toEqual([{ id: unbroken, status: "accepted" }]);
 });
 
 test("stores the extra spending as part of the cost (AC-34)", async () => {

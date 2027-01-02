@@ -3,6 +3,7 @@
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-alert";
+import type { Fault } from "@/shared/ui/use-server-action";
 import { type OrderStatus, STATUS_LABELS } from "../domain/order";
 
 export function TtnDialog({
@@ -14,7 +15,7 @@ export function TtnDialog({
 }: {
   duplicates: { id: number; status: OrderStatus }[];
   pending: boolean;
-  fault: boolean;
+  fault: Fault | null;
   onBack: () => void;
   onConfirm: () => void;
 }) {

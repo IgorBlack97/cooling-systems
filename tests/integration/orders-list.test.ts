@@ -35,10 +35,13 @@ test("the orders in work are the accepted and the shipped ones", async () => {
 test("a tracking number is found whether it is typed with spaces or without", async () => {
   const plain = await makeOrder({ ttn: "20450000000000" });
   const spaced = await makeOrder({ ttn: "0 5000 0000 0000" });
+  // As copied from a web page.
+  const unbroken = await makeOrder({ ttn: "20\u00a04500\u00a00000\u00a00001" });
   const found = async (search: string) => (await listOrders({ search })).map((order) => order.id);
 
   expect(await found("20 4500 0000 0000")).toEqual([plain]);
   expect(await found("0500000000000")).toEqual([spaced]);
+  expect(await found("20450000000001")).toEqual([unbroken]);
 });
 
 test("counts live orders by colour", async () => {

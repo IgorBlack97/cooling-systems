@@ -31,7 +31,8 @@ function SheetContent({
         </div>
         <div
           data-slot="sheet-body"
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-4"
+          // The padding keeps a focused field clear of the title and of the buttons at the bottom.
+          className="flex min-h-0 flex-1 scroll-pt-10 scroll-pb-24 flex-col overflow-y-auto overscroll-contain px-4 pt-4"
         >
           {children}
         </div>

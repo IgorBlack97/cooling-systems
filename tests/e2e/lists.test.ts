@@ -1,3 +1,4 @@
+import type { Locator } from "playwright";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { getPool } from "@/shared/db";
 import { makeBatch, makeOrder, makeOrderPart, resetDatabase } from "../integration/fixtures";
@@ -156,6 +157,73 @@ test("a new batch fits a phone: the fields scroll and the buttons stay in sight"
   await waitFor(saveInView);
   await fill(page, { "Ціна за штуку, грн": "50" });
   expect(await saveInView()).toBe(true);
+});
+
+// The middle of the field is what the owner sees there, not the buttons or the title.
+const uncovered = (field: Locator) =>
+  field.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+
+test("a refused or failed save in a long panel shows why", async () => {
+  const page = await app.open("/inventory");
+  await page.setViewportSize({ width: 375, height: 600 });
+  await page.getByRole("button", { name: "Додати першу партію" }).click();
+  const dialog = page.getByRole("dialog");
+
+  await fill(page, { "Кількість*": "5", "Ціна за штуку, грн": "50" });
+  await dialog.getByRole("button", { name: "Зберегти" }).click();
+  const name = dialog.getByLabel("Назва*");
+  await waitFor(() => name.evaluate((element) => element === document.activeElement));
+  expect(await uncovered(name)).toBe(true);
+
+  await name.fill("Cooler 92");
+  await dialog.getByLabel("Ціна за штуку, грн").focus();
+  await page.route("**/*", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await dialog.getByRole("button", { name: "Зберегти" }).click();
+  const fault = dialog.getByText("Не вдалося зв'язатися з базою.");
+  await see(fault);
+  await waitFor(() => uncovered(fault));
+});
+
+test("moving through a panel with Tab never hides the field behind the buttons", async () => {
+  for (const [width, height] of [[375, 667], [320, 568], [667, 375]]) {
+    const page = await app.open("/inventory");
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "Додати першу партію" }).click();
+    const dialog = page.getByRole("dialog");
+
+    // The panel slides in first.
+    await waitFor(() => uncovered(dialog.getByLabel("Назва*")));
+    await dialog.getByLabel("Назва*").focus();
+    for (const label of ["Магазин", "Трек-номер", "Кількість*", "Загальна ціна, грн", "Ціна за штуку, грн"]) {
+      const field = dialog.getByLabel(label, { exact: true });
+      do await page.keyboard.press("Tab");
+      while (await page.evaluate(() => document.activeElement?.tagName !== "INPUT"));
+      expect(await field.evaluate((element) => element === document.activeElement), label).toBe(true);
+      expect(await uncovered(field), `${label} at ${width}x${height}`).toBe(true);
+    }
+    await page.close();
+  }
+});
+
+test("a long value in the history does not widen the panel", async () => {
+  await makeBatch({ name: "Cooler 92" });
+  const page = await app.open("/inventory");
+  await page.setViewportSize({ width: 320, height: 568 });
+  const dialog = page.getByRole("dialog");
+  await expand(page, "Кулери");
+
+  await page.getByRole("button", { name: "Змінити" }).click();
+  await fill(page, { "Трек-номер": "W".repeat(100) });
+  await dialog.getByRole("button", { name: "Зберегти" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Змінити" }).click();
+  await see(dialog.getByText("Трек-номери:"));
+
+  const body = dialog.locator("[data-slot=sheet-body]");
+  expect(await body.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
 test("no page scrolls sideways on a phone", async () => {

@@ -113,7 +113,7 @@ export function OrderActions({ order, unsaved }: { order: Order; unsaved: boolea
           Видалити
         </Button>
       </div>
-      <FormAlert message={message} fault={fault && !confirming} />
+      <FormAlert message={message} fault={confirming ? null : fault} />
       {confirmation && (
         <Dialog open onOpenChange={(open) => !open && setConfirming(null)}>
           <DialogContent>

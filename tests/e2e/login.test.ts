@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { getPool } from "@/shared/db";
 import { makeOrder, resetDatabase } from "../integration/fixtures";
 import { type App, startApp } from "./app";
-import { fill, see } from "./actions";
+import { fill, see, waitFor } from "./actions";
 
 const PASSWORD = "correct horse battery";
 
@@ -53,4 +53,29 @@ test("signs in, saves with a server action and signs out", async () => {
   await page.waitForURL("**/login");
   await page.goto("/orders");
   expect(new URL(page.url()).pathname).toBe("/login");
+});
+
+test("a session that ended is named, and what was typed can be saved after signing in again", async () => {
+  const page = await app.open("/login");
+  const signIn = async (tab: typeof page) => {
+    await fill(tab, { Логін: "підрядник", Пароль: PASSWORD });
+    await tab.getByRole("button", { name: "Увійти" }).click();
+    await tab.waitForURL("**/orders");
+  };
+  await signIn(page);
+  await page.goto("/orders/new");
+  await fill(page, { "ТТН*": "TEST-SESSION", "Вага, г*": "120", "Ціна продажу, грн*": "1600" });
+
+  await page.context().clearCookies();
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await see(page.getByText("Сесія завершилась."));
+  expect(await page.getByText("Docker").count()).toBe(0);
+
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "Увійдіть знову" }).click();
+  await signIn(await opened);
+
+  await page.getByRole("button", { name: "Зберегти" }).click();
+  await page.waitForURL("**/orders");
+  await waitFor(async () => (await page.getByText("TEST-SESSION").count()) > 0);
 });

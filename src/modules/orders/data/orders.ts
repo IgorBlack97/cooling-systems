@@ -120,11 +120,11 @@ export async function findOrderIdByFormKey(formKey: string): Promise<number | nu
   return rows.length ? rows[0].id : null;
 }
 
-// Spaces do not count: a number copied from a card comes in groups.
+// Spaces of any kind do not count: a number copied from a card or a web page comes in groups.
 export async function findByTtn(ttn: string, excludeId: number): Promise<{ id: number; status: OrderStatus }[]> {
   const [rows] = await getPool().execute<RowDataPacket[]>(
     `SELECT id, status FROM orders
-     WHERE REPLACE(ttn, ' ', '') = ? AND deleted_at IS NULL AND id <> ? ORDER BY id`,
+     WHERE REGEXP_REPLACE(ttn, '[[:space:]]', '') = ? AND deleted_at IS NULL AND id <> ? ORDER BY id`,
     [ttn.replace(/\s/g, ""), excludeId],
   );
   return rows.map((row) => ({ id: row.id, status: row.status }));

@@ -49,7 +49,7 @@ export function BatchDialog({
     received: Boolean(batch?.receivedAt),
     trackingNumbers: batch?.trackingNumbers.length ? batch.trackingNumbers : [""],
   });
-  const { errors, message, pending, fault, submit } = useSubmit(() => {
+  const { form: formRef, errors, message, pending, fault, submit } = useSubmit(() => {
     onSaved(values.kind);
     onClose();
   }, "Партія збережена");
@@ -71,7 +71,7 @@ export function BatchDialog({
   }
 
   const form = (
-    <form onSubmit={save} className="flex grow flex-col gap-3">
+    <form ref={formRef} onSubmit={save} className="flex grow flex-col gap-3">
       {locked && (
         <DialogDescription>
           {writtenOff
@@ -170,7 +170,7 @@ export function BatchDialog({
   return (
     <Panel title={batch ? "Партія" : "Нова партія"} onClose={onClose} className={batch && "md:max-w-3xl"}>
       {batch ? (
-        <div className="grid grow gap-6 md:grid-cols-2">
+        <div className="grid grow grid-cols-1 gap-6 md:grid-cols-2">
           {form}
           <BatchHistory batchId={batch.id} />
         </div>

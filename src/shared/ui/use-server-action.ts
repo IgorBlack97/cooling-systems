@@ -1,21 +1,22 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { NO_SESSION } from "@/shared/lib/no-session";
 
-export const FAULT_MESSAGE = "Не вдалося зв'язатися з базою. Перевірте, що Docker запущений.";
+export type Fault = "database" | "session";
 
 // A thrown action is a fault: it is reported in place, so the typed input stays on screen.
 export function useServerAction() {
   const [pending, startTransition] = useTransition();
-  const [fault, setFault] = useState(false);
+  const [fault, setFault] = useState<Fault | null>(null);
 
   function run(action: () => Promise<void>) {
-    setFault(false);
+    setFault(null);
     startTransition(async () => {
       try {
         await action();
-      } catch {
-        setFault(true);
+      } catch (error) {
+        setFault(error instanceof Error && error.message === NO_SESSION ? "session" : "database");
       }
     });
   }

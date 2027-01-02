@@ -11,7 +11,7 @@ export async function listOrders(filters: ListFilters): Promise<Order[]> {
   if (filters.search) {
     const pattern = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
     // A number copied from a card comes in groups, so spaces do not count in a tracking number.
-    where.push("(REPLACE(ttn, ' ', '') LIKE ? OR customer_name LIKE ?)");
+    where.push("(REGEXP_REPLACE(ttn, '[[:space:]]', '') LIKE ? OR customer_name LIKE ?)");
     values.push(pattern(filters.search.replace(/\s/g, "")), pattern(filters.search));
   }
   if (filters.status === "in_work") {

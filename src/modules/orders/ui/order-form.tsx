@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import type { Preset } from "@/modules/presets";
 import { PART_KIND_LABELS } from "@/shared/lib/parts";
 import { formatMoney } from "@/shared/money";
@@ -16,6 +16,7 @@ import { SelectField } from "@/shared/ui/select-field";
 import { notify } from "@/shared/ui/toast";
 import { toneClass } from "@/shared/ui/tone";
 import { UnsavedGuard } from "@/shared/ui/unsaved-guard";
+import { useRevealMistake } from "@/shared/ui/use-reveal-mistake";
 import { useServerAction } from "@/shared/ui/use-server-action";
 import { checkTtn, createOrder } from "../actions/create-order";
 import { updateOrder } from "../actions/update-order";
@@ -109,16 +110,7 @@ export function OrderForm({
   // Shown until the owner edits the lines.
   const lacking = fill ? (values.parts === fill.patch.parts ? fill.missing : []) : values.parts === initial.parts ? missing : [];
 
-  // The button may be far below the mistake, above all on a phone.
-  useEffect(() => {
-    const invalid = form.current?.querySelector<HTMLElement>("[aria-invalid=true]");
-    if (Object.keys(errors).length > 0 && invalid) {
-      invalid.focus({ preventScroll: true });
-      invalid.scrollIntoView({ block: "center" });
-    } else if (message || fault) {
-      form.current?.scrollIntoView({ block: "start" });
-    }
-  }, [errors, message, fault]);
+  useRevealMistake(form, { errors, message, fault });
 
   function change(patch: Partial<OrderInput>) {
     setValues((current) => ({ ...current, ...patch }));
@@ -195,7 +187,7 @@ export function OrderForm({
         </Alert>
       )}
       {/* The open dialog shows the fault itself. */}
-      <FormAlert message={message} fault={fault && duplicates.length === 0} />
+      <FormAlert message={message} fault={duplicates.length === 0 ? fault : null} />
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
         <div className="flex min-w-0 flex-col gap-6 rounded-xl border bg-card p-4 md:p-6">
           {presets.length > 0 && (
